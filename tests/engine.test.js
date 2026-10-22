@@ -186,7 +186,10 @@ describe("производительность и узкое место", () => 
     assert.equal(g("cpu_amd_9_9950x3d"), g("cpu_amd_7_9800x3d"), "двухкристальный X3D в играх = 9800X3D");
     assert.ok(g("cpu_intel_ultra_9_285k") < g("cpu_14900k"), "Core Ultra 200S с поправкой");
     assert.ok(g("cpu_amd_7_8700f") < g("cpu_amd_7_7700"), "кеш 16 МБ с поправкой");
-    assert.ok(ratio("cpu_r7_9700x", "cpu_amd_7_7700x") < 1.07, "Zen 5 без X3D не уходит от Zen 4 на 12 %, как по однопотоку");
+    // Тест 3 (лимиты сняты), 7700X = 100 %: 9600X 102, 9700X 109, 7800X3D 124.
+    assert.ok(Math.abs(ratio("cpu_r5_9600x", "cpu_amd_7_7700x") - 1.02) < 0.01);
+    assert.ok(Math.abs(ratio("cpu_r7_9700x", "cpu_amd_7_7700x") - 1.09) < 0.01);
+    assert.ok(Math.abs(ratio("cpu_amd_7_7800x3d", "cpu_amd_7_7700x") - 1.24) < 0.01);
   });
 
   test("дисбаланс: слабый процессор с мощной картой — предупреждение и меньше ватт в играх", () => {

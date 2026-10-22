@@ -97,7 +97,7 @@
 | Как считается блок питания? | `public/js/engine/power.js` |
 | Откуда тир блока питания? | таблица автора `docs/sources/PSU_Tier_List_ALL.xlsx`, значения — в `db/migrations/007_checkpoint_oct22.sql`, правила — `public/js/engine/psuTier.js` |
 | Как считаются кадры, узкое место и дисбаланс? | `public/js/engine/perf.js` |
-| Откуда игровой индекс процессора и бонус X3D? | однопоток PassMark, формула `cpuGameIndex` в `public/js/engine/catalog.js`; бонус X3D по тестам и Zen 5 × 0,94 — в `db/migrations/007_checkpoint_oct22.sql`, остальные поправки — в `006_cpu_game_singlethread.sql` |
+| Откуда игровой индекс процессора и бонус X3D? | однопоток PassMark, формула `cpuGameIndex` в `public/js/engine/catalog.js`; бонус X3D по тестам — в `db/migrations/007_checkpoint_oct22.sql`, калибровка Zen 4 и Zen 5 со снятыми лимитами — в `008_unlocked_limits.sql`, остальные поправки — в `006_cpu_game_singlethread.sql` |
 | Откуда индекс видеокарты? | рейтинг «Мой Компьютер» на тестах TechPowerUp, `db/migrations/005_gpu_perf_august2026.sql` |
 | Как подбирается апгрейд? | `public/js/engine/upgrade.js` |
 | Как работает «Собрать за меня»? | `public/js/engine/autobuild.js` |
