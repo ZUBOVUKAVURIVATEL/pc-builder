@@ -11,6 +11,7 @@ import { adviseUpgrade } from "../public/js/engine/upgrade.js";
 import { autoBuild } from "../public/js/engine/autobuild.js";
 import { parseHardware } from "../public/js/engine/parse.js";
 import { estimatePower, gpuConnectors } from "../public/js/engine/power.js";
+import { tierRank } from "../public/js/engine/psuTier.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cat = await loadCatalog(path.join(ROOT, "public/data/pcparts.db"));
@@ -29,7 +30,7 @@ const GOOD = {
 
 describe("каталог", () => {
   test("все категории загружены, справочник старого железа на месте", () => {
-    assert.equal(cat.parts.cpu.length, 32);
+    assert.equal(cat.parts.cpu.length, 33, "32 процессора магазина + 5800X3D, добавленный 22.10");
     assert.ok(cat.cpuAll.length > 60, "есть справочные процессоры");
     assert.ok(cat.gpuModels.size > 90, "есть справочник видеокарт");
     assert.equal(cat.parts.case.length, 15, "корпуса читаются из pc_case, а не из parts.json");
@@ -101,6 +102,17 @@ describe("совместимость: случаи, которые старый 
     assert.ok(codes(res).includes("RAM_SINGLE_CHANNEL"));
   });
 
+  test("деталь, снятая с продажи, — предупреждение, а в каталоге её нет", () => {
+    const res = validateBuild(cat, { ...GOOD, gpu: "gpu_4070" });
+    assert.ok(codes(res).includes("NOT_SOLD"));
+    assert.ok(!cat.parts.gpu.some((g) => g.id === "gpu_4070"));
+  });
+
+  test("блок питания из тира E — предупреждение", () => {
+    const res = validateBuild(cat, { ...GOOD, psu: "psu_1stplayer_850w_gold_fullmod_sfx" });
+    assert.ok(codes(res).includes("PSU_TIER_LOW"), codes(res).join(","));
+  });
+
   test("нормальная сборка проходит без ошибок", () => {
     const res = validateBuild(cat, GOOD, { goal: "aaa1440", budget: 300000 });
     assert.equal(codes(res).filter((c) => res.issues.find((i) => i.code === c).level === "error").length, 0);
@@ -160,13 +172,31 @@ describe("производительность и узкое место", () => 
     assert.doesNotMatch(est.bottleneck.text, /жёстком/);
   });
 
-  test("игровой индекс процессора — однопоток, 7500F = 100, X3D без бонуса", () => {
+  test("игровой индекс: однопоток, 7500F = 100, бонус X3D — по тестам", () => {
     const g = (id) => cat.cpuAll.find((c) => c.id === id).gameIndex;
+    const ratio = (a, b) => g(a) / g(b);
     assert.equal(g("cpu_amd_5_7500f"), 100);
-    assert.ok(g("cpu_amd_7_7800x3d") < g("cpu_amd_7_7700x"), "у 7800X3D нет бонуса за кеш и есть поправка за частоту");
-    assert.equal(g("cpu_amd_7_9800x3d"), Math.round((4420 / 3820) * 1000) / 10, "у Zen 5 X3D поправки нет");
+    // Тест 1: 9800X3D / 9700X = 119 / 88, 7800X3D / 9700X = 100 / 88, 14900KF / 7800X3D ≈ 0,93.
+    assert.ok(Math.abs(ratio("cpu_amd_7_9800x3d", "cpu_r7_9700x") - 119 / 88) < 0.01);
+    assert.ok(Math.abs(ratio("cpu_amd_7_7800x3d", "cpu_r7_9700x") - 100 / 88) < 0.01);
+    assert.ok(Math.abs(ratio("cpu_14900k", "cpu_amd_7_7800x3d") - 0.93) < 0.03);
+    // Тест 2: 5800X3D / 5800X ≈ 1,25.
+    assert.ok(Math.abs(ratio("cpu_r7_5800x3d", "cpu_r7_5800x") - 1.25) < 0.02);
+    assert.equal(g("cpu_amd_9_9950x3d"), g("cpu_amd_7_9800x3d"), "двухкристальный X3D в играх = 9800X3D");
     assert.ok(g("cpu_intel_ultra_9_285k") < g("cpu_14900k"), "Core Ultra 200S с поправкой");
     assert.ok(g("cpu_amd_7_8700f") < g("cpu_amd_7_7700"), "кеш 16 МБ с поправкой");
+    assert.ok(ratio("cpu_r7_9700x", "cpu_amd_7_7700x") < 1.07, "Zen 5 без X3D не уходит от Zen 4 на 12 %, как по однопотоку");
+  });
+
+  test("дисбаланс: слабый процессор с мощной картой — предупреждение и меньше ватт в играх", () => {
+    const base = { gpu: "rtx5070", ramGb: 32, ramType: "DDR4", storage: "nvme", psuW: 750 };
+    const weak = estimate(cat, systemFromCurrent(cat, { ...base, cpu: "cpu_r5_2600" }), "aaa1080");
+    const strong = estimate(cat, systemFromCurrent(cat, { ...base, cpu: "cpu_amd_7_9800x3d", ramType: "DDR5" }), "aaa1080");
+    assert.ok(weak.imbalance, "у 2600 + 5070 есть предупреждение");
+    assert.match(weak.imbalance.text, /процессор/i);
+    assert.equal(strong.imbalance, null);
+    assert.ok(weak.power.gaming < strong.power.gaming - 40, "простаивающая карта ест меньше");
+    assert.equal(weak.power.peak - weak.power.cpuPeak, strong.power.peak - strong.power.cpuPeak, "пик для блока питания не меняется");
   });
 
   test("быстрее карта — больше кадров", () => {
@@ -199,10 +229,22 @@ describe("апгрейд-советник", () => {
     assert.ok(withPsu, "есть вариант с новым блоком");
   });
 
-  test("на AM4 показывает потолок платформы, а из почти равных — не 16-ядерный", () => {
+  test("на AM4 показывает потолок платформы", () => {
     const a = adviseUpgrade(cat, cur, { goal: "aaa1080", budget: 45000 });
     assert.equal(a.ceiling.socket, "AM4");
-    assert.equal(a.ceiling.top.name, "Ryzen 7 5800X");
+    assert.equal(a.ceiling.top.name, "Ryzen 7 5800X3D");
+  });
+
+  test("потолок из почти равных — процессор с меньшим числом ядер", () => {
+    const a = adviseUpgrade(cat, { cpu: "cpu_amd_5_7500f", gpu: "rtx5070", ramGb: 32, ramType: "DDR5", storage: "nvme", psuW: 750 }, { goal: "aaa1080", budget: 60000 });
+    assert.equal(a.ceiling.top.name, "Ryzen 7 9800X3D", "9950X3D в играх такой же, но у него 16 ядер");
+  });
+
+  test("к новой карте, которую процессор не раскроет, — предупреждение", () => {
+    const a = adviseUpgrade(cat, { cpu: "cpu_r5_2600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 750, chipset: "B450" }, { goal: "aaa1080", budget: 120000 });
+    const strong = a.options.find((o) => o.kind === "gpu" && o.items[0].perf >= 180);
+    assert.ok(strong, "есть вариант с мощной картой");
+    assert.ok(strong.notes.some((n) => /раскроется/.test(n.text)));
   });
 
   test("процессор с меньшим числом ядер не советует, даже если однопоток выше", () => {
@@ -227,6 +269,22 @@ describe("автосборка", () => {
       assert.ok(!r.check.issues.some((i) => i.level === "error"), r.check.issues.map((i) => i.code).join(","));
     });
   }
+
+  test("в новой сборке 32 ГБ памяти, диск от 1 ТБ, блок без тиров E/F, к мощной карте — от B", () => {
+    for (const [goal, budget] of [["office", 60000], ["esports", 90000], ["aaa1080", 150000], ["aaa1440", 250000]]) {
+      const r = autoBuild(cat, { goal, budget });
+      assert.ok(!r.error, `${goal}: ${r.error}`);
+      const ram = cat.get("ram", r.pick.ram);
+      const disk = cat.get("storage", r.pick.storage);
+      const psu = cat.get("psu", r.pick.psu);
+      const gpu = cat.get("gpu", r.pick.gpu);
+      assert.ok(ram.sizeGb >= 32, `${goal}: память ${ram.sizeGb}`);
+      assert.ok(disk.sizeGb >= 1000, `${goal}: диск ${disk.sizeGb}`);
+      assert.ok(psu.tierRank == null || psu.tierRank >= tierRank("D"), `${goal}: блок ${psu.tier}`);
+      if (gpu?.tdp >= 250) assert.ok(psu.tierRank >= tierRank("B"), `${goal}: блок ${psu.tier} к карте ${gpu.tdp} Вт`);
+      if (gpu) assert.notEqual(gpu.sold, false, `${goal}: ${gpu.name} снята с продажи`);
+    }
+  });
 
   test("офис: без X3D и без i9", () => {
     const r = autoBuild(cat, { goal: "office", budget: 150000 });

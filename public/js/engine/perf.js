@@ -62,7 +62,8 @@ function gameFps(system, game, link) {
   const C = system.cpu?.gameIndex ?? 50;
   const gpuFps = (game.gpuRef * G) / 100;
   const cpuFps = (game.cpuRef * C) / 100;
-  let value = smoothMin(gpuFps, cpuFps);
+  const raw = smoothMin(gpuFps, cpuFps);
+  let value = raw;
   const flags = [];
   const vram = system.gpu ? system.gpu.vram : 2;
   if (vram < game.vramNeed) {
@@ -80,7 +81,7 @@ function gameFps(system, game, link) {
   }
   if (system.storage === "hdd" && game.goal !== "esports") flags.push("hdd");
   const limitedBy = gpuFps < cpuFps * 0.9 ? "gpu" : cpuFps < gpuFps * 0.9 ? "cpu" : "both";
-  return { id: game.id, name: game.name, resolution: game.resolution, preset: game.preset, fps: value, gpuFps, cpuFps, limitedBy, flags };
+  return { id: game.id, name: game.name, resolution: game.resolution, preset: game.preset, fps: value, raw, gpuFps, cpuFps, limitedBy, flags };
 }
 
 function bar(key, label, ratio, caption) {
@@ -157,7 +158,19 @@ export function estimate(cat, system, goalId) {
   const stRatio = storageRatio(system.storage, needs.storage);
   if (stRatio != null) bars.push(bar("storage", "Накопитель", stRatio, STORAGE_LABEL[system.storage]));
 
-  const power = estimatePower(system.cpu, system.gpu);
+  // Насколько загружена видеокарта: сколько кадров выходит из-за процессора против того, что она нарисовала бы сама.
+  const gpuLoad = games.length && system.gpu
+    ? Math.min(1, geomean(games.map((g) => Math.min(1, g.raw / Math.max(g.gpuFps, 0.01)))))
+    : 1;
+  // Дисбаланс: карта простаивает треть времени и больше, даже если кадров по цели хватает.
+  const imbalance = games.length && system.gpu && system.cpu && gpuLoad < 0.7
+    ? {
+      gpuLoad,
+      text: `Процессор не даёт видеокарте раскрыться: в этих играх она загружена примерно на ${Math.round(gpuLoad * 100)}%. Переплачивать за видеокарту в этой связке нет смысла.`,
+    }
+    : null;
+
+  const power = estimatePower(system.cpu, system.gpu, { gpuLoad });
   if (system.psuW) {
     const need = Math.max(power.peak * 1.15, system.gpu?.psuRecommendedW ? system.gpu.psuRecommendedW * 0.9 : 0);
     bars.push(bar("psu", "Блок питания", system.psuW / need, `${system.psuW} Вт при пике ~${power.peak} Вт`));
@@ -176,7 +189,7 @@ export function estimate(cat, system, goalId) {
     verdict = score >= 130 ? "great" : score >= 95 ? "ok" : score >= 70 ? "edge" : "bad";
   }
 
-  return { goal, games, score, bars, bottleneck, link, power, verdict };
+  return { goal, games, score, bars, bottleneck, link, power, verdict, gpuLoad, imbalance };
 }
 
 export const VERDICT_TEXT = {

@@ -1,5 +1,6 @@
 // Блок питания: мощность, разъёмы видеокарты и процессора.
 import { gpuConnectors, epsCheck, psuLoad } from "../power.js";
+import { RANK_B, strongGpu, tierRank } from "../psuTier.js";
 
 export function psuWattage({ sel, add, power }) {
   const { psu, cpu, gpu } = sel;
@@ -51,5 +52,19 @@ export function psuCpuConnectors({ sel, add }) {
   } else {
     add("tip", "PSU_EPS_SECOND", ["psu", "motherboard"], "Второй разъём питания процессора останется пустым",
       `Плата просит ${c.need} разъёма EPS, у блока ${c.have}. Для этого процессора не критично.`, "psu");
+  }
+}
+
+/** Тир блока по тир-листу SPL (таблица автора): слабые платформы не советуем, к мощной карте — от B. */
+export function psuTier({ sel, add }) {
+  const { psu, gpu } = sel;
+  if (!psu || psu.tierRank == null) return;
+  const tier = psu.tier.replace(/\*+$/, "");
+  if (psu.tierRank < tierRank("D")) {
+    add("warn", "PSU_TIER_LOW", ["psu"], `Блок питания из тира ${tier}`,
+      "По тир-листу блоков питания (SPL) это слабая платформа: под нагрузкой она работает на пределе. Лучше блок тира B и выше.", "psu");
+  } else if (strongGpu(gpu) && psu.tierRank < RANK_B) {
+    add("tip", "PSU_TIER_GPU", ["psu", "gpu"], "К мощной карте — блок получше",
+      `Карта берёт до ${gpu.tdp} Вт, а у блока тир ${tier}. Для таких карт лучше блок тира B и выше.`, "psu");
   }
 }

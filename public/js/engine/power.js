@@ -10,18 +10,24 @@ export const REST_W = 60; // плата, память, диски, вентил�
 
 const roundUp50 = (w) => Math.ceil(w / 50) * 50;
 
-/** cpu: нормализованный процессор; gpu: видеокарта магазина или модель (нужны tdp, psuRecommendedW). */
-export function estimatePower(cpu, gpu) {
+/**
+ * cpu: нормализованный процессор; gpu: видеокарта магазина или модель (нужны tdp, psuRecommendedW).
+ * opts.gpuLoad — насколько загружена видеокарта в играх (0..1). Если всё упирается в процессор,
+ * карта простаивает и ест меньше. Пик и рекомендуемый блок от этого не меняются: в другой игре
+ * или в другом месте карта может нагрузиться полностью.
+ */
+export function estimatePower(cpu, gpu, { gpuLoad = 1 } = {}) {
   const cpuPeak = cpu ? cpu.tdpMax : 0;
   const gpuPeak = gpu ? gpu.tdp || 0 : 0;
   const peak = cpuPeak + gpuPeak + REST_W;
   // В играх процессор обычно далёк от своего предела мощности, а видеокарта — близка к своему.
   const cpuGame = cpu ? Math.round(cpu.tdpMax * (cpu.x3d ? 0.45 : 0.55)) : 0;
-  const gpuGame = Math.round(gpuPeak * 0.92);
+  const load = Math.min(1, Math.max(0.3, Number.isFinite(gpuLoad) ? gpuLoad : 1));
+  const gpuGame = Math.round(gpuPeak * 0.92 * load);
   const gaming = cpuGame + gpuGame + REST_W;
   const byFormula = roundUp50(peak * 1.2);
   const recommended = Math.max(byFormula, gpu?.psuRecommendedW || 0);
-  return { cpuPeak, gpuPeak, rest: REST_W, peak, gaming, recommended };
+  return { cpuPeak, gpuPeak, rest: REST_W, peak, gaming, recommended, gpuLoad: load };
 }
 
 /** Нагрузка на блок питания в играх, 0..1+ */

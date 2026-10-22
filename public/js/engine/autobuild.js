@@ -7,8 +7,57 @@ import { estimate, systemFromBuild } from "./perf.js";
 import { estimatePower, gpuConnectors, epsCheck } from "./power.js";
 import { validateBuild } from "./validate.js";
 import { bestBoardFor, cheapestRam } from "./upgrade.js";
+import { psuAllowed, bestPsu } from "./psuTier.js";
 
 const byPrice = (a, b) => a.price - b.price;
+
+// Правило автора (октябрь 2026, память и диски дорожают): берём сразу то, что не придётся менять завтра
+// по тройной цене. Поэтому в любой новой сборке не меньше 32 ГБ памяти и 1 ТБ под систему.
+export const MIN_RAM_GB = 32;
+export const MIN_DISK_GB = 1000;
+
+/**
+ * Диск: самый дешёвый SSD от 1 ТБ (NVMe, если просим) и «выгодный» — с лучшей ценой за терабайт
+ * до 2 ТБ. Выгодный берём после подбора, если он помещается в бюджет.
+ */
+function pickStorage(storage, { nvme }) {
+  const ssds = storage.filter((s) => s.price && s.media === "SSD" && s.sizeGb >= MIN_DISK_GB);
+  const pool = nvme ? ssds.filter((s) => s.interface === "NVMe") : ssds;
+  const main = [...pool].sort(byPrice)[0] || null;
+  if (!main) return { main: null, value: null };
+  const perTb = (s) => s.price / (s.sizeGb / 1000);
+  const value = pool
+    .filter((s) => s.sizeGb > main.sizeGb && s.sizeGb <= 2000 && perTb(s) < perTb(main) * 0.97)
+    .sort((a, b) => perTb(a) - perTb(b))[0] || null;
+  return { main, value };
+}
+
+/**
+ * Плата и память вместе: если процессор умеет и DDR4, и DDR5 (LGA1700), берём ту связку,
+ * которая дешевле целиком. На DDR4 так можно сэкономить заметные деньги почти без потери скорости.
+ */
+function boardAndRam(P, cpu, { allowEntry, ramNeed }) {
+  const types = cpu.memTypes.length ? cpu.memTypes : ["DDR4", "DDR5"];
+  let best = null;
+  for (const ddr of types) {
+    const mb = bestBoardFor(P.motherboard.filter((b) => b.ddr === ddr), cpu, { allowEntry, allowItx: false });
+    if (!mb) continue;
+    // 32 ГБ обязательно; меньше — только если в каталоге вообще нет комплекта 32 ГБ под этот тип памяти.
+    const ram = cheapestRam(P.ram, mb.ddr, ramNeed, mb.ramSlots)
+      || (!P.ram.some((r) => r.price && r.ddr === mb.ddr && r.sizeGb >= ramNeed) ? cheapestRam(P.ram, mb.ddr, 16, mb.ramSlots) : null);
+    if (!ram) continue;
+    if (!best || mb.price + ram.price < best.mb.price + best.ram.price) best = { mb, ram };
+  }
+  return best;
+}
+
+function pickPsu(psus, { watts, gpu, mb }) {
+  const fits = (p) => p.watts >= watts && p.formFactor === "ATX" && psuAllowed(p, gpu);
+  const exact = psus.filter((p) => fits(p) && (!gpu || gpuConnectors(gpu, p).level === "ok") && epsCheck(mb, p).ok);
+  if (exact.length) return bestPsu(exact);
+  const adapter = psus.filter((p) => fits(p) && (!gpu || gpuConnectors(gpu, p).ok));
+  return adapter.length ? bestPsu(adapter) : null;
+}
 
 function cpuAllowed(cpu, goal, platform) {
   if (!cpu.price || !Number.isFinite(cpu.gameIndex)) return false;
@@ -49,60 +98,73 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
   const goal = getGoal(goalId);
   const P = cat.parts;
   const limit = budget > 0 ? budget : Infinity;
-  // Память: при нормальном бюджете — рекомендуемый объём (32 ГБ для игр), иначе минимум.
-  const roomy = !Number.isFinite(limit) || limit >= 90000;
-  const ramNeed = roomy ? goal.needs?.ramRecGb ?? goal.needs?.ramGb ?? 16 : goal.needs?.ramGb ?? 16;
-  const diskNeed = goal.id === "office" ? 500 : 1000;
-  const wantNvme = goal.needs?.storage === "nvme" || !Number.isFinite(limit) || limit >= 50000;
-  const allowEntry = Number.isFinite(limit) && limit < 75000;
+  const ramNeed = Math.max(MIN_RAM_GB, goal.needs?.ramRecGb ?? 0, goal.needs?.ramGb ?? 0);
 
   const cpus = P.cpu.filter((c) => cpuAllowed(c, goal, platform));
   const gpus = P.gpu.filter((g) => g.price);
   const psus = P.psu.filter((p) => p.price).sort(byPrice);
   const cases = P.case.filter((c) => c.price).sort(byPrice);
-  const ssds = P.storage.filter((s) => s.price && s.media === "SSD" && s.sizeGb >= diskNeed).sort(byPrice);
-  const storage = (wantNvme && ssds.find((s) => s.interface === "NVMe")) || ssds[0];
-  if (!storage) return { error: "В каталоге нет подходящего SSD." };
-
-  let best = null;
   const tried = { combos: 0, inBudget: 0 };
 
-  for (const cpu of cpus) {
-    const mb = bestBoardFor(P.motherboard, cpu, { allowEntry, allowItx: false });
-    if (!mb) continue;
-    const ram = cheapestRam(P.ram, mb.ddr, ramNeed, mb.ramSlots) || cheapestRam(P.ram, mb.ddr, goal.needs?.ramGb ?? 16, mb.ramSlots);
-    if (!ram) continue;
+  // Сначала по правилам автора: нормальная плата (не A620, B840, H610, H810) и NVMe.
+  // Если в бюджет так ничего не помещается — второй заход: экономная плата и SATA SSD.
+  const passes = [{ allowEntry: false, nvme: true }, { allowEntry: true, nvme: false }];
+  let best = null;
+  let disks = null;
+  for (const pass of passes) {
+    disks = pickStorage(P.storage, pass);
+    if (!disks.main) continue;
+    best = search(pass, disks.main);
+    if (best) break;
+  }
+  if (!disks?.main) return { error: "В каталоге нет SSD от 1 ТБ." };
 
-    const gpuChoices = goal.igpuOk && cpu.igpu ? [null, ...gpus] : gpus;
-    for (const gpu of gpuChoices) {
-      tried.combos += 1;
-      const base = cpu.price + mb.price + ram.price + storage.price + (gpu?.price || 0);
-      if (base >= limit) continue;
+  function search({ allowEntry }, storage) {
+    let found = null;
+    for (const cpu of cpus) {
+      const pair = boardAndRam(P, cpu, { allowEntry, ramNeed });
+      if (!pair) continue;
+      const { mb, ram } = pair;
 
-      const power = estimatePower(cpu, gpu);
-      const psu = psus.find((p) => p.watts >= power.recommended && (!gpu || gpuConnectors(gpu, p).level === "ok") && epsCheck(mb, p).ok && p.formFactor === "ATX")
-        || psus.find((p) => p.watts >= power.recommended && (!gpu || gpuConnectors(gpu, p).ok) && p.formFactor === "ATX");
-      if (!psu) continue;
-      const pc = cases.find((c) => caseFits(c, mb, gpu, psu));
-      if (!pc) continue;
-      const cooler = pickCooler(P.cooler, cpu, pc);
-      if (!cooler) continue;
+      const gpuChoices = goal.igpuOk && cpu.igpu ? [null, ...gpus] : gpus;
+      for (const gpu of gpuChoices) {
+        tried.combos += 1;
+        const base = cpu.price + mb.price + ram.price + storage.price + (gpu?.price || 0);
+        if (base >= limit) continue;
 
-      const total = base + psu.price + pc.price + cooler.price;
-      if (total > limit) continue;
-      tried.inBudget += 1;
+        const power = estimatePower(cpu, gpu);
+        const psu = pickPsu(psus, { watts: power.recommended, gpu, mb });
+        if (!psu) continue;
+        const pc = cases.find((c) => caseFits(c, mb, gpu, psu));
+        if (!pc) continue;
+        const cooler = pickCooler(P.cooler, cpu, pc);
+        if (!cooler) continue;
 
-      const sel = { case: pc, motherboard: mb, cpu, cooler, ram, gpu, storage, psu };
-      const est = estimate(cat, systemFromBuild(sel), goal.id);
-      // Лучший прогноз; при равенстве (в пределах 2%) — дешевле.
-      if (!best || est.score > best.est.score * 1.02 || (est.score >= best.est.score * 0.98 && total < best.total)) {
-        best = { sel, total, est };
+        const total = base + psu.price + pc.price + cooler.price;
+        if (total > limit) continue;
+        tried.inBudget += 1;
+
+        const sel = { case: pc, motherboard: mb, cpu, cooler, ram, gpu, storage, psu };
+        const est = estimate(cat, systemFromBuild(sel), goal.id);
+        // Лучший прогноз; при равенстве (в пределах 2%) — дешевле.
+        if (!found || est.score > found.est.score * 1.02 || (est.score >= found.est.score * 0.98 && total < found.total)) {
+          found = { sel, total, est };
+        }
       }
     }
+    return found;
   }
 
   if (!best) {
     return { error: Number.isFinite(limit) ? "В этот бюджет совместимая сборка не помещается." : "Не удалось подобрать сборку.", tried };
+  }
+
+  // Диск на 2 ТБ, если терабайт в нём дешевле, а разница помещается в бюджет.
+  let diskUpgrade = false;
+  if (disks.value && best.sel.storage.id === disks.main.id && best.total - disks.main.price + disks.value.price <= limit) {
+    best.total += disks.value.price - disks.main.price;
+    best.sel = { ...best.sel, storage: disks.value };
+    diskUpgrade = true;
   }
 
   const pick = Object.fromEntries(Object.entries(best.sel).map(([t, it]) => [t, it?.id || ""]));
@@ -114,7 +176,9 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
     : `Без видеокарты: для этой задачи хватает встроенной графики ${sel.cpu.igpuName || ""}.`.trim());
   reasons.push(`Процессор ${sel.cpu.name}: ${best.est.bottleneck?.key === "cpu" ? "самый быстрый из подходящих по цене" : "не тормозит видеокарту в этих задачах"}.`);
   reasons.push(`Плата ${sel.motherboard.chipsetName}: ${sel.motherboard.chipset?.note || "подходит по сокету и питанию"}.`);
-  reasons.push(`Блок ${sel.psu.watts} Вт: пик сборки ~${best.est.power.peak} Вт, запас есть.`);
+  reasons.push(`Память ${sel.ram.sizeGb} ГБ и диск ${sel.storage.sizeGb >= 2000 ? "2 ТБ" : "1 ТБ"}: память и диски дорожают, лучше взять сразу, чем докупать потом.`);
+  if (diskUpgrade) reasons.push("Диск 2 ТБ: терабайт в нём выходит дешевле, чем в диске на 1 ТБ.");
+  reasons.push(`Блок ${sel.psu.watts} Вт${sel.psu.tier ? `, тир ${sel.psu.tier.replace(/\*+$/, "")}` : ""}: пик сборки ~${best.est.power.peak} Вт, запас есть.`);
   if (Number.isFinite(limit)) reasons.push(`Осталось ${Math.max(0, limit - best.total).toLocaleString("ru-RU")} ₽ от бюджета.`);
 
   return { pick, total: best.total, estimate: best.est, check, reasons, tried };

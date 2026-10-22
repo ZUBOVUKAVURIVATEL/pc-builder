@@ -2,6 +2,7 @@
 // Один и тот же код работает в браузере (sql.js) и на сервере (тот же sql.js в Node),
 // поэтому правила совместимости везде видят одинаковые данные.
 import { PART_TYPES, PART_TABLE } from "./constants.js";
+import { tierRank } from "./psuTier.js";
 
 const toNum = (v) => {
   if (v === null || v === undefined || v === "") return null;
@@ -258,6 +259,7 @@ function normPsu(r) {
     atx3: toBool(r.atx3),
     lengthMm: toNum(r.lengthMm),
     tier: toStr(r.tier) || null,
+    tierRank: tierRank(r.tier),
   };
 }
 
@@ -327,19 +329,26 @@ export function buildCatalog(tables) {
   const gpuModels = new Map(t("gpu_model").map((r) => [toStr(r.id), normGpuModel(r)]));
 
   const cpuAll = t("cpu").map(normCpu);
-  const parts = {
+  // Всё, что есть в базе, включая снятое с продажи: по id найдётся и старая сборка из заявки.
+  const everything = {
     case: t(PART_TABLE.case).map(normCase),
     motherboard: t("motherboard").map((r) => normMotherboard(r, chipsets)),
-    cpu: cpuAll.filter((c) => c.sold),
+    cpu: cpuAll,
     cooler: t("cooler").map(normCooler),
     ram: t("ram").map(normRam),
     gpu: t("gpu").map((r) => normGpu(r, gpuModels)),
     storage: t("storage").map(normStorage),
     psu: t("psu").map(normPsu),
   };
+  // В каталоге и в подборе — только то, что продаётся.
+  const parts = Object.fromEntries(Object.entries(everything).map(([type, list]) => [type, list.filter((x) => x.sold)]));
 
   const byId = {};
-  for (const type of PART_TYPES) byId[type] = new Map(parts[type].map((x) => [x.id, x]));
+  for (const type of PART_TYPES) {
+    // Справочные процессоры без цены не считаются деталями магазина: их ищут через cat.cpu(id).
+    const pool = type === "cpu" ? parts.cpu : everything[type];
+    byId[type] = new Map(pool.map((x) => [x.id, x]));
+  }
   const cpuById = new Map(cpuAll.map((c) => [c.id, c]));
 
   const metaRows = t("meta");
@@ -359,6 +368,7 @@ export function buildCatalog(tables) {
       usdRateSource: meta.usd_rate_source || null,
       vat: toNum(meta.vat) ?? 0.22,
       storeName: meta.store_name || null,
+      pricesSource: meta.prices_source || null,
     },
     /** Деталь магазина по категории и id. */
     get(type, id) {

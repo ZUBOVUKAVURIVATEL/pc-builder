@@ -6,7 +6,7 @@ import { gpuLink } from "./platform.js";
 import { getGoal } from "./goals.js";
 
 const LEVEL_ORDER = { error: 0, warn: 1, tip: 2, info: 3 };
-const MONEY_CODES = new Set(["PRICE_UNKNOWN", "BUDGET_OVER"]);
+const MONEY_CODES = new Set(["PRICE_UNKNOWN", "BUDGET_OVER", "NOT_SOLD"]);
 
 export function emptyPick() {
   return Object.fromEntries(PART_TYPES.map((t) => [t, ""]));

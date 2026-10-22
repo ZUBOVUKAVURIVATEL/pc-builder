@@ -3,6 +3,7 @@ import { getGoal } from "./goals.js";
 import { estimate, systemFromCurrent } from "./perf.js";
 import { estimatePower, gpuConnectors } from "./power.js";
 import { gpuLink, platformCeiling, vramSince, SOCKET_NOTES } from "./platform.js";
+import { psuAllowed, bestPsu } from "./psuTier.js";
 
 // Старый кулер встанет на новый сокет?
 const COOLER_COMPAT = new Set(["AM4>AM5", "AM5>AM4", "LGA1700>LGA1851", "LGA1851>LGA1700"]);
@@ -20,10 +21,9 @@ function connectorText(gpu) {
   return `${gpu.powerConnectorCount || 1}×${c}`;
 }
 
+/** Блок питания для апгрейда: подходящий по мощности и кабелям, без тиров E/F, к мощной карте — от тира B. */
 export function cheapestPsu(psus, watts, gpu) {
-  return psus
-    .filter((p) => p.price && p.watts >= watts && p.formFactor === "ATX" && (!gpu || gpuConnectors(gpu, p).ok))
-    .sort((a, b) => a.price - b.price)[0] || null;
+  return bestPsu(psus.filter((p) => p.price && p.watts >= watts && p.formFactor === "ATX" && (!gpu || gpuConnectors(gpu, p).ok) && psuAllowed(p, gpu)));
 }
 
 /** Самый дешёвый комплект нужного объёма. Одну планку не берём: одноканальный режим режет кадры. */
@@ -83,6 +83,10 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     const est = estimate(cat, next, goal.id);
     const price = items.reduce((s, it) => s + (it.price || 0), 0);
     const gain = now.score > 0 ? est.score / now.score - 1 : 0;
+    // Новая видеокарта, которую процессор не раскроет: честно предупреждаем.
+    if (kind === "gpu" && est.imbalance) {
+      notes.push({ level: "warn", text: `С твоим процессором карта раскроется примерно на ${Math.round(est.imbalance.gpuLoad * 100)}%: дальше всё упрётся в процессор.` });
+    }
     options.push({
       id: `${kind}:${items.map((i) => i.id).join("+")}`,
       kind,
