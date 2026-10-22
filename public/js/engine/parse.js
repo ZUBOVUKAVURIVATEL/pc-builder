@@ -1,0 +1,246 @@
+// Разбор текста «что у меня стоит»: «райзен 5 5600, 1660 супер, 16 гигов, бп 500».
+// Работает локально, без нейросети: нормализуем русский сленг, режем на куски,
+// в каждом ищем процессор, видеокарту, память, диск, блок питания и чипсет.
+
+const SLANG = [
+  [/ё/g, "е"],
+  [/р[ао]йзен|раизен|ризен/g, "ryzen"],
+  [/интел/g, "intel"],
+  [/корай|кор ай/g, "core i"],
+  [/(джи|ж|г)е?форс|джифорс/g, "geforce"],
+  [/радеон/g, "radeon"],
+  [/рыкс|ркс|рх(?=\s*\d)/g, "rx"],
+  [/ртх|ртикс/g, "rtx"],
+  [/гтх|гтикс/g, "gtx"],
+  [/супер/g, "super"],
+  [/(?<=\d)\s*ти(?![а-яё])|\sти(?![а-яё])/g, " ti"],
+  [/икс\s*3\s*д|х3д|x3д/g, "x3d"],
+  [/титан/g, "titan"],
+  [/titan\s*(?:хп|икс\s*пи)(?![а-яё])/g, "titan xp"],
+  [/titan\s*(?:икс|х)(?![а-яё])/g, "titan x"],
+  [/2048\s*сп(?![а-яё])/g, "2048sp"],
+  [/гигабайт[а-яё]*|гиг[а-яё]*|гб/g, "gb"],
+  [/терабайт[а-яё]*|тб(?![а-яё])/g, "tb"],
+  [/ватт[а-яё]*|вт(?![а-яё])/g, "w"],
+  [/гддр/g, "gddr"],
+  [/ддр/g, "ddr"],
+  [/ссд/g, "ssd"],
+  [/хдд|жестк[а-яё]*|винт(?:ик|ы|а)?(?![а-яё])/g, "hdd"],
+  [/нвме|нвми|м\.?2(?![\dа-яё])|m\.2/g, "nvme"],
+  [/оперативк[а-яё]*|оперативн[а-яё]*|озу|оператив[а-яё]*/g, " ram "],
+  [/блок[а-яё]* питания|бп(?![а-яё])|блок(?![а-яё])/g, " psu "],
+  [/видюх[а-яё]*|видеокарт[а-яё]*|видео(?![а-яё])/g, " gpu "],
+  [/встройк[а-яё]*|встроенн[а-яё]*|без видеокарты/g, " igpu "],
+  [/проц[а-яё]*/g, " cpu "],
+  [/(\d)\s*[хx×]\s*(\d)/g, "$1x$2"],
+];
+
+export function normalizeText(text) {
+  let s = ` ${String(text || "").toLowerCase()} `;
+  for (const [re, to] of SLANG) s = s.replace(re, to);
+  return s.replace(/[(){}\[\]"«»]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// ---- процессоры
+function cpuKey(name) {
+  const n = name.toLowerCase();
+  let m = n.match(/ryzen\s*\d\s*(\d{4})\s*(x3d|xt|x|g|gt|f)?/);
+  if (m) return { brand: "amd", num: m[1], suffix: m[2] || "" };
+  m = n.match(/core\s*ultra\s*\d\s*(\d{3})\s*(kf|k|f)?/);
+  if (m) return { brand: "intel", num: m[1], suffix: m[2] || "" };
+  m = n.match(/i[3579][-\s]*(\d{4,5})\s*(kf|ks|k|f)?/);
+  if (m) return { brand: "intel", num: m[1], suffix: m[2] || "" };
+  return null;
+}
+
+function findCpu(cat, s) {
+  const re = /(?:ryzen\s*[3579]?\s*|core\s*ultra\s*[579]?\s*|i[3579][-\s]*|\b)(\d{3,5})\s*(x3d|xt|x|g|f|kf|ks|k)?\b/g;
+  const hasCpuWord = /ryzen|intel|core|\bi[3579]\b|\bcpu\b|ultra/.test(s);
+  let best = null;
+  for (const m of s.matchAll(re)) {
+    const num = m[1];
+    const suffix = m[2] || "";
+    const ctx = m[0];
+    const explicit = /ryzen|core|i[3579]/.test(ctx);
+    // Числа видеокарт (1660, 3060, 4060...) без явного слова не считаем процессором.
+    if (!explicit && !hasCpuWord && !suffix) continue;
+    for (const cpu of cat.cpuAll) {
+      const k = cpuKey(cpu.name);
+      if (!k || k.num !== num) continue;
+      let score = 2;
+      if (k.suffix === suffix) score += 2;
+      else if (!suffix && k.suffix === "f") score += 0.5; // «12400» чаще всего 12400F
+      else if (suffix && k.suffix !== suffix) score -= 1;
+      if (explicit) score += 1;
+      if (/ryzen/.test(ctx) && k.brand !== "amd") score -= 3;
+      if (/core|i[3579]/.test(ctx) && k.brand !== "intel") score -= 3;
+      if (!best || score > best.score) best = { cpu, score, match: m[0] };
+    }
+  }
+  return best && best.score >= 2 ? best : null;
+}
+
+// ---- видеокарты
+const VRAM_DEFAULT = { gtx1050: 2, gtx1060: 6, rtx3060: 12, rtx2060: 6, rtx3050: 8, rtx3080: 10, rtx4060ti: 8, rtx5060ti: 16, rx580: 8, rx570: 4, rx5500xt: 8, arca770: 16, rx9060xt: 16 };
+
+// Карты без номера в названии.
+const NAMED_GPU = [
+  [/titan\s*rtx/, "titan_rtx"],
+  [/titan\s*xp/, "titan_xp"],
+  [/titan\s*x(?![a-z])(?:\s*pascal)?/, "titan_x_pascal"],
+  [/radeon\s*(?:vii|7)(?![\w])|\bvii\b/, "radeon_vii"],
+];
+
+function modelKey(m) {
+  const n = m.name.toLowerCase();
+  // Вариант по типу памяти: «GT 1030 DDR4», «GTX 1650 GDDR6». У обычных моделей пусто.
+  const mem = (n.match(/\b(g?ddr\d)\b/) || [])[1] || "";
+  let r = n.match(/(gtx|rtx|gt)\s*(\d{3,4})\s*(ti super|ti|super)?/);
+  if (r) return { series: r[1], num: r[2], suffix: (r[3] || "").replace(" ", ""), vram: m.vram, mem };
+  r = n.match(/rx\s*(\d{3,4})\s*(xtx|xt|gre|2048sp)?/);
+  if (r) return { series: "rx", num: r[1], suffix: r[2] || "", vram: m.vram, mem };
+  r = n.match(/vega\s*(\d{2})/);
+  if (r) return { series: "vega", num: r[1], suffix: "", vram: m.vram, mem };
+  r = n.match(/arc\s*([ab])(\d{3})/);
+  if (r) return { series: "arc", num: r[1] + r[2], suffix: "", vram: m.vram, mem };
+  return null;
+}
+
+/**
+ * Тип памяти рядом с номером карты: «1030 ddr4», «1650 gddr6».
+ * Возвращает вариант карты ("ddr4", "gddr6" или "" — обычная) либо null, если это,
+ * скорее всего, оперативка («3060 ddr4» — у 3060 нет версии на DDR4).
+ */
+function gpuMem(token, mems) {
+  if (!token) return null;
+  const t = token.trim();
+  const graphics = t.startsWith("g");
+  const norm = /ddr6$/.test(t) ? "gddr6" : t === "ddr4" ? "ddr4" : graphics ? "" : null;
+  if (norm === null) return null;
+  if (norm && !mems.has(norm)) return graphics ? "" : null;
+  return norm;
+}
+
+function findGpu(cat, s) {
+  if (/\bigpu\b/.test(s) && !/(gtx|rtx|rx|arc|radeon|geforce)\s*\d|titan/.test(s)) return { igpu: true };
+  for (const [re, id] of NAMED_GPU) {
+    const m = s.match(re);
+    const model = m && cat.gpuModels.get(id);
+    if (model) return { model, score: 6, match: m[0].trim() };
+  }
+  const keyed = cat.gpuModelList.map((model) => ({ model, k: modelKey(model) })).filter((x) => x.k);
+  const re = /(gtx|rtx|gt|rx|vega|arc|geforce|radeon)?\s*([ab]?\d{2,4})\s*(ti\s*super|ti|super|xtx|xt|gre|2048\s*sp|2048|s\b)?(\s*g?ddr[3-6])?(\s*\d{1,2}\s*gb)?(\s*g?ddr[3-6])?/g;
+  let best = null;
+  for (const m of s.matchAll(re)) {
+    let series = m[1] || "";
+    const num = m[2];
+    let suffix = (m[3] || "").replace(/\s+/g, "");
+    if (suffix === "s") suffix = "super";
+    if (suffix === "2048") suffix = "2048sp";
+    if (series === "geforce") series = "";
+    if (series === "radeon") series = "rx";
+    // Варианты одной модели по объёму видеопамяти (3060 8/12, 4060 Ti 8/16...) и по типу памяти (GT 1030 DDR4).
+    const same = keyed.filter(({ k }) => k.num === num && k.suffix === suffix);
+    const vrams = new Set(same.map(({ k }) => k.vram));
+    const mems = new Set(same.map(({ k }) => k.mem));
+    const tail = (m[4] || "") + (m[5] || "") + (m[6] || "");
+    const head = m[0].slice(0, m[0].length - tail.length);
+    const mem1 = gpuMem(m[4], mems);
+    const vram = m[5] ? parseInt(m[5], 10) : null;
+    // «3060 ddr4 16gb» — после типа оперативки идёт её объём, а не видеопамять.
+    const vramIsGpu = vram != null && vrams.has(vram) && !(m[4] && mem1 == null);
+    const mem2 = vramIsGpu ? gpuMem(m[6], mems) : null;
+    const want = mem1 ?? mem2;
+    // «5070 ti 32gb» — 32 ГБ это оперативка, не видеопамять: оставляем её разбору памяти.
+    let match = head + (mem1 != null ? m[4] : "");
+    if (vramIsGpu) match += m[5] + (mem2 != null ? m[6] : "");
+    match = match.trim();
+    for (const { model, k } of keyed) {
+      if (k.num !== num) continue;
+      let score = 2;
+      if (series && (k.series === series || (series === "rtx" && k.series === "gtx"))) score += 2;
+      else if (series) score -= 2;
+      score += suffix === k.suffix ? 2 : -2;
+      const defVram = VRAM_DEFAULT[`${k.series}${k.num}${k.suffix}`];
+      if (vramIsGpu) score += vram === k.vram ? 1.5 : -1;
+      else if (defVram) score += defVram === k.vram ? 0.5 : 0;
+      if (want != null) score += k.mem === want ? 1.5 : -1.5;
+      else if (k.mem) score -= 1; // без уточнения — обычная версия, а не урезанная
+      if (!best || score > best.score) best = { model, score, match };
+    }
+  }
+  return best && best.score >= 3 ? best : null;
+}
+
+const CHIPSETS = ["a320", "b350", "x370", "b450", "x470", "a520", "b550", "x570", "a620", "b650e", "b650", "x670e", "x670", "b840", "b850", "x870e", "x870",
+  "h310", "b360", "b365", "h370", "z370", "z390", "h410", "b460", "h470", "z490", "h510", "b560", "h570", "z590", "h610", "b660", "h670", "z690", "b760", "h770", "z790", "h810", "b860", "z890"];
+
+/**
+ * Возвращает { cpu, gpu, ramGb, ramType, storage, psuW, chipset, found: [...], unknown: [...] }.
+ * cpu — id процессора, gpu — id модели или 'igpu'.
+ */
+export function parseHardware(cat, text) {
+  const s = normalizeText(text);
+  const out = { cpu: null, gpu: null, ramGb: null, ramType: null, storage: null, psuW: null, chipset: null, found: [], unknown: [] };
+  if (!s) return out;
+
+  const cpu = findCpu(cat, s);
+  if (cpu) {
+    out.cpu = cpu.cpu.id;
+    out.found.push({ field: "cpu", label: cpu.cpu.name });
+  }
+
+  // Видеокарту ищем в тексте без найденного процессора, чтобы «5600» не стал RX 5600.
+  const sNoCpu = cpu ? s.replace(cpu.match, " ") : s;
+  const gpu = findGpu(cat, sNoCpu);
+  if (gpu?.igpu) {
+    out.gpu = "igpu";
+    out.found.push({ field: "gpu", label: "встроенная графика" });
+  } else if (gpu) {
+    out.gpu = gpu.model.id;
+    out.found.push({ field: "gpu", label: gpu.model.name });
+  }
+
+  // Оперативку ищем в тексте без видеокарты: «3060 12gb» и «GT 1030 DDR4» — это про карту.
+  const rest = gpu?.match ? s.replace(gpu.match, " ") : s;
+  const ddr = rest.match(/(?<!g)ddr\s*([345])/);
+  if (ddr) out.ramType = `DDR${ddr[1]}`;
+  let ram = s.match(/(?<!\d)([1-4])x(\d{1,2})(?![\w])/);
+  if (ram && Number(ram[1]) <= 4) out.ramGb = Number(ram[1]) * Number(ram[2]);
+  if (!out.ramGb) {
+    // «16 gb ram», «ram 16», «16gb ddr4».
+    const m = rest.match(/(\d{1,3})\s*gb(?!\s*(?:vram|видео))/) || rest.match(/ram\s*(\d{1,3})/);
+    if (m && [4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128].includes(Number(m[1]))) out.ramGb = Number(m[1]);
+  }
+  if (out.ramGb) out.found.push({ field: "ram", label: `${out.ramGb} ГБ${out.ramType ? ` ${out.ramType}` : ""}` });
+  if (!out.ramType && out.cpu) {
+    const c = cat.cpu(out.cpu);
+    if (c?.memTypes?.length === 1) out.ramType = c.memTypes[0];
+  }
+
+  if (/\bnvme\b/.test(s)) out.storage = "nvme";
+  else if (/\bssd\b/.test(s)) out.storage = "sata";
+  else if (/\bhdd\b/.test(s)) out.storage = "hdd";
+  if (out.storage) out.found.push({ field: "storage", label: { nvme: "NVMe SSD", sata: "SSD", hdd: "жёсткий диск" }[out.storage] });
+
+  const psu = s.match(/(\d{3,4})\s*w\b/) || s.match(/psu\s*(?:на\s*)?(\d{3,4})/);
+  if (psu && Number(psu[1]) >= 250 && Number(psu[1]) <= 1600) {
+    out.psuW = Number(psu[1]);
+    out.found.push({ field: "psu", label: `${out.psuW} Вт` });
+  }
+
+  const ch = CHIPSETS.find((c) => new RegExp(`\\b${c}\\b`).test(s));
+  if (ch) {
+    out.chipset = ch.toUpperCase().replace("E", "E");
+    out.found.push({ field: "chipset", label: out.chipset });
+  }
+
+  // Что не распознали — покажем пользователю, чтобы он поправил руками.
+  for (const part of String(text || "").split(/[,;\n+]+/).map((x) => x.trim()).filter(Boolean)) {
+    const n = normalizeText(part);
+    const known = (cpu && n.includes(cpu.match.trim())) || (gpu?.match && n.includes(gpu.match.trim().split(" ")[0]))
+      || /\d+\s*gb|ddr|ssd|hdd|nvme|\d{3,4}\s*w|ram|psu|igpu/.test(n) || CHIPSETS.some((c) => n.includes(c));
+    if (!known) out.unknown.push(part);
+  }
+  return out;
+}

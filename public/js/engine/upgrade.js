@@ -1,0 +1,280 @@
+// Апгрейд-советник: «вот что у меня есть — что поменять, чтобы стало лучше за эти деньги».
+import { getGoal } from "./goals.js";
+import { estimate, systemFromCurrent } from "./perf.js";
+import { estimatePower, gpuConnectors } from "./power.js";
+import { gpuLink, platformCeiling, vramSince, SOCKET_NOTES } from "./platform.js";
+
+// Старый кулер встанет на новый сокет?
+const COOLER_COMPAT = new Set(["AM4>AM5", "AM5>AM4", "LGA1700>LGA1851", "LGA1851>LGA1700"]);
+const coolerFits = (from, to) => from === to || COOLER_COMPAT.has(`${from}>${to}`);
+const OLD_AM4_CHIPSETS = new Set(["A320", "B350", "X370", "B450", "X470"]);
+
+// Процессор с меньшим числом ядер, чем стоит сейчас, не советуем, даже если однопоток у него выше:
+// i3 вместо i5-12400F или Ryzen 5 5600 вместо 5800X3D — это шаг назад.
+const fewerCores = (next, cur) => (next.cores ?? 0) < (cur.cores ?? 0);
+
+function connectorText(gpu) {
+  const c = gpu.powerConnector || "none";
+  if (c === "none") return "без доп. питания";
+  if (/12v|16/i.test(c)) return "12V-2x6 (или переходник из 8-pin)";
+  return `${gpu.powerConnectorCount || 1}×${c}`;
+}
+
+export function cheapestPsu(psus, watts, gpu) {
+  return psus
+    .filter((p) => p.price && p.watts >= watts && p.formFactor === "ATX" && (!gpu || gpuConnectors(gpu, p).ok))
+    .sort((a, b) => a.price - b.price)[0] || null;
+}
+
+/** Самый дешёвый комплект нужного объёма. Одну планку не берём: одноканальный режим режет кадры. */
+export function cheapestRam(rams, ddr, sizeGb, slots = 4) {
+  return rams
+    .filter((r) => r.price && r.ddr === ddr && r.sizeGb >= sizeGb && r.modules <= slots && r.modules >= 2)
+    .sort((a, b) => a.price - b.price || a.modules - b.modules)[0] || null;
+}
+
+export function cheapestCooler(coolers, cpu) {
+  return coolers
+    .filter((c) => c.price && c.kind === "air" && c.sockets.includes(cpu.socket) && (c.tdp || 0) >= cpu.tdpMax * 0.85)
+    .sort((a, b) => a.price - b.price)[0] || null;
+}
+
+/** Плата под процессор по правилам автора: AM5 — B-чипсет, прожорливый Intel — Z. */
+export function bestBoardFor(boards, cpu, { preferDdr = null, allowEntry = false, allowItx = false } = {}) {
+  const hungryIntel = cpu.vendor === "intel" && cpu.tdpMax >= 180;
+  const pool = boards.filter((b) => {
+    if (!b.price || b.socket !== cpu.socket) return false;
+    if (cpu.memTypes.length && !cpu.memTypes.includes(b.ddr)) return false;
+    const tier = b.chipset?.tier;
+    if (hungryIntel && tier !== "high") return false;
+    if (tier === "entry" && (cpu.tdp > 65 || cpu.tdpMax >= 150)) return false;
+    if (!allowItx && b.formFactor === "ITX") return false;
+    return true;
+  });
+  // Экономные чипсеты (A620, B840, H610, H810) — только если разрешено бюджетом.
+  const mid = pool.filter((b) => b.chipset?.tier !== "entry");
+  const ok = allowEntry || !mid.length ? pool : mid;
+  const rank = (b) => {
+    let r = b.price;
+    if (cpu.socket === "AM5" && b.chipset?.tier === "mid") r -= 1500; // B650/B850 — оптимум
+    if (preferDdr && b.ddr === preferDdr) r -= 4000; // можно оставить свою память
+    return r;
+  };
+  return ok.sort((a, b) => rank(a) - rank(b))[0] || null;
+}
+
+/**
+ * current: { cpu, gpu ('igpu' | id модели), ramGb, ramType, storage, psuW, chipset }
+ * opts:    { goal, budget }
+ */
+export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget = 0 } = {}) {
+  const goal = getGoal(goalId);
+  const sys = systemFromCurrent(cat, current);
+  if (!sys.cpu) return { error: "Нужен процессор: без него не посчитать." };
+
+  const now = estimate(cat, sys, goal.id);
+  const limit = budget > 0 ? budget : Infinity;
+  const P = cat.parts;
+  const options = [];
+  const ramNeed = goal.needs?.ramGb ?? 16;
+
+  const finish = (kind, title, items, changes, notes = []) => {
+    const next = { ...sys, ...changes };
+    const est = estimate(cat, next, goal.id);
+    const price = items.reduce((s, it) => s + (it.price || 0), 0);
+    const gain = now.score > 0 ? est.score / now.score - 1 : 0;
+    options.push({
+      id: `${kind}:${items.map((i) => i.id).join("+")}`,
+      kind,
+      title,
+      items,
+      changes,
+      est,
+      price,
+      gain,
+      perPercent: gain > 0 ? price / (gain * 100) : Infinity,
+      notes,
+    });
+  };
+
+  // 1. Видеокарта (и блок питания, если старый не вытянет)
+  if (goal.kind !== "office") {
+    for (const g of P.gpu) {
+      if (!g.price) continue;
+      const better = !sys.gpu || g.perf > sys.gpu.perf * 1.08 || (goal.kind === "ai" && g.vram > sys.gpu.vram);
+      if (!better) continue;
+      if (g.vendor === "intel" && !sys.cpu.rebar) continue; // Arc без Resizable BAR не советуем вовсе
+
+      const items = [g];
+      const notes = [];
+      const changes = { gpu: g };
+      const power = estimatePower(sys.cpu, g);
+      if (sys.psuW) {
+        const tooWeak = sys.psuW < power.peak * 1.15 || (g.psuRecommendedW && sys.psuW < g.psuRecommendedW * 0.9);
+        if (tooWeak) {
+          const psu = cheapestPsu(P.psu, power.recommended, g);
+          if (!psu) continue;
+          items.push(psu);
+          changes.psuW = psu.watts;
+          notes.push({ level: "info", text: `Старый блок на ${sys.psuW} Вт не потянет пик ~${power.peak} Вт, поэтому в комплекте новый.` });
+        } else if (g.powerConnector !== "none") {
+          notes.push({ level: "tip", text: `Проверь кабели блока питания: карте нужно ${connectorText(g)}.` });
+        }
+      } else {
+        notes.push({ level: "warn", text: `Нужен блок питания от ${power.recommended} Вт с кабелями ${connectorText(g)}.` });
+      }
+      const link = gpuLink({ cpu: sys.cpu, chipset: sys.chipset, gpu: g });
+      if (link.veryNarrow) {
+        notes.push({ level: "warn", text: `Карта будет работать по ${link.label}: это очень узкая шина, в тяжёлых играх будут просадки.` });
+      } else if (link.narrow && g.vram <= 8) {
+        notes.push({ level: "warn", text: `На твоей плате карта пойдёт по ${link.label}. Пока хватает 8 ГБ — всё хорошо, а когда видеопамять кончится, просадки будут сильнее, чем в обзорах.` });
+      }
+      if (g.vram <= 8 && goal.kind === "games" && goal.id !== "esports") {
+        const since = vramSince(cat, g.vram, g.vendor);
+        if (since && since.year <= 2018) {
+          notes.push({ level: "tip", text: `${g.vram} ГБ видеопамяти — столько же было у ${since.name} в ${since.year} году. Чип быстрее, а объём не вырос.` });
+        }
+      }
+      if (g.lengthMm && g.lengthMm >= 300) notes.push({ level: "tip", text: `Карта длинная, ${g.lengthMm} мм: проверь, влезет ли в корпус.` });
+      finish("gpu", "Новая видеокарта", items, changes, notes);
+    }
+  }
+
+  // 2. Процессор на том же сокете
+  for (const c of P.cpu) {
+    if (!c.price || c.socket !== sys.cpu.socket) continue;
+    if (fewerCores(c, sys.cpu)) continue;
+    const better = (c.gameIndex ?? 0) > (sys.cpu.gameIndex ?? 0) * 1.05 || (c.mt ?? 0) > (sys.cpu.mt ?? 0) * 1.15;
+    if (!better) continue;
+    if (!sys.gpu && !c.igpu) continue;
+    if (sys.ramType && c.memTypes.length && !c.memTypes.includes(sys.ramType)) continue;
+    const notes = [];
+    if (sys.cpu.socket === "AM4" && /ryzen \d 5\d{3}/i.test(c.name)) {
+      if (sys.chipset && OLD_AM4_CHIPSETS.has(sys.chipset.name)) {
+        notes.push({ level: "warn", text: `На ${sys.chipset.name} Ryzen 5000 заработает только после обновления BIOS. Обнови его заранее, на старом процессоре.` });
+      } else if (!sys.chipset && (sys.cpu.year ?? 2020) < 2020) {
+        notes.push({ level: "tip", text: "Проверь, что BIOS платы поддерживает Ryzen 5000: на старых платах его нужно обновить." });
+      }
+    }
+    if (c.tdpMax > Math.max(sys.cpu.tdpMax * 1.3, 150)) {
+      notes.push({ level: "tip", text: `Новый процессор выделяет до ${c.tdpMax} Вт: проверь, справится ли твой кулер.` });
+    }
+    const changes = { cpu: c };
+    const items = [c];
+    const power = estimatePower(c, sys.gpu);
+    if (sys.psuW && sys.psuW < power.peak * 1.1) {
+      const psu = cheapestPsu(P.psu, power.recommended, sys.gpu);
+      if (!psu) continue;
+      items.push(psu);
+      changes.psuW = psu.watts;
+      notes.push({ level: "info", text: `Блок на ${sys.psuW} Вт будет на пределе, поэтому в комплекте новый.` });
+    }
+    finish("cpu", "Новый процессор", items, changes, notes);
+  }
+
+  // 3. Смена платформы: процессор + плата (+ память, кулер, блок питания)
+  for (const c of P.cpu) {
+    if (!c.price || c.socket === sys.cpu.socket) continue;
+    if (fewerCores(c, sys.cpu)) continue;
+    const better = (c.gameIndex ?? 0) > (sys.cpu.gameIndex ?? 0) * 1.15 || (c.mt ?? 0) > (sys.cpu.mt ?? 0) * 1.3;
+    if (!better) continue;
+    if (!sys.gpu && !c.igpu) continue;
+    if (goal.id === "office" && (c.x3d || c.tdpMax >= 200)) continue;
+    const mb = bestBoardFor(P.motherboard, c, { preferDdr: sys.ramType, allowEntry: Number.isFinite(limit) && limit < 60000 });
+    if (!mb) continue;
+    const items = [c, mb];
+    const changes = { cpu: c, board: mb, chipset: mb.chipset };
+    const notes = [{ level: "info", text: `Переезд на ${c.socket}: процессор и плата ${mb.chipsetName}.` }];
+    const keepRam = mb.ddr === sys.ramType && (sys.ramGb || 0) >= ramNeed;
+    if (!keepRam) {
+      const kit = cheapestRam(P.ram, mb.ddr, Math.max(ramNeed, Math.min(sys.ramGb || 16, 32)), mb.ramSlots);
+      if (!kit) continue;
+      items.push(kit);
+      changes.ramGb = kit.sizeGb;
+      changes.ramType = kit.ddr;
+      if (mb.ddr !== sys.ramType && sys.ramType) notes.push({ level: "info", text: `Память ${sys.ramType} к новой плате не подойдёт, нужна ${mb.ddr}.` });
+    }
+    if (!coolerFits(sys.cpu.socket, c.socket)) {
+      const cooler = cheapestCooler(P.cooler, c);
+      if (cooler) {
+        items.push(cooler);
+        notes.push({ level: "info", text: `Старый кулер не встанет на ${c.socket}, поэтому в комплекте новый.` });
+      }
+    }
+    const power = estimatePower(c, sys.gpu);
+    if (sys.psuW && sys.psuW < power.peak * 1.15) {
+      const psu = cheapestPsu(P.psu, power.recommended, sys.gpu);
+      if (!psu) continue;
+      items.push(psu);
+      changes.psuW = psu.watts;
+    }
+    finish("platform", "Новая платформа", items, changes, notes);
+  }
+
+  // 4. Память, если её меньше нужного
+  if (sys.ramGb && sys.ramType && sys.ramGb < ramNeed) {
+    const kit = cheapestRam(P.ram, sys.ramType, ramNeed);
+    if (kit) {
+      finish("ram", "Больше памяти", [kit], { ramGb: kit.sizeGb }, [
+        { level: "tip", text: "Лучше заменить комплект целиком: разные планки вместе часто не работают на заявленной частоте." },
+      ]);
+    }
+  }
+
+  // Быстрые исправления, которые не про кадры, но заметны сразу
+  const quickFixes = [];
+  if (sys.storage === "hdd") {
+    const ssd = P.storage.filter((s) => s.price && s.media === "SSD" && s.sizeGb >= 500).sort((a, b) => a.price - b.price)[0];
+    if (ssd) {
+      quickFixes.push({
+        kind: "storage",
+        title: "Поставить SSD под систему",
+        items: [ssd],
+        price: ssd.price,
+        text: "Windows и игры будут загружаться в несколько раз быстрее. На кадры почти не влияет, на ощущение от компьютера — сильнее всего.",
+      });
+    }
+  }
+
+  // Ранжирование: в бюджете и с заметным приростом; дороже — только если лучше (граница Парето)
+  const within = options.filter((o) => o.price <= limit && o.gain >= 0.05).sort((a, b) => a.price - b.price || b.gain - a.gain);
+  const frontier = [];
+  let bestGain = -Infinity;
+  for (const o of within) {
+    if (o.gain > bestGain + 0.02) {
+      frontier.push(o);
+      bestGain = o.gain;
+    }
+  }
+
+  const picks = [];
+  const add = (o, label, why) => {
+    if (o && !picks.some((p) => p.option.id === o.id)) picks.push({ label, why, option: o });
+  };
+  const meaningful = frontier.filter((o) => o.gain >= 0.15);
+  const value = (meaningful.length ? meaningful : frontier).reduce((best, o) => (!best || o.gain / o.price > best.gain / best.price ? o : best), null);
+  add(value, "Лучшее за свои деньги", "самый большой прирост на каждый рубль");
+  add(frontier[frontier.length - 1], "Максимум в бюджет", "самый сильный апгрейд, который влезает в сумму");
+  add(frontier.find((o) => o.gain >= 0.1), "Если хочется подешевле", "самый недорогой заметный апгрейд");
+
+  // Если в бюджет ничего не влезло — что ближайшее и сколько добавить
+  let nearest = null;
+  if (!frontier.length && Number.isFinite(limit)) {
+    nearest = options.filter((o) => o.gain >= 0.15).sort((a, b) => a.price - b.price)[0] || null;
+  }
+
+  const ceiling = platformCeiling(cat, sys.cpu);
+  return {
+    goal,
+    system: sys,
+    now,
+    options: frontier,
+    allOptions: options.length,
+    picks,
+    quickFixes,
+    nearest,
+    ceiling,
+    socketNote: SOCKET_NOTES[sys.cpu.socket] || null,
+    budget: Number.isFinite(limit) ? limit : 0,
+  };
+}

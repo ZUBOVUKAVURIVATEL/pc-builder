@@ -1,0 +1,4 @@
+{
+  "type": "commonjs",
+  "description": "sql.js 1.13.0 (UMD). Папка помечена как CommonJS, чтобы сервер мог подключить тот же файл через require."
+}

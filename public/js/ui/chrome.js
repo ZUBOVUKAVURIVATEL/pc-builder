@@ -1,0 +1,63 @@
+// Шапка и подвал: логотип, магазин, переключатели темы, проектора и мем-реакций.
+import { h, mount } from "../core/dom.js";
+import { store } from "../core/store.js";
+import { icon } from "./icons.js";
+import { date } from "../engine/format.js";
+
+export function applyPrefs(prefs) {
+  const root = document.documentElement;
+  if (prefs.theme === "light" || prefs.theme === "dark") root.dataset.theme = prefs.theme;
+  else delete root.dataset.theme;
+  if (prefs.projector) root.dataset.projector = "on";
+  else delete root.dataset.projector;
+}
+
+const THEME_NEXT = { auto: "light", light: "dark", dark: "auto" };
+const THEME_LABEL = { auto: "Тема как в системе", light: "Светлая тема", dark: "Тёмная тема" };
+const THEME_ICON = { auto: "auto", light: "sun", dark: "moon" };
+
+export function renderTopbar() {
+  const el = document.getElementById("topbar");
+  const prefs = store.get("prefs");
+  const storeName = store.get("store")?.storeName;
+  const setPrefs = (patch) => {
+    const next = { ...store.get("prefs"), ...patch };
+    store.set({ prefs: next });
+    applyPrefs(next);
+    renderTopbar();
+  };
+  mount(el,
+    h("div", { class: "topbar__inner" },
+      h("a", { class: "brand", href: "#/", "aria-label": "PC Builder, на главную" },
+        h("img", { class: "brand__mark", src: "/favicon.svg", alt: "", width: 34, height: 34 }),
+        h("span", { class: "brand__name" }, "PC Builder")),
+      storeName ? h("span", { class: "brand__store" }, storeName) : null,
+      h("nav", { class: "topnav", "aria-label": "Разделы" },
+        h("a", { href: "#/upgrade", class: "topnav__link" }, "Прокачать ПК"),
+        h("a", { href: "#/build", class: "topnav__link" }, "Собрать новый"),
+        h("a", { href: "#/track", class: "topnav__link" }, "Моя заявка")),
+      h("div", { class: "topbar__tools" },
+        h("button", {
+          class: "icon-btn", type: "button", title: THEME_LABEL[prefs.theme || "auto"], "aria-label": THEME_LABEL[prefs.theme || "auto"],
+          onClick: () => setPrefs({ theme: THEME_NEXT[prefs.theme || "auto"] }),
+        }, icon(THEME_ICON[prefs.theme || "auto"])),
+        h("button", {
+          class: "icon-btn", type: "button", title: "Режим проектора: всё крупнее", "aria-label": "Режим проектора", "aria-pressed": String(Boolean(prefs.projector)),
+          onClick: () => setPrefs({ projector: !prefs.projector }),
+        }, icon("screen")),
+        h("button", {
+          class: "icon-btn", type: "button", title: "Мем-реакции на сборку", "aria-label": "Мем-реакции", "aria-pressed": String(prefs.memes !== false),
+          onClick: () => setPrefs({ memes: prefs.memes === false }),
+        }, icon("cat")))));
+}
+
+export function renderFooter() {
+  const cat = store.get("catalog");
+  const el = document.getElementById("footer");
+  mount(el,
+    h("div", { class: "footer__inner" },
+      h("p", null, cat?.meta?.pricesAsOf
+        ? `Цены ориентировочные, на ${date(cat.meta.pricesAsOf)}. Наличие и точную стоимость подтвердит менеджер.`
+        : "Цены ориентировочные. Наличие и точную стоимость подтвердит менеджер."),
+      h("a", { href: "#/staff", class: "footer__staff" }, "Вход для сотрудников")));
+}

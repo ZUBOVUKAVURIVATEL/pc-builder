@@ -1,0 +1,275 @@
+// Тесты движка: совместимость, производительность, апгрейд, автосборка, разбор текста.
+// Запуск: npm test
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadCatalog } from "../server/lib/catalog.js";
+import { validateBuild, rateCandidate } from "../public/js/engine/validate.js";
+import { estimate, systemFromCurrent } from "../public/js/engine/perf.js";
+import { adviseUpgrade } from "../public/js/engine/upgrade.js";
+import { autoBuild } from "../public/js/engine/autobuild.js";
+import { parseHardware } from "../public/js/engine/parse.js";
+import { estimatePower, gpuConnectors } from "../public/js/engine/power.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const cat = await loadCatalog(path.join(ROOT, "public/data/pcparts.db"));
+
+const codes = (res) => res.issues.map((i) => i.code);
+const GOOD = {
+  case: "case_atx_3",
+  motherboard: "mb_b850_atx_1",
+  cpu: "cpu_amd_7_9800x3d",
+  gpu: "gpu_msi_rtx5070ti_16_expert_oc",
+  psu: "psu_1stplayer_850w_gold_fullmod_white",
+  ram: "ram_gskill_ripjaws_s5_ddr5_32_2_6000_cl30",
+  storage: "st_samsung_990pro_2000_m2",
+  cooler: "cooler_deepcool_ak620_160",
+};
+
+describe("каталог", () => {
+  test("все категории загружены, справочник старого железа на месте", () => {
+    assert.equal(cat.parts.cpu.length, 32);
+    assert.ok(cat.cpuAll.length > 60, "есть справочные процессоры");
+    assert.ok(cat.gpuModels.size > 90, "есть справочник видеокарт");
+    assert.equal(cat.parts.case.length, 15, "корпуса читаются из pc_case, а не из parts.json");
+  });
+
+  test("цена 0 превратилась в «неизвестно»", () => {
+    assert.equal(cat.get("gpu", "gpu_palit_rtx5080_16_gamingpro").price, null);
+  });
+
+  test("у кулеров есть сокеты, включая LGA1851", () => {
+    const ak = cat.get("cooler", "cooler_deepcool_ak400_155");
+    assert.ok(ak.sockets.includes("LGA1851"));
+  });
+
+  test("у каждой видеокарты магазина есть модель с индексом производительности", () => {
+    for (const g of cat.parts.gpu) assert.ok(g.perf > 0, g.id);
+  });
+});
+
+describe("совместимость: случаи, которые старый валидатор пропускал", () => {
+  test("RX 7900 XTX на блоке с двумя кабелями PCIe — ошибка разъёмов", () => {
+    const res = validateBuild(cat, {
+      ...GOOD, case: "case_matx_1", motherboard: "mb_b650m_matx_1", cpu: "cpu_amd_7_7800x3d",
+      gpu: "gpu_asrock_rx7900xtx_24_phantom_oc", psu: "psu_chieftec_650w_gold_fullmod_sfx_compact", cooler: "cooler_deepcool_ak400_155",
+    });
+    assert.equal(res.status, "error");
+    assert.ok(codes(res).includes("PSU_GPU_CONNECTORS"));
+    assert.ok(codes(res).includes("PSU_EDGE"));
+  });
+
+  test("i9-14900K + RTX 4070 на 550 Вт — блок на пределе", () => {
+    const res = validateBuild(cat, {
+      ...GOOD, motherboard: "mb_gigabyte_z790_aorus_elite_ax_atx", cpu: "cpu_14900k", gpu: "gpu_4070",
+      psu: "psu_msi_550w_bronze_nonmod", cooler: "aio_deepcool_ls720_360",
+    });
+    assert.ok(codes(res).includes("PSU_EDGE"));
+    assert.ok(res.power.recommended >= 650);
+  });
+
+  test("СЖО в корпус без креплений под радиатор — ошибка", () => {
+    const res = validateBuild(cat, { ...GOOD, case: "case_itx_5", motherboard: "mb_b650i_itx_2", cooler: "aio_deepcool_ls720_360", gpu: "gpu_inno3d_rtx4060_8_compact", psu: "psu_chieftec_650w_gold_fullmod_sfx_compact" });
+    assert.ok(codes(res).includes("AIO_NO_MOUNT"));
+  });
+
+  test("кулер только под AM4/AM5 на Core Ultra — ошибка сокета", () => {
+    const res = validateBuild(cat, { ...GOOD, motherboard: "mb_msi_z890_tomahawk_wifi_atx", cpu: "cpu_intel_ultra_7_265k", cooler: "cooler_noctua_nh_l9a_37" });
+    assert.ok(codes(res).includes("COOLER_SOCKET"));
+  });
+
+  test("AM4-процессор на AM5-плате — ошибка и не больше двух звёзд", () => {
+    const res = validateBuild(cat, { ...GOOD, cpu: "cpu_5600" });
+    assert.ok(codes(res).includes("CPU_SOCKET"));
+    assert.ok(res.stars <= 2);
+  });
+
+  test("8500G даёт видеокарте 4 линии: предупреждение для карты на 8 ГБ", () => {
+    const res = validateBuild(cat, { ...GOOD, motherboard: "mb_b650_atx_1", cpu: "cpu_amd_5_8500g", gpu: "gpu_palit_rtx5060_8_dual", cooler: "cooler_deepcool_ak400_155" });
+    assert.equal(res.link.lanes, 4);
+    assert.ok(codes(res).includes("PCIE_NARROW_8GB"));
+  });
+
+  test("прожорливый Intel на H-чипсете — слабое питание платы", () => {
+    const res = validateBuild(cat, { ...GOOD, motherboard: "mb_gigabyte_h810m_gaming_wifi6_matx", cpu: "cpu_intel_ultra_9_285k", cooler: "aio_arctic_lf2_280" });
+    assert.ok(codes(res).includes("VRM_WEAK_INTEL"));
+  });
+
+  test("одна планка памяти в игровой сборке — предупреждение про одноканальный режим", () => {
+    const res = validateBuild(cat, { ...GOOD, ram: "ram_corsair_vengeance_ddr5_16_1_5600_cl36" }, { goal: "aaa1080" });
+    assert.ok(codes(res).includes("RAM_SINGLE_CHANNEL"));
+  });
+
+  test("нормальная сборка проходит без ошибок", () => {
+    const res = validateBuild(cat, GOOD, { goal: "aaa1440", budget: 300000 });
+    assert.equal(codes(res).filter((c) => res.issues.find((i) => i.code === c).level === "error").length, 0);
+    assert.ok(res.stars >= 4);
+  });
+
+  test("недособранная сборка не оценивается звёздами", () => {
+    const res = validateBuild(cat, { cpu: GOOD.cpu });
+    assert.equal(res.status, "incomplete");
+    assert.equal(res.stars, null);
+  });
+
+  test("процессор без встройки не помечается плохим, пока видеокарта просто не выбрана", () => {
+    const r = rateCandidate(cat, { motherboard: GOOD.motherboard }, "cpu", "cpu_amd_5_7500f");
+    assert.notEqual(r.state, "bad");
+  });
+
+  test("в каталоге видеокарт слишком длинная карта гаснет с понятной причиной", () => {
+    const r = rateCandidate(cat, { case: "case_itx_5" }, "gpu", "gpu_asus_rtx5080_16_rog_astral_oc_white");
+    assert.equal(r.state, "bad");
+    assert.match(r.reason.title, /не влезет/);
+  });
+});
+
+describe("питание", () => {
+  test("формула не завышает: 7800X3D + 5070 Ti → около 750 Вт, а не 1000", () => {
+    const p = estimatePower(cat.cpu("cpu_amd_7_7800x3d"), cat.get("gpu", "gpu_palit_rtx5070ti_16_gamingpro_s_oc"));
+    assert.ok(p.recommended <= 800, `рекомендовано ${p.recommended}`);
+    assert.ok(p.recommended >= 650);
+  });
+
+  test("16-pin карта на блоке без 12V-2x6, но с тремя 8-pin — через переходник", () => {
+    const c = gpuConnectors(cat.get("gpu", "gpu_kfa2_rtx5070_12_core_oc_2fan"), cat.get("psu", "psu_cougar_850w_gold_nonmod"));
+    assert.equal(c.level, "adapter");
+  });
+});
+
+describe("производительность и узкое место", () => {
+  test("Ryzen 5 5600 + GTX 1660 Super в новых играх: упор в видеокарту", () => {
+    const sys = systemFromCurrent(cat, { cpu: "cpu_5600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500 });
+    const e = estimate(cat, sys, "aaa1080");
+    assert.equal(e.bottleneck.key, "gpu");
+  });
+
+  test("Ryzen 5 1600 + RTX 4070 в киберспорте: кадры упираются в процессор", () => {
+    const sys = systemFromCurrent(cat, { cpu: "cpu_r5_1600", gpu: "rtx4070", ramGb: 16, ramType: "DDR4", storage: "nvme", psuW: 650 });
+    const e = estimate(cat, sys, "esports");
+    assert.equal(e.games[0].limitedBy, "cpu");
+    const bar = (k) => e.bars.find((b) => b.key === k).ratio;
+    assert.ok(bar("cpu") < bar("gpu"));
+  });
+
+  test("SATA SSD там, где нужен NVMe, не называется жёстким диском", () => {
+    const sys = systemFromCurrent(cat, { cpu: "cpu_i9_9900k", gpu: "titan_rtx", ramGb: 32, ramType: "DDR4", storage: "sata", psuW: 750 });
+    const est = estimate(cat, sys, "aaa1440");
+    assert.equal(est.bottleneck?.key, "storage");
+    assert.doesNotMatch(est.bottleneck.text, /жёстком/);
+  });
+
+  test("игровой индекс процессора — однопоток, 7500F = 100, X3D без бонуса", () => {
+    const g = (id) => cat.cpuAll.find((c) => c.id === id).gameIndex;
+    assert.equal(g("cpu_amd_5_7500f"), 100);
+    assert.ok(g("cpu_amd_7_7800x3d") < g("cpu_amd_7_7700x"), "у 7800X3D нет бонуса за кеш и есть поправка за частоту");
+    assert.equal(g("cpu_amd_7_9800x3d"), Math.round((4420 / 3820) * 1000) / 10, "у Zen 5 X3D поправки нет");
+    assert.ok(g("cpu_intel_ultra_9_285k") < g("cpu_14900k"), "Core Ultra 200S с поправкой");
+    assert.ok(g("cpu_amd_7_8700f") < g("cpu_amd_7_7700"), "кеш 16 МБ с поправкой");
+  });
+
+  test("быстрее карта — больше кадров", () => {
+    const base = { cpu: "cpu_amd_7_7800x3d", ramGb: 32, ramType: "DDR5", storage: "nvme", psuW: 850 };
+    const slow = estimate(cat, systemFromCurrent(cat, { ...base, gpu: "rtx4060" }), "aaa1440").score;
+    const fast = estimate(cat, systemFromCurrent(cat, { ...base, gpu: "rtx5080" }), "aaa1440").score;
+    assert.ok(fast > slow * 2);
+  });
+});
+
+describe("апгрейд-советник", () => {
+  const cur = { cpu: "cpu_5600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500, chipset: "B450" };
+
+  test("при упоре в видеокарту первым советует видеокарту", () => {
+    const a = adviseUpgrade(cat, cur, { goal: "aaa1080", budget: 45000 });
+    assert.ok(a.picks.length >= 1);
+    assert.equal(a.picks[0].option.kind, "gpu");
+    assert.ok(a.picks.every((p) => p.option.price <= 45000));
+  });
+
+  test("на B450 карта ×8 с 8 ГБ получает предупреждение про PCIe 3.0", () => {
+    const a = adviseUpgrade(cat, cur, { goal: "aaa1080", budget: 45000 });
+    const x8 = a.options.find((o) => o.items[0].lanes === 8 && o.items[0].vram <= 8);
+    if (x8) assert.ok(x8.notes.some((n) => /PCIe 3\.0/.test(n.text)));
+  });
+
+  test("слабый блок питания попадает в комплект к мощной карте", () => {
+    const a = adviseUpgrade(cat, { ...cur, cpu: "cpu_r7_5800x3d", psuW: 450 }, { goal: "aaa1440", budget: 150000 });
+    const withPsu = a.options.find((o) => o.items.some((i) => i.type === "psu"));
+    assert.ok(withPsu, "есть вариант с новым блоком");
+  });
+
+  test("на AM4 показывает потолок платформы, а из почти равных — не 16-ядерный", () => {
+    const a = adviseUpgrade(cat, cur, { goal: "aaa1080", budget: 45000 });
+    assert.equal(a.ceiling.socket, "AM4");
+    assert.equal(a.ceiling.top.name, "Ryzen 7 5800X");
+  });
+
+  test("процессор с меньшим числом ядер не советует, даже если однопоток выше", () => {
+    const a = adviseUpgrade(cat, { cpu: "cpu_12400f", gpu: "rtx4070", ramGb: 32, ramType: "DDR4", storage: "nvme", psuW: 750, chipset: "B660" }, { goal: "esports", budget: 60000 });
+    const cpus = a.options.flatMap((o) => o.items.filter((i) => i.type === "cpu"));
+    assert.ok(cpus.length > 0, "процессоры в советах есть");
+    assert.ok(cpus.every((c) => c.cores >= 6), cpus.map((c) => c.name).join(", "));
+  });
+
+  test("Intel Arc не предлагается на платформе без Resizable BAR", () => {
+    const a = adviseUpgrade(cat, { cpu: "cpu_i5_9400f", gpu: "gtx1060_6", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 600 }, { goal: "aaa1080", budget: 40000 });
+    assert.ok(a.options.every((o) => !o.items.some((i) => i.type === "gpu" && i.vendor === "intel")));
+  });
+});
+
+describe("автосборка", () => {
+  for (const [goal, budget] of [["aaa1080", 120000], ["aaa1440", 220000], ["esports", 90000], ["office", 60000], ["work", 180000]]) {
+    test(`${goal} за ${budget}: в бюджете и без ошибок совместимости`, () => {
+      const r = autoBuild(cat, { goal, budget });
+      assert.ok(!r.error, r.error);
+      assert.ok(r.total <= budget);
+      assert.ok(!r.check.issues.some((i) => i.level === "error"), r.check.issues.map((i) => i.code).join(","));
+    });
+  }
+
+  test("офис: без X3D и без i9", () => {
+    const r = autoBuild(cat, { goal: "office", budget: 150000 });
+    const cpu = cat.get("cpu", r.pick.cpu);
+    assert.ok(!cpu.x3d && cpu.tdpMax < 200, cpu.name);
+  });
+
+  test("на AM5 берёт B-чипсет, а не A620, если бюджет позволяет", () => {
+    const r = autoBuild(cat, { goal: "aaa1080", budget: 150000, platform: "amd" });
+    const mb = cat.get("motherboard", r.pick.motherboard);
+    assert.notEqual(mb.chipset.tier, "entry", mb.name);
+  });
+
+  test("слишком маленький бюджет — понятная ошибка", () => {
+    const r = autoBuild(cat, { goal: "aaa1440", budget: 20000 });
+    assert.ok(r.error);
+  });
+});
+
+describe("разбор текста «что у меня стоит»", () => {
+  const cases = [
+    ["райзен 5 5600, 1660 супер, 16 гигов ддр4, бп 500 вт, ссд", { cpu: "cpu_5600", gpu: "gtx1660s", ramGb: 16, psuW: 500, storage: "sata" }],
+    ["i5-12400f + rtx 3060 12gb, 32gb ddr4, 650w, nvme", { cpu: "cpu_12400f", gpu: "rtx3060_12", ramGb: 32, psuW: 650, storage: "nvme" }],
+    ["Ryzen 7 5800X3D / RX 6700 XT / 2x8 / B450 / hdd", { cpu: "cpu_r7_5800x3d", gpu: "rx6700xt", ramGb: 16, chipset: "B450", storage: "hdd" }],
+    ["1060 3гб, i7 8700k, 8 гб, жесткий", { cpu: "cpu_i7_8700k", gpu: "gtx1060_3", ramGb: 8, storage: "hdd" }],
+    ["9800x3d 5070 ti 32гб", { cpu: "cpu_amd_7_9800x3d", gpu: "rtx5070ti", ramGb: 32 }],
+    ["ryzen 5 5600g на встройке, 16 гб", { cpu: "cpu_r5_5600g", gpu: "igpu", ramGb: 16 }],
+    // Урезанные версии узнаются только по уточнению, без него — обычная карта.
+    ["gt 1030 ddr4, i5 8400, 8 гб ддр4", { cpu: "cpu_i5_8400", gpu: "gt1030_ddr4", ramGb: 8, ramType: "DDR4" }],
+    ["gt 1030, i5 8400, 8 гб", { gpu: "gt1030", ramGb: 8 }],
+    ["райзен 5 2600, 1650 гддр6, 16 гигов ддр4", { gpu: "gtx1650_gddr6", ramGb: 16, ramType: "DDR4" }],
+    ["рх 580 2048сп, ryzen 5 1600", { cpu: "cpu_r5_1600", gpu: "rx580_2048sp" }],
+    ["ryzen 5 3600, rx 580", { gpu: "rx580_8" }],
+    ["gtx 1050, i5 8400", { gpu: "gtx1050" }],
+    ["i7 8700k, титан хп, 16gb", { gpu: "titan_xp", ramGb: 16 }],
+    // Тип и объём оперативки рядом с видеокартой не путаются с её памятью.
+    ["i5-12400f, rtx 3060 ddr4 16gb", { gpu: "rtx3060_12", ramGb: 16, ramType: "DDR4" }],
+    ["i5-12400f rtx 4060 gddr6 ddr5 32gb", { gpu: "rtx4060", ramGb: 32, ramType: "DDR5" }],
+  ];
+  for (const [text, want] of cases) {
+    test(text, () => {
+      const got = parseHardware(cat, text);
+      for (const [k, v] of Object.entries(want)) assert.equal(got[k], v, `${k}: ${got[k]}`);
+    });
+  }
+});

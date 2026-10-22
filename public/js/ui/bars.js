@@ -1,0 +1,37 @@
+// Полоски вместо цифр: где норма, где не хватает. 100% = ровно столько, сколько нужно для цели.
+import { h } from "../core/dom.js";
+
+const MAX = 1.5;
+const pct = (r) => Math.round((Math.min(Math.max(r, 0), MAX) / MAX) * 1000) / 10;
+
+export function bars(list, { bottleneck = null, title = null } = {}) {
+  return h("div", { class: "bars" },
+    title ? h("p", { class: "bars__title" }, title) : null,
+    ...list.map((b) => h("div", { class: ["bar", `bar--${b.status}`, b.key === bottleneck && "is-bottleneck"] },
+      h("div", { class: "bar__head" },
+        h("span", { class: "bar__label" }, b.label, b.key === bottleneck ? h("span", { class: "bar__flag" }, "узкое место") : null),
+        h("span", { class: "bar__caption" }, b.caption)),
+      h("div", {
+        class: "bar__track",
+        role: "meter",
+        "aria-label": `${b.label}: ${Math.round(b.ratio * 100)}% от нужного`,
+        "aria-valuemin": "0",
+        "aria-valuemax": String(MAX * 100),
+        "aria-valuenow": String(Math.round(b.ratio * 100)),
+      },
+        h("span", { class: "bar__fill", style: { width: `${pct(b.ratio)}%` } }),
+        h("span", { class: "bar__target", title: "столько нужно" })))),
+    h("p", { class: "bars__legend" }, h("span", { class: "bars__tick" }), "черта — столько нужно для выбранной задачи"));
+}
+
+/** Сравнение «было → стало» для одной величины. */
+export function compareBar({ label, before, after, max, format = (v) => String(Math.round(v)) }) {
+  const top = max || Math.max(before, after) * 1.1 || 1;
+  return h("div", { class: "cbar" },
+    h("div", { class: "cbar__head" },
+      h("span", { class: "cbar__label" }, label),
+      h("span", { class: "cbar__values" }, h("span", { class: "cbar__before" }, format(before)), " → ", h("b", null, format(after)))),
+    h("div", { class: "cbar__track", "aria-hidden": "true" },
+      h("span", { class: "cbar__after", style: { width: `${Math.min(100, (after / top) * 100)}%` } }),
+      h("span", { class: "cbar__before-fill", style: { width: `${Math.min(100, (before / top) * 100)}%` } })));
+}
