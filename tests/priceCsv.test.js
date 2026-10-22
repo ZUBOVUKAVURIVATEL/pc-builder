@@ -102,6 +102,12 @@ describe("прайс: разбор", () => {
     assert.match(r.errors[0].text, /скачать таблицу цен/);
   });
 
+  test("прайс для показа (docs/demo-prices.csv) подходит к каталогу", () => {
+    const r = parsePriceCsv(decodeText(fs.readFileSync(path.join(ROOT, "docs/demo-prices.csv"))), items);
+    assert.deepEqual(r.errors, [], "все детали из файла продаются");
+    assert.equal(r.changes.length + r.unchanged, 3);
+  });
+
   test("слишком длинный файл не разбираем", () => {
     const lines = Array.from({ length: MAX_IMPORT_ROWS + 1 }, () => `${GPU};1000`).join("\n");
     assert.equal(parsePriceCsv(`id;цена\n${lines}`, items).fatal, true);

@@ -1,8 +1,8 @@
 {
   "name": "pc-builder",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "PC Builder: апгрейд-советник и конструктор ПК для компьютерного магазина",
+  "description": "PC Builder: личная страничка сборщика ПК — апгрейд-советник и конструктор",
   "type": "module",
   "engines": {
     "node": ">=18.17"

@@ -1,5 +1,5 @@
 -- 007_checkpoint_oct22.sql
--- Контрольная точка 22,10,2026: правки по данным, которые автор собрал в этот день.
+-- Контрольная точка 22.10.2026: правки по данным, которые автор собрал в этот день.
 --
 -- 1. Бонус кеша X3D по тестам (вместо «без бонуса, X3D до Zen 5 × 0,94»).
 --    Индекс X3D = индекс обычного «брата» × разница из тестов. В game_adj записан итоговый множитель к однопотоку.
@@ -25,7 +25,7 @@ UPDATE cpu SET game_adj = 1.3295 WHERE id = 'cpu_amd_5_7600x3d';  -- Ryzen 5 760
 UPDATE cpu SET game_adj = 1.3307 WHERE id = 'cpu_r7_5800x3d';  -- Ryzen 7 5800X3D: 84,6 → 112,5
 UPDATE cpu SET game_adj = 1.3307 WHERE id = 'cpu_r7_5700x3d';  -- Ryzen 7 5700X3D: 77,7 → 103,5
 
--- 3. Ассортимент по наличию в DNS на 22,10,2026 (скриншоты фильтра «Графический процессор»):
+-- 3. Ассортимент по наличию в DNS на 22.10.2026 (скриншоты фильтра «Графический процессор»):
 --    RTX 40 нет вообще, даже под заказ; RX 7900 XTX и Arc B570 тоже нет. Снимаем с продажи, из справочника не удаляем.
 --    RTX 3050 в DNS есть (19 моделей) — Palit KalmX остаётся.
 ALTER TABLE gpu ADD COLUMN sold INTEGER NOT NULL DEFAULT 1;  -- 0 — снято с продажи, в подборе не участвует
@@ -50,13 +50,13 @@ INSERT INTO gpu_model (id, name, vendor, family, year, vram_gb, vram_type, bus_b
 UPDATE psu SET tier = 'C' WHERE id = 'psu_msi_550w_bronze_nonmod';  -- MSI MAG A550BN 550W
 UPDATE psu SET tier = 'C' WHERE id = 'psu_deepcool_550w_bronze_nonmod';  -- DEEPCOOL GamerStorm PK550D 550W
 UPDATE psu SET tier = 'C*' WHERE id = 'psu_cougar_850w_gold_nonmod';  -- Cougar GEC 850 850W: в таблице «мало данных»
-UPDATE psu SET tier = 'B' WHERE id = 'psu_cougar_850w_gold_fullmod';  -- Cougar GEX850 850W: исходная версия 2021 года (ATX 2,31)
+UPDATE psu SET tier = 'B' WHERE id = 'psu_cougar_850w_gold_fullmod';  -- Cougar GEX850 850W: исходная версия 2021 года (ATX 2.31)
 UPDATE psu SET tier = 'A-' WHERE id = 'psu_1stplayer_850w_gold_fullmod_white';  -- 1STPLAYER NGDP GOLD 850W White
 UPDATE psu SET tier = 'C-' WHERE id = 'psu_chieftec_650w_gold_fullmod_sfx_compact';  -- Chieftec COMPACT 650W: серия CSN-C
 UPDATE psu SET tier = 'E' WHERE id = 'psu_1stplayer_850w_gold_fullmod_sfx';  -- 1STPLAYER SFX 850W GOLD: в таблице — тир E: та же платформа, что у Lian Li SP850
 UPDATE psu SET tier = 'A-' WHERE id = 'psu_1stplayer_1000w_gold_fullmod';  -- 1STPLAYER NGDP Gold 1000W
 UPDATE psu SET tier = 'B' WHERE id = 'psu_1stplayer_750w_platinum_fullmod_sfx_white';  -- 1STPLAYER SFX 750W Platinum White
-UPDATE psu SET tier = 'A-' WHERE id = 'psu_1stplayer_1000w_platinum_fullmod_white';  -- 1STPLAYER NGDP Platinum 1000W White: версия ATX 3,0
+UPDATE psu SET tier = 'A-' WHERE id = 'psu_1stplayer_1000w_platinum_fullmod_white';  -- 1STPLAYER NGDP Platinum 1000W White: версия ATX 3.0
 
 INSERT INTO meta (key, value) VALUES ('prices_source', 'DNS') ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 INSERT INTO meta (key, value) VALUES ('psu_tier_source', 'Тир-лист блоков питания SPL, адаптация автора') ON CONFLICT(key) DO UPDATE SET value = excluded.value;
