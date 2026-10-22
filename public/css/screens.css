@@ -132,6 +132,76 @@
   text-transform: uppercase;
 }
 
+/* Услуги автора: спокойный блок под сценой, без карточек-близнецов. */
+.services {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.services__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.services__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.services__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.services__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.services__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  align-items: baseline;
+  margin: 0 0 0.25rem;
+  font-weight: 650;
+}
+
+.services__price {
+  color: var(--ink-2);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+}
+
+.services__text,
+.services__how {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .services__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 900px) {
   .home__stage {
     grid-template-columns: 1fr;
@@ -469,6 +539,25 @@
   .fps-list__val b {
     font-size: 1.35rem;
   }
+}
+
+.forecast__imbalance {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.forecast__imbalance svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
 }
 
 .forecast__note {

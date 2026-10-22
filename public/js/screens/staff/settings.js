@@ -1,4 +1,4 @@
-// Настройки: свой пароль — для всех; название магазина и курс доллара — для администратора.
+// Настройки: свой пароль — для всех; подпись сайта и курс доллара — для администратора.
 import { h, mount } from "../../core/dom.js";
 import { get, put } from "../../core/api.js";
 import { store } from "../../core/store.js";
@@ -72,13 +72,13 @@ function storeForm(s) {
       }
     },
   },
-    h("h2", null, "Магазин"),
-    h("div", { class: "field" }, h("label", { class: "field__label", for: "set-name" }, "Название в шапке сайта"), name),
+    h("h2", null, "Сайт"),
+    h("div", { class: "field" }, h("label", { class: "field__label", for: "set-name" }, "Подпись в шапке сайта"), name),
     h("div", { class: "field" },
       h("label", { class: "field__label", for: "set-rate" }, "Курс доллара, ₽"),
       rate,
       h("span", { class: "field__hint" },
-        `Сейчас ${s.usdRate ?? "?"} ₽ на ${date(s.usdRateDate)}. По курсу считается цена производителя: MSRP × курс × (1 + НДС ${Math.round((s.vat ?? 0.22) * 100)}%). Магазинные цены от курса не меняются.`)),
+        `Сейчас ${s.usdRate ?? "?"} ₽ на ${date(s.usdRateDate)}. По курсу считается цена производителя: MSRP × курс × (1 + НДС ${Math.round((s.vat ?? 0.22) * 100)}%). Цены деталей от курса не меняются.`)),
     err,
     h("div", null, submit));
 }

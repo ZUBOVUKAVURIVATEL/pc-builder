@@ -85,7 +85,7 @@ export async function openShop(file, { seedUsers = true, log = console } = {}) {
       : "Созданы демо-сотрудники admin / admin123 и manager / manager123. Смените пароли в кабинете: Настройки → Мой пароль.");
   }
   if (!get(db, "SELECT value FROM settings WHERE key = 'store_name'")) {
-    run(db, "INSERT INTO settings (key, value) VALUES ('store_name', ?)", ["Компьютерная мастерская"]);
+    run(db, "INSERT INTO settings (key, value) VALUES ('store_name', ?)", ["Подбор и сборка ПК"]);
     persist();
   }
 

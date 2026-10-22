@@ -19,7 +19,7 @@ export function specsLine(item) {
         ? [`Водяное ${item.radiatorMm} мм`, item.tdp ? `до ${item.tdp} Вт` : null].filter(Boolean).join(", ")
         : [`Башня ${item.heightMm} мм`, item.tdp ? `до ${item.tdp} Вт` : null].filter(Boolean).join(", ");
     case "psu":
-      return [`${item.watts} Вт`, item.formFactor, item.efficiency, item.modular ? "модульный" : null, item.hpwr ? "есть 12V-2x6" : null].filter(Boolean).join(", ");
+      return [`${item.watts} Вт`, item.formFactor, item.efficiency, item.modular ? "модульный" : null, item.hpwr ? "есть 12V-2x6" : null, item.tier ? `тир ${item.tier.replace(/\*+$/, "")}` : null].filter(Boolean).join(", ");
     case "case":
       return [item.supportedFF.join("/"), item.maxGpuLengthMm ? `карта до ${item.maxGpuLengthMm} мм` : null, item.maxCoolerHeightMm ? `кулер до ${item.maxCoolerHeightMm} мм` : null].filter(Boolean).join(", ");
     default:

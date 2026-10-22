@@ -1,4 +1,4 @@
-// Шапка и подвал: логотип, магазин, переключатели темы, проектора и мем-реакций.
+// Шапка и подвал: логотип, подпись сайта, переключатели темы, проектора и мем-реакций.
 import { h, mount } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { icon } from "./icons.js";
@@ -51,13 +51,18 @@ export function renderTopbar() {
         }, icon("cat")))));
 }
 
+/** Цены на сайте — рыночный ориентир: откуда и на какую дату. Купить можно где угодно. */
+export function priceNote(meta) {
+  const src = meta?.pricesSource ? ` (${meta.pricesSource})` : "";
+  const when = meta?.pricesAsOf ? ` на ${date(meta.pricesAsOf)}` : "";
+  return `Цены — рыночный ориентир${src}${when}. Перед покупкой проверь цену у продавца.`;
+}
+
 export function renderFooter() {
   const cat = store.get("catalog");
   const el = document.getElementById("footer");
   mount(el,
     h("div", { class: "footer__inner" },
-      h("p", null, cat?.meta?.pricesAsOf
-        ? `Цены ориентировочные, на ${date(cat.meta.pricesAsOf)}. Наличие и точную стоимость подтвердит менеджер.`
-        : "Цены ориентировочные. Наличие и точную стоимость подтвердит менеджер."),
-      h("a", { href: "#/staff", class: "footer__staff" }, "Вход для сотрудников")));
+      h("p", null, priceNote(cat?.meta)),
+      h("a", { href: "#/staff", class: "footer__staff" }, "Вход в кабинет")));
 }

@@ -1,4 +1,4 @@
-// Главная: кот-консультант и два пути — прокачать свой ПК или собрать новый.
+// Главная: кот-помощник, два пути — прокачать свой ПК или собрать новый — и как работаю я сам.
 import { h, svg } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { navigate } from "../core/router.js";
@@ -55,12 +55,12 @@ export function renderHome() {
     h("div", { class: "home__stage" },
       h("div", { class: "home__cat" }, mascot({ mood: "hi", size: 320 })),
       h("div", { class: "home__talk" },
-        h("p", { class: "speech__name" }, "Шуруп, консультант магазина"),
+        h("p", { class: "speech__name" }, "Шуруп, кот-помощник"),
         h("div", { class: "speech__bubble home__bubble" },
           h("p", { class: "home__hello display" }, "Привет! Разберёмся с твоим компьютером?"),
-          h("p", null, "Расскажи, что у тебя стоит, и я покажу, что даст больше всего кадров за свои деньги. Или соберём новый: несовместимое я просто не дам поставить.")),
+          h("p", null, "Расскажи, что у тебя стоит, и я покажу, что даст больше всего кадров за свои деньги, а что можно оставить. Или соберём новый: несовместимое я просто не дам поставить.")),
         h("div", { class: "home__choices" },
-          choice("#/upgrade", illusUpgrade(), "Прокачать мой ПК", "Найду узкое место и подберу апгрейд под бюджет"),
+          choice("#/upgrade", illusUpgrade(), "Прокачать мой ПК", "Найду узкое место, остальное оставим. Сейчас это выгоднее всего"),
           choice("#/build", illusBuild(), "Собрать новый", "Соберу под задачу сам или помогу по шагам")),
         h("p", { class: "home__facts" },
           `В справочнике ${gpuCount} видеокарт с ${oldest} года и ${cpuCount} процессоров. Совместимость проверяю по ${RULES.length} правилам.`),
@@ -75,5 +75,24 @@ export function renderHome() {
           h("label", { class: "home__track-label", for: "track-code" }, "Уже оставлял заявку? Проверь, на каком она этапе."),
           h("div", { class: "home__track-row" },
             Object.assign(code, { id: "track-code" }),
-            h("button", { class: "btn", type: "submit" }, "Проверить"))))));
+            h("button", { class: "btn", type: "submit" }, "Проверить"))))),
+    servicesBlock());
+}
+
+// Услуги автора сайта: примерять можно бесплатно и самому, а дальше — сам или ко мне.
+const SERVICES = [
+  { icon: "list", title: "Подбор на бумаге", price: "от 1 000 ₽", text: "Смотрю, что у тебя уже есть, и пишу список: что купить и почему именно это. Покупаешь сам, где удобно." },
+  { icon: "wrench", title: "Сборка", price: "от 1 000 ₽", text: "Собираю как себе: кабели аккуратно, разъёмы не путаю, слоты не ломаю. Помогу и с б/у железом." },
+  { icon: "shield", title: "За что отвечаю", price: null, text: "За свои руки — да: если ошибся при сборке, исправлю. За сами детали — нет: гарантия на них у продавца." },
+];
+
+function servicesBlock() {
+  return h("section", { class: "services", "aria-labelledby": "svc-title" },
+    h("h2", { id: "svc-title", class: "services__title" }, "Примерить можно и самому. А если не хочется — ко мне"),
+    h("ul", { class: "services__list" }, SERVICES.map((x) => h("li", { class: "services__item" },
+      h("span", { class: "services__icon", "aria-hidden": "true" }, icon(x.icon, { size: 22 })),
+      h("div", null,
+        h("p", { class: "services__name" }, x.title, x.price ? h("span", { class: "services__price" }, x.price) : null),
+        h("p", { class: "services__text" }, x.text))))),
+    h("p", { class: "services__how" }, "Как связаться: собери сборку или посмотри апгрейд и нажми «Хочу этот вариант» — заявка придёт мне."));
 }

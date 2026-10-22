@@ -31,7 +31,9 @@ export function registerApi(router, { shop, getCatalog, catalogFile, version }) 
 
   router.get("/api/store", (req, res) => {
     const s = shop.settings();
-    sendJson(res, 200, { storeName: s.store_name || "Компьютерная мастерская", demoAccounts: shop.demoAccounts() });
+    // Старая подпись по умолчанию из версии «для магазина» заменяется новой.
+    const storeName = !s.store_name || s.store_name === "Компьютерная мастерская" ? "Подбор и сборка ПК" : s.store_name;
+    sendJson(res, 200, { storeName, demoAccounts: shop.demoAccounts() });
   });
 
   // ---------------------------------------------------------------- заявки (публично)
@@ -213,7 +215,7 @@ export function registerApi(router, { shop, getCatalog, catalogFile, version }) 
     const body = await readJson(req);
     if (body.storeName !== undefined) {
       const name = str(body.storeName, 60);
-      if (name.length < 2) throw new HttpError(400, "Название магазина слишком короткое.");
+      if (name.length < 2) throw new HttpError(400, "Подпись в шапке слишком короткая.");
       shop.setSetting("store_name", name);
     }
     if (body.usdRate !== undefined) {

@@ -17,12 +17,12 @@ const NEXT = {
   cancelled: [],
 };
 const SAY = {
-  new: { mood: "happy", line: "Заявку получили. Менеджер скоро возьмёт её в работу и свяжется с тобой." },
-  in_work: { mood: "think", line: "Мастер уже занимается заявкой: проверяет наличие и готовит детали." },
-  waiting_parts: { mood: "think", line: "Ждём детали со склада. Как только приедут, продолжим." },
-  ready: { mood: "wow", line: "Готово! Можно приходить за покупкой." },
-  done: { mood: "happy", line: "Заявка выполнена. Спасибо, что пришёл к нам!" },
-  cancelled: { mood: "sad", line: "Заявка отменена. Если это ошибка, напиши или позвони в магазин." },
+  new: { mood: "happy", line: "Заявку получил. Скоро возьму её в работу и свяжусь с тобой." },
+  in_work: { mood: "think", line: "Занимаюсь заявкой: проверяю наличие и подбираю детали." },
+  waiting_parts: { mood: "think", line: "Ждём детали. Как только приедут, продолжу." },
+  ready: { mood: "wow", line: "Готово! Договоримся, как забрать." },
+  done: { mood: "happy", line: "Заявка выполнена. Спасибо, что пришёл!" },
+  cancelled: { mood: "sad", line: "Заявка отменена. Если это ошибка, напиши мне." },
 };
 
 function normalize(code) {
@@ -73,7 +73,7 @@ export function renderTrack(route) {
       mount(out, speech({
         mood: "sad",
         compact: true,
-        lines: [notFound ? `Заявку ${code} не нашёл.` : "Не получилось связаться с магазином.", notFound ? "Проверь номер: он вида PCB-XXXXX, буквы латинские." : err.message],
+        lines: [notFound ? `Заявку ${code} не нашёл.` : "Не получилось связаться с сервером.", notFound ? "Проверь номер: он вида PCB-XXXXX, буквы латинские." : err.message],
       }));
     }
   }

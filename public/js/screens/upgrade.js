@@ -381,6 +381,7 @@ function catVerdict(r) {
     ? `Сейчас в «${goal.title}» в среднем ${fps(now.score)} кадров при цели ${goal.targetFps}: ${VERDICT_TEXT[now.verdict].toLowerCase()}.`
     : `Для задачи «${goal.title}» сейчас: ${VERDICT_TEXT[now.verdict].toLowerCase()}.`);
   if (now.bottleneck) lines.push(now.bottleneck.text);
+  else if (now.imbalance) lines.push(now.imbalance.text);
   const best = r.picks[0]?.option;
   let mood = "think";
   if (best) {
@@ -567,8 +568,8 @@ export function renderUpgradeResult() {
         r.socketNote || "",
         c.sold && !c.reached && c.sold.id !== c.top.id
           ? c.sold.gameIndex >= c.top.gameIndex * 0.97
-            ? ` В магазине есть ${c.sold.name}: в играх почти то же самое.`
-            : ` В магазине из этого сокета самый быстрый ${c.sold.name}.`
+            ? ` В продаже есть ${c.sold.name}: в играх почти то же самое.`
+            : ` Из того, что сейчас продаётся, самый быстрый на этом сокете — ${c.sold.name}.`
           : "")));
   }
 
@@ -586,7 +587,7 @@ export function renderUpgradeResult() {
     r.picks.length
       ? h("section", { class: "result__offers", "aria-labelledby": "offers-title" },
         h("h2", { id: "offers-title" }, `Варианты ${budgetText}`),
-        h("p", { class: "muted" }, `Перебрал ${r.allOptions} ${plural(r.allOptions, ["вариант", "варианта", "вариантов"])} и оставил лучшие: дороже — только если заметно сильнее.`),
+        h("p", { class: "muted" }, `Перебрал ${r.allOptions} ${plural(r.allOptions, ["вариант", "варианта", "вариантов"])} и оставил лучшие: дороже — только если заметно сильнее. Всё, что не меняем, остаётся твоим.`),
         offersBox)
       : null,
     extras.length ? h("div", { class: "extras" }, extras) : null);

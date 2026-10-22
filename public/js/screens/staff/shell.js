@@ -48,8 +48,8 @@ function loginView() {
         }
       },
     },
-      h("h1", null, "Кабинет магазина"),
-      h("p", { class: "muted" }, "Заявки клиентов, отчёты и цены. Только для сотрудников."),
+      h("h1", null, "Кабинет"),
+      h("p", { class: "muted" }, "Заявки, отчёты и цены. Только для меня и помощников."),
       h("div", { class: "field" }, h("label", { class: "field__label", for: "st-login" }, "Логин"), login),
       h("div", { class: "field" }, h("label", { class: "field__label", for: "st-pass" }, "Пароль"), pass),
       err,

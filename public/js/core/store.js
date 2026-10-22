@@ -6,7 +6,7 @@ const PERSISTED = ["pick", "goal", "budget", "allowNoGpu", "current", "upgradeTe
 
 const defaults = {
   catalog: null,
-  store: { storeName: "Компьютерная мастерская", demoAccounts: false },
+  store: { storeName: "Подбор и сборка ПК", demoAccounts: false },
   // конструктор
   pick: emptyPick(),
   goal: "aaa1080",

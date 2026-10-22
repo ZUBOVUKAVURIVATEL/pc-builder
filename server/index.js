@@ -27,7 +27,7 @@ server.listen(PORT, HOST, () => {
   console.log(`PC Builder ${version}`);
   console.log(`  на этом компьютере: http://localhost:${PORT}`);
   if (HOST === "0.0.0.0") for (const url of lan) console.log(`  в локальной сети:   ${url}`);
-  console.log(`  кабинет магазина:   http://localhost:${PORT}/#/staff`);
+  console.log(`  кабинет:            http://localhost:${PORT}/#/staff`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {

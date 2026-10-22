@@ -104,6 +104,7 @@ function catSays(res, est, sel, goal) {
   }
   const warns = res.issues.filter((i) => i.level === "warn" && i.code !== "PRICE_UNKNOWN").length;
   if (warns) return { mood: "happy", lines: ["Собрано! Работать будет, но кое-что стоит поправить, смотри справа.", result] };
+  if (est?.imbalance) return { mood: "think", lines: ["Всё совместимо, но связка неровная.", est.imbalance.text] };
   return { mood: "wow", lines: ["Отличная сборка, всё совместимо!", result] };
 }
 
@@ -196,7 +197,7 @@ function pricePanel(res) {
             over ? h("span", { class: "star star--money is-on", "aria-hidden": "true" }, "₽") : null),
           h("span", { class: "pricetag__note" }, note))
         : h("p", { class: "pricetag__note" }, `Выбрано ${res.progress.chosen} из ${res.progress.total}. Оценку поставлю, когда соберём всё.`),
-      res.totalKnown ? null : h("p", { class: "pricetag__note" }, "У части деталей нет цены, её уточнит менеджер.")),
+      res.totalKnown ? null : h("p", { class: "pricetag__note" }, "У части деталей нет цены: уточню её при подборе.")),
     reaction(res));
 }
 
@@ -206,9 +207,10 @@ function forecastPanel(res, est, sel, goal) {
       h("h2", { class: "panel__title" }, "Прогноз"),
       h("p", { class: "muted" }, "Выбери процессор или видеокарту, и я покажу, насколько их хватит для задачи."));
   }
-  const load = res.psuLoad;
-  const zone = loadZone(load);
   const pair = sel.cpu && (sel.gpu || store.get("allowNoGpu"));
+  // Нагрузка на блок — по прогнозу: если карта упирается в процессор, она ест меньше.
+  const load = sel.psu?.watts && pair ? est.power.gaming / sel.psu.watts : res.psuLoad;
+  const zone = loadZone(load);
   return h("section", { class: "panel forecast", "aria-labelledby": "fc-title" },
     h("h2", { class: "panel__title", id: "fc-title" }, `Прогноз: ${goal.title}`),
     est.games.length && pair
@@ -217,6 +219,9 @@ function forecastPanel(res, est, sel, goal) {
         h("span", { class: "fps-list__val" }, h("b", { class: "display" }, fps(g.fps)), h("span", null, "к/с")))))
       : null,
     bars(est.bars.filter((b) => b.key !== "psu"), { bottleneck: pair ? est.bottleneck?.key : null }),
+    pair && est.imbalance
+      ? h("p", { class: "forecast__imbalance" }, icon("warn", { size: 18 }), est.imbalance.text)
+      : null,
     load != null
       ? h("div", { class: ["psu-meter", `psu-meter--${zone}`] },
         h("div", { class: "bar__head" },
@@ -380,9 +385,9 @@ export function renderBuilder() {
       h("p", { class: "builder__cta-note" }, !chosen.length
         ? "Выбери хотя бы одну деталь, и заявку можно будет отправить."
         : res.status === "error"
-          ? "Можно отправить и с ошибками: менеджер подскажет, что заменить."
+          ? "Можно отправить и с ошибками: подскажу, что заменить."
           : res.status === "incomplete"
-            ? "Можно отправить и недособранной: недостающее подберёт менеджер."
+            ? "Можно отправить и недособранной: недостающее подберу сам."
             : "Менеджер проверит наличие и свяжется с тобой."));
   }
 

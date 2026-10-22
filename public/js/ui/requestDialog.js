@@ -24,16 +24,16 @@ export function openRequestDialog({ payload, summary }) {
   const dlg = h("dialog", { class: "dialog", "aria-labelledby": "req-title" },
     h("div", { class: "dialog__inner" },
       h("header", { class: "dialog__head" },
-        h("h2", { id: "req-title" }, "Заявка в магазин"),
+        h("h2", { id: "req-title" }, "Заявка на подбор и сборку"),
         h("button", { class: "icon-btn", type: "button", "aria-label": "Закрыть", onClick: () => dlg.close() }, icon("close"))),
       body));
 
   // Проверяем сами, а не всплывающими подсказками браузера: так сообщения одинаковые
-  // на айпаде и компьютере и звучат голосом магазина. Сервер всё равно проверит ещё раз.
+  // на айпаде и компьютере и звучат одним голосом. Сервер всё равно проверит ещё раз.
   const problem = () => {
-    if (name.value.trim().length < 2) return [name, "Укажи имя, чтобы менеджер знал, как к тебе обращаться."];
-    if (contact.value.trim().length < 5) return [contact, "Укажи телефон, почту или ник в Telegram: иначе менеджер не сможет связаться."];
-    if (!consent.checked) return [consent, "Поставь галочку согласия: без неё магазин не может использовать контакт."];
+    if (name.value.trim().length < 2) return [name, "Укажи имя, чтобы я знал, как к тебе обращаться."];
+    if (contact.value.trim().length < 5) return [contact, "Укажи телефон, почту или ник в Telegram: иначе я не смогу с тобой связаться."];
+    if (!consent.checked) return [consent, "Поставь галочку согласия: без неё я не могу использовать контакт."];
     return null;
   };
 
@@ -70,9 +70,9 @@ export function openRequestDialog({ payload, summary }) {
     h("label", { class: "field" }, h("span", { class: "field__label" }, "Имя"), name),
     h("label", { class: "field" }, h("span", { class: "field__label" }, "Телефон, Telegram или почта"), contact),
     h("label", { class: "field" }, h("span", { class: "field__label" }, "Комментарий"), comment),
-    h("label", { class: "check" }, consent, h("span", null, "Согласен, чтобы магазин использовал эти данные, чтобы связаться со мной по заявке")),
+    h("label", { class: "check" }, consent, h("span", null, "Согласен, чтобы мои данные использовали, чтобы связаться со мной по заявке")),
     err,
-    offline ? h("p", { class: "form-error" }, "Сервер магазина недоступен: заявку сейчас не отправить.") : null,
+    offline ? h("p", { class: "form-error" }, "Сервер недоступен: заявку сейчас не отправить.") : null,
     submit);
 
   function showDone(res) {
@@ -81,7 +81,7 @@ export function openRequestDialog({ payload, summary }) {
         mascot({ mood: "happy", size: 150 }),
         h("p", { class: "req-done__lead" }, "Заявка принята"),
         h("p", { class: "req-done__code display" }, res.code),
-        h("p", { class: "muted" }, "Сохрани номер: по нему можно проверить, на каком этапе заявка. Менеджер свяжется с тобой."),
+        h("p", { class: "muted" }, "Сохрани номер: по нему можно проверить, на каком этапе заявка. Я свяжусь с тобой."),
         h("div", { class: "row req-done__actions" },
           h("button", {
             class: "btn",
