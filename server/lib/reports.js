@@ -1,4 +1,4 @@
-// Отчёты для магазина: что просят, сколько, как быстро делаем.
+// Отчёты: что просят, сколько, как быстро делаем.
 import { REQUEST_STATUSES } from "../../public/js/engine/constants.js";
 import { getGoal } from "../../public/js/engine/goals.js";
 

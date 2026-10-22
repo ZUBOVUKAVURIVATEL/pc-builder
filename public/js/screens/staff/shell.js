@@ -1,4 +1,4 @@
-// Кабинет магазина: вход, заявки, отчёты, цены, настройки. Что видно — зависит от роли.
+// Кабинет: вход, заявки, отчёты, цены, настройки. Что видно — зависит от роли.
 import { h, mount } from "../../core/dom.js";
 import { get, post } from "../../core/api.js";
 import { store } from "../../core/store.js";
@@ -102,7 +102,7 @@ export function renderStaff(route) {
     mount(root,
       h("header", { class: "staff__head" },
         h("div", { class: "staff__title" },
-          h("p", { class: "staff__kicker" }, store.get("store")?.storeName || "Магазин"),
+          h("p", { class: "staff__kicker" }, store.get("store")?.storeName || "Подбор и сборка ПК"),
           h("h1", null, "Кабинет")),
         h("div", { class: "staff__user" },
           h("span", { class: "staff__avatar", "aria-hidden": "true" }, icon("user", { size: 20 })),

@@ -3,6 +3,7 @@ import { h, mount } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { icon } from "./icons.js";
 import { date } from "../engine/format.js";
+import { shopHome } from "../engine/shops.js";
 
 export function applyPrefs(prefs) {
   const root = document.documentElement;
@@ -58,11 +59,23 @@ export function priceNote(meta) {
   return `Цены — рыночный ориентир${src}${when}. Перед покупкой проверь цену у продавца.`;
 }
 
+/** То же, но название магазина-источника — ссылка на его сайт. */
+function priceNoteNode(meta) {
+  const home = shopHome(meta?.pricesSource);
+  if (!home) return priceNote(meta);
+  const when = meta?.pricesAsOf ? ` на ${date(meta.pricesAsOf)}` : "";
+  return [
+    "Цены — рыночный ориентир (",
+    h("a", { href: home.url, target: "_blank", rel: "noopener noreferrer" }, home.shop),
+    `)${when}. Перед покупкой проверь цену у продавца.`,
+  ];
+}
+
 export function renderFooter() {
   const cat = store.get("catalog");
   const el = document.getElementById("footer");
   mount(el,
     h("div", { class: "footer__inner" },
-      h("p", null, priceNote(cat?.meta)),
+      h("p", null, priceNoteNode(cat?.meta)),
       h("a", { href: "#/staff", class: "footer__staff" }, "Вход в кабинет")));
 }

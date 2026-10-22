@@ -12,6 +12,7 @@ import { autoBuild } from "../public/js/engine/autobuild.js";
 import { parseHardware } from "../public/js/engine/parse.js";
 import { estimatePower, gpuConnectors } from "../public/js/engine/power.js";
 import { tierRank } from "../public/js/engine/psuTier.js";
+import { shopLink, shopHome, searchQuery } from "../public/js/engine/shops.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cat = await loadCatalog(path.join(ROOT, "public/data/pcparts.db"));
@@ -330,4 +331,17 @@ describe("разбор текста «что у меня стоит»", () => {
       for (const [k, v] of Object.entries(want)) assert.equal(got[k], v, `${k}: ${got[k]}`);
     });
   }
+});
+
+describe("где купить", () => {
+  test("ссылка ведёт в поиск магазина по названию без пометок в скобках", () => {
+    const cooler = cat.get("cooler", "cooler_deepcool_ak400_155");
+    assert.equal(searchQuery(cooler), "DeepCool AK400");
+    const link = shopLink(cooler, "DNS");
+    assert.equal(link.shop, "DNS");
+    assert.equal(link.url, "https://www.dns-shop.ru/search/?q=DeepCool%20AK400");
+    assert.equal(shopHome("dns").url, "https://www.dns-shop.ru/");
+    assert.equal(shopHome("Неизвестный магазин"), null, "незнакомый источник цен не превращаем в ссылку");
+    assert.equal(shopLink({ name: "" }, "DNS"), null);
+  });
 });

@@ -7,7 +7,8 @@ import { estimate, systemFromBuild, VERDICT_TEXT } from "../engine/perf.js";
 import { loadZone } from "../engine/power.js";
 import { GOAL_LIST, getGoal } from "../engine/goals.js";
 import { autoBuild } from "../engine/autobuild.js";
-import { rub, fps, plural } from "../engine/format.js";
+import { rub, fps, plural, date } from "../engine/format.js";
+import { shopLink } from "../engine/shops.js";
 import { caseView } from "../ui/caseView.js";
 import { openCatalog } from "../ui/catalogSheet.js";
 import { bars } from "../ui/bars.js";
@@ -235,6 +236,56 @@ function forecastPanel(res, est, sel, goal) {
     h("p", { class: "forecast__note" }, "Это прогноз по модели, а не замер: реальные цифры могут отличаться примерно на 15%."));
 }
 
+// «Соберу сам»: список покупок со ссылками в магазин. Состояние «открыт/закрыт» переживает перерисовку.
+let buyListOpen = false;
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  // По http в локальной сети буфер обмена браузер не даёт — старый способ через выделение.
+  const area = h("textarea", { class: "visually-hidden", readonly: true }, text);
+  document.body.append(area);
+  area.select();
+  const ok = document.execCommand("copy");
+  area.remove();
+  return ok ? Promise.resolve() : Promise.reject(new Error("copy"));
+}
+
+function buyList(sel, res, goal) {
+  const chosen = PART_TYPES.filter((t) => sel[t]);
+  if (!chosen.length) return null;
+  const meta = store.get("catalog").meta;
+  const asOf = meta.pricesAsOf ? ` на ${date(meta.pricesAsOf)}` : "";
+  const text = [
+    `Сборка: ${goal.title}`,
+    ...chosen.map((t) => `${PART_TITLES[t]}: ${sel[t].name} — ${rub(sel[t].price)}`),
+    `Итого: ${rub(res.total)}`,
+    `Цены — ориентир${meta.pricesSource ? ` (${meta.pricesSource})` : ""}${asOf}.`,
+  ].join("\n");
+  return h("details", {
+    class: "panel buylist",
+    open: buyListOpen,
+    onToggle: (e) => {
+      buyListOpen = e.currentTarget.open;
+    },
+  },
+  h("summary", { class: "buylist__summary" }, icon("list", { size: 20 }), "Соберу сам: где купить детали"),
+  h("ul", { class: "buylist__items" }, chosen.map((t) => {
+    const it = sel[t];
+    const link = shopLink(it, meta.pricesSource);
+    return h("li", { class: "buylist__item" },
+      h("span", { class: "buylist__name" }, h("span", { class: "buylist__type" }, PART_SHORT[t]), it.name),
+      h("span", { class: "buylist__price" }, rub(it.price)),
+      link ? h("a", { class: "shop-link", href: link.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Найти в ${link.shop}: ${it.name}` },
+        `в ${link.shop}`, icon("external", { size: 14 })) : null);
+  })),
+  h("p", { class: "buylist__note" }, `Цены${asOf} — ориентир, у продавца могут отличаться. Не хочется возиться со сборкой — оставь заявку, соберу я.`),
+  h("button", {
+    class: "btn btn--sm",
+    type: "button",
+    onClick: () => copyText(text).then(() => toast("Список скопирован"), () => toast("Не получилось скопировать: выдели список вручную.", { tone: "bad" })),
+  }, icon("copy", { size: 16 }), "Скопировать список"));
+}
+
 function issuesPanel(res) {
   const list = res.issues.filter((i) => i.level !== "info" && i.code !== "BUDGET_OVER");
   if (!list.length) return null;
@@ -388,7 +439,8 @@ export function renderBuilder() {
           ? "Можно отправить и с ошибками: подскажу, что заменить."
           : res.status === "incomplete"
             ? "Можно отправить и недособранной: недостающее подберу сам."
-            : "Менеджер проверит наличие и свяжется с тобой."));
+            : "Проверю наличие и свяжусь с тобой."),
+      buyList(sel, res, goal));
   }
 
   const root = h("section", { class: "builder" },

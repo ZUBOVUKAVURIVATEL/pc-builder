@@ -9,6 +9,7 @@ import { VERDICT_TEXT } from "../engine/perf.js";
 import { GOAL_LIST, getGoal } from "../engine/goals.js";
 import { PART_TITLES } from "../engine/constants.js";
 import { rub, fps, plural } from "../engine/format.js";
+import { shopLink } from "../engine/shops.js";
 import { speech } from "../ui/speech.js";
 import { caseView } from "../ui/caseView.js";
 import { bars, compareBar } from "../ui/bars.js";
@@ -419,10 +420,16 @@ function requestFor(r, option, label) {
 }
 
 function itemsList(items) {
-  return h("ul", { class: "offer__items" }, items.map((it) => h("li", null,
-    h("span", { class: "offer__thumb" }, it.img ? h("img", { src: it.img, alt: "", loading: "lazy" }) : icon(PART_ICON[it.type], { size: 22 })),
-    h("span", { class: "offer__name" }, h("span", { class: "offer__type" }, PART_TITLES[it.type]), it.name),
-    h("span", { class: "offer__price" }, rub(it.price)))));
+  const source = store.get("catalog")?.meta?.pricesSource;
+  return h("ul", { class: "offer__items" }, items.map((it) => {
+    const link = shopLink(it, source);
+    return h("li", null,
+      h("span", { class: "offer__thumb" }, it.img ? h("img", { src: it.img, alt: "", loading: "lazy" }) : icon(PART_ICON[it.type], { size: 22 })),
+      h("span", { class: "offer__name" }, h("span", { class: "offer__type" }, PART_TITLES[it.type]), it.name,
+        link ? h("a", { class: "shop-link", href: link.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Найти в ${link.shop}: ${it.name}` },
+          `в ${link.shop}`, icon("external", { size: 14 })) : null),
+      h("span", { class: "offer__price" }, rub(it.price)));
+  }));
 }
 
 function notesList(notes) {
