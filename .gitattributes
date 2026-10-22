@@ -1,0 +1,17 @@
+# Текстовые файлы хранятся с переводом строки LF на любой системе:
+# иначе на Windows git diff покажет «изменён каждый файл».
+* text=auto eol=lf
+
+# Прайсы для Excel храним байт в байт: BOM и CRLF нужны Excel.
+*.csv -text
+
+# Двоичные файлы: каталог, таблицы, картинки, видео, шрифты, WebAssembly.
+*.db binary
+*.xlsx binary
+*.wasm binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.webm binary
+*.mp4 binary
+*.woff2 binary
