@@ -745,6 +745,140 @@ a.req-row:hover {
   color: var(--ink-3);
 }
 
+.prices__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+}
+
+.prices__bar .prices__hint {
+  flex: 1 1 320px;
+  max-width: 72ch;
+  margin: 0;
+}
+
+.prices__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Предпросмотр прайса: что изменится, до записи. */
+.price-import {
+  display: grid;
+  gap: 0.9rem;
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+}
+
+.price-import__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.price-import__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  overflow-wrap: anywhere;
+}
+
+.price-import__title:focus {
+  outline: none;
+}
+
+.price-import__summary {
+  margin: 0;
+  max-width: 72ch;
+}
+
+.price-import__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.price-import__fields .field {
+  flex: 0 1 220px;
+}
+
+.price-import__list {
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+}
+
+.price-import__row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto 8.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.85rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+.price-import__row:first-child {
+  border-top: 0;
+}
+
+.price-import__row.is-suspicious {
+  background: var(--warn-soft);
+}
+
+.price-import__type {
+  color: var(--ink-3);
+}
+
+.price-import__name {
+  font-weight: 600;
+}
+
+.price-import__prices {
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-import__prices s {
+  color: var(--ink-3);
+}
+
+.price-import__delta {
+  justify-self: end;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-import__errors {
+  font-size: var(--fs-sm);
+}
+
+.price-import__errors summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.price-import__errors ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.price-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 @media (max-width: 700px) {
   .price-row {
     grid-template-columns: 52px minmax(0, 1fr) 42px;
@@ -759,6 +893,16 @@ a.req-row:hover {
   .price-row .icon-btn {
     grid-row: 1;
     grid-column: 3;
+  }
+  .price-import__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.2rem 0.75rem;
+  }
+  .price-import__type {
+    grid-column: 1 / -1;
+  }
+  .price-import__prices {
+    text-align: left;
   }
 }
 

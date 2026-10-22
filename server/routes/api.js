@@ -1,12 +1,13 @@
-// REST API: публичная часть (заявки, отслеживание) и кабинет магазина (заявки, отчёты, цены).
+// REST API: публичная часть (заявки, отслеживание) и кабинет (заявки, отчёты, цены, настройки).
 import { HttpError, sendJson, readJson, parseCookies, cookie, clientIp, rateLimiter } from "../lib/http.js";
 import { can, ROLES } from "../lib/auth.js";
 import { buildReport } from "../lib/reports.js";
-import { updatePrice, setMeta, priceHistory } from "../lib/catalogWriter.js";
+import { updatePrice, importPrices, setMeta, priceHistory } from "../lib/catalogWriter.js";
 import { summarizeBuild, summarizeUpgrade } from "../../public/js/engine/summary.js";
 import { PART_TYPES, REQUEST_STATUSES } from "../../public/js/engine/constants.js";
 import { GOALS } from "../../public/js/engine/goals.js";
 import { markup } from "../../public/js/engine/pricing.js";
+import { priceCsv, MAX_IMPORT_ROWS } from "../../public/js/engine/priceCsv.js";
 
 const SESSION_COOKIE = "pcb_session";
 const str = (v, max) => String(v ?? "").trim().slice(0, max);
@@ -183,6 +184,45 @@ export function registerApi(router, { shop, getCatalog, catalogFile, version }) 
       }
     }
     sendJson(res, 200, { items, meta: cat.meta });
+  });
+
+  // Таблица цен для Excel: скачать, поправить цены, загрузить обратно.
+  router.get("/api/staff/prices/export", async (req, res) => {
+    requireUser(req, "prices:read");
+    const cat = await getCatalog();
+    const items = PART_TYPES.flatMap((t) => cat.parts[t].map((it) => ({ type: t, id: it.id, name: it.name, price: it.price })));
+    const body = Buffer.from(priceCsv(items), "utf8");
+    res.writeHead(200, {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="prices-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Length": body.length,
+      "Cache-Control": "no-store",
+    });
+    res.end(body);
+  });
+
+  // Прайс разбирается в браузере (там предпросмотр), сюда приходят готовые строки.
+  // Записывается всё или ничего: если хоть одна строка не годится, цены не меняются.
+  router.post("/api/staff/prices/import", async (req, res) => {
+    requireUser(req, "prices:write");
+    const body = await readJson(req, 512 * 1024);
+    if (!Array.isArray(body.rows)) throw new HttpError(400, "Нет строк с ценами.");
+    if (body.rows.length > MAX_IMPORT_ROWS) throw new HttpError(400, `Слишком много строк: больше ${MAX_IMPORT_ROWS}.`);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const latest = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10); // у кабинета свой часовой пояс
+    const asOf = body.asOf ? str(body.asOf, 10) : todayIso;
+    const realDate = /^\d{4}-\d{2}-\d{2}$/.test(asOf) && new Date(Date.parse(asOf) || 0).toISOString().slice(0, 10) === asOf;
+    if (!realDate || asOf > latest) {
+      throw new HttpError(400, "Дата цен должна быть не позже сегодняшней.");
+    }
+    const source = str(body.source, 40) || "прайс";
+    const rows = body.rows.map((r) => ({ type: str(r?.type, 20), id: str(r?.id, 120), price: r?.price ?? null }));
+    const r = await importPrices(catalogFile, rows, { asOf, source });
+    if (r.error) {
+      const more = r.problems.length > 3 ? ` и ещё ${r.problems.length - 3}` : "";
+      throw new HttpError(400, `Прайс не загружен, цены не изменились. ${r.problems.slice(0, 3).join("; ")}${more}.`);
+    }
+    sendJson(res, 200, r);
   });
 
   router.get("/api/staff/prices/:type/:id/history", async (req, res, { type, id }) => {

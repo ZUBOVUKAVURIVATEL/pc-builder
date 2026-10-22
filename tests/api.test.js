@@ -151,6 +151,44 @@ describe("кабинет магазина", () => {
     assert.ok(hist.data.history.some((h) => h.price === 129999));
   });
 
+  test("таблица цен: скачать может и менеджер, загрузить — только админ, и всё или ничего", async () => {
+    assert.equal((await api("GET", "/api/staff/prices/export")).status, 401);
+    const res = await fetch(`${base}/api/staff/prices/export`, { headers: { Cookie: manager } });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type"), /^text\/csv/);
+    assert.match(res.headers.get("content-disposition"), /^attachment; filename="prices-\d{4}-\d{2}-\d{2}\.csv"$/);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], "BOM, чтобы Excel узнал UTF-8");
+    assert.match(bytes.toString("utf8"), /категория;id;название;цена\r\n/);
+
+    const rows = [{ type: "cpu", id: "cpu_amd_7_7700", price: 23990 }, { type: "cooler", id: "cooler_deepcool_ak620_160", price: null }];
+    assert.equal((await api("POST", "/api/staff/prices/import", { rows }, manager)).status, 403);
+
+    const priceOf = async (id) => (await api("GET", "/api/staff/prices", null, admin)).data.items.find((i) => i.id === id).price;
+    const before = await priceOf("cpu_amd_7_7700");
+    const bad = await api("POST", "/api/staff/prices/import", { rows: [...rows, { type: "gpu", id: "gpu_4070", price: 50000 }] }, admin);
+    assert.equal(bad.status, 400);
+    assert.match(bad.data.error, /gpu_4070: не продаётся/);
+    assert.equal(await priceOf("cpu_amd_7_7700"), before, "из-за одной плохой строки не меняется ничего");
+
+    const ok = await api("POST", "/api/staff/prices/import", { rows, asOf: "2026-10-20", source: "DNS" }, admin);
+    assert.equal(ok.status, 200, JSON.stringify(ok.data));
+    assert.equal(ok.data.changed, 2);
+    assert.equal(await priceOf("cpu_amd_7_7700"), 23990);
+    assert.equal(await priceOf("cooler_deepcool_ak620_160"), null);
+    const meta = (await api("GET", "/api/staff/prices", null, admin)).data.meta;
+    assert.equal(meta.pricesAsOf, "2026-10-20");
+    assert.equal(meta.pricesSource, "DNS");
+    const hist = await api("GET", "/api/staff/prices/cpu/cpu_amd_7_7700/history", null, admin);
+    assert.equal(hist.data.history.at(-1).source, "прайс DNS, цены на 20.10.2026");
+
+    assert.equal((await api("POST", "/api/staff/prices/import", { rows: [], asOf: "2999-01-01" }, admin)).status, 400, "дата из будущего");
+    assert.equal((await api("POST", "/api/staff/prices/import", { rows: [], asOf: "2026-02-31" }, admin)).status, 400, "несуществующая дата");
+    const confirm = await api("POST", "/api/staff/prices/import", { rows: [], asOf: "2026-10-21", source: "DNS" }, admin);
+    assert.equal(confirm.data.changed, 0, "цены сверены и не изменились — обновляется только дата");
+    assert.equal((await api("GET", "/api/health")).data.pricesAsOf, "2026-10-21");
+  });
+
   test("настройки: название магазина и курс доллара", async () => {
     assert.equal((await api("PUT", "/api/staff/settings", { storeName: "Байт", usdRate: 90.5 }, admin)).status, 200);
     assert.equal((await api("GET", "/api/store")).data.storeName, "Байт");
