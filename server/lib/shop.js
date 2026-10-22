@@ -81,8 +81,8 @@ export async function openShop(file, { seedUsers = true, log = console } = {}) {
     persist();
     const fromEnv = Boolean(process.env.PCB_ADMIN_PASSWORD || process.env.PCB_MANAGER_PASSWORD);
     log.warn?.(fromEnv
-      ? "Созданы сотрудники admin и manager с паролями из переменных окружения."
-      : "Созданы демо-сотрудники admin / admin123 и manager / manager123. Смените пароли в кабинете: Настройки → Мой пароль.");
+      ? "Созданы учётные записи кабинета admin и manager с паролями из переменных окружения."
+      : "Созданы демо-учётки кабинета admin / admin123 и manager / manager123. Смените пароли в кабинете: Настройки → Мой пароль.");
   }
   if (!get(db, "SELECT value FROM settings WHERE key = 'store_name'")) {
     run(db, "INSERT INTO settings (key, value) VALUES ('store_name', ?)", ["Подбор и сборка ПК"]);
