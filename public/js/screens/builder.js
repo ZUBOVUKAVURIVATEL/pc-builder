@@ -242,11 +242,21 @@ let buyListOpen = false;
 function copyText(text) {
   if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
   // По http в локальной сети буфер обмена браузер не даёт — старый способ через выделение.
-  const area = h("textarea", { class: "visually-hidden", readonly: true }, text);
+  // Поле фиксированное и прозрачное, чтобы страница не прыгала; фокус потом возвращаем.
+  const prev = document.activeElement;
+  const area = h("textarea", { "aria-hidden": "true", tabindex: "-1", style: { position: "fixed", top: "0", left: "0", width: "1px", height: "1px", opacity: "0" } }, text);
   document.body.append(area);
+  area.focus({ preventScroll: true });
   area.select();
-  const ok = document.execCommand("copy");
+  area.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
   area.remove();
+  prev?.focus?.({ preventScroll: true });
   return ok ? Promise.resolve() : Promise.reject(new Error("copy"));
 }
 
