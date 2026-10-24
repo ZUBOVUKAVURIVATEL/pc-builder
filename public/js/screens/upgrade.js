@@ -12,7 +12,7 @@ import { rub, fps, plural } from "../engine/format.js";
 import { shopLink } from "../engine/shops.js";
 import { speech } from "../ui/speech.js";
 import { caseView } from "../ui/caseView.js";
-import { bars, compareBar } from "../ui/bars.js";
+import { bars, compareBar, fpsExtras } from "../ui/bars.js";
 import { icon, GOAL_ICON, PART_ICON } from "../ui/icons.js";
 import { combo } from "../ui/combo.js";
 import { choiceGroup } from "../ui/choiceGroup.js";
@@ -638,6 +638,7 @@ function perfPanel(r, view) {
         h("span", { class: "fps-list__val" }, h("b", { class: "display" }, fps(g.fps)), h("span", null, "к/с")),
         view.option ? h("span", { class: "fps-list__was" }, `было ${fps(r.now.games[i]?.fps)}`) : null)))
       : h("p", { class: "verdict-chip" }, VERDICT_TEXT[est.verdict]),
+    games ? fpsExtras(est, view.option ? r.now : null) : null,
     bars(est.bars, { bottleneck: est.bottleneck?.key }),
     h("p", { class: "forecast__note" }, "Это прогноз по модели, а не замер: реальные цифры могут отличаться примерно на 15%."));
 }

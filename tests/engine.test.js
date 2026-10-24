@@ -203,6 +203,28 @@ describe("производительность и узкое место", () => 
     assert.equal(weak.power.peak - weak.power.cpuPeak, strong.power.peak - strong.power.cpuPeak, "пик для блока питания не меняется");
   });
 
+  test("тест 4: штраф 16 МБ L3 у Zen 3 зависит от игры", () => {
+    // Потолок процессора без упора в карту: 5600 / 5500 в CS2 ≈ 1,44 (сетевые), Cyberpunk 1,18, Forza 1,25.
+    const cpuFps = (cpu, goal, i = 0) => estimate(cat, systemFromCurrent(cat, { cpu, gpu: "rtx5090", ramGb: 32, ramType: "DDR4", storage: "nvme", psuW: 1000 }), goal).games[i].cpuFps;
+    const ratio = (goal, i = 0) => cpuFps("cpu_5600", goal, i) / cpuFps("cpu_5500", goal, i);
+    assert.ok(Math.abs(ratio("esports") - 1.44) < 0.03, `CS2 ${ratio("esports")}`);
+    const aaa = estimate(cat, systemFromCurrent(cat, { cpu: "cpu_5500", gpu: "rtx5090" }), "aaa1080").games.map((g) => g.id);
+    assert.ok(Math.abs(ratio("aaa1080", aaa.indexOf("cyberpunk@1080")) - 1.18) < 0.02, "Cyberpunk");
+    assert.ok(Math.abs(ratio("aaa1080", aaa.indexOf("forza5@1080")) - 1.25) < 0.02, "Forza");
+    // Серия 8000 (Zen 4, 16 МБ) — без теста не трогаем: в CS2 и Cyberpunk у неё одинаковая поправка.
+    const z4 = (goal, i = 0) => cpuFps("cpu_amd_7_8700f", goal, i) / cpuFps("cpu_amd_7_7700", goal, i);
+    assert.ok(Math.abs(z4("esports") - z4("aaa1080", aaa.indexOf("cyberpunk@1080"))) < 0.001);
+  });
+
+  test("CS2 в 2K и 4K — справочно: ниже 1080p и не влияет на вердикт", () => {
+    const sys = systemFromCurrent(cat, { cpu: "cpu_amd_5_7500f", gpu: "rtx4060", ramGb: 32, ramType: "DDR5", storage: "nvme", psuW: 650 });
+    const e = estimate(cat, sys, "esports");
+    assert.deepEqual(e.extras.map((g) => g.resolution), ["1440p", "2160p"]);
+    assert.ok(e.games[0].fps > e.extras[0].fps && e.extras[0].fps > e.extras[1].fps);
+    assert.equal(e.games.length, 1, "в счёт идёт только 1080p");
+    assert.deepEqual(estimate(cat, sys, "aaa1080").extras, []);
+  });
+
   test("быстрее карта — больше кадров", () => {
     const base = { cpu: "cpu_amd_7_7800x3d", ramGb: 32, ramType: "DDR5", storage: "nvme", psuW: 850 };
     const slow = estimate(cat, systemFromCurrent(cat, { ...base, gpu: "rtx4060" }), "aaa1440").score;

@@ -59,9 +59,17 @@ export function effectiveGpuPerf(system) {
   return 0;
 }
 
+// Малый кеш (16 МБ L3 у Zen 3: 5500, 5600G, 5700G). В game_adj у них заложено среднее 0,9,
+// а по тесту 4 штраф зависит от игры: CS2 0,74, Cyberpunk 0,90. Меняем среднее на поправку игры.
+const SMALL_CACHE_AVG = 0.9;
+function cacheAdj(cpu, game) {
+  if (cpu?.cacheClass !== "small16" || game.smallCacheAdj == null) return 1;
+  return game.smallCacheAdj / SMALL_CACHE_AVG;
+}
+
 function gameFps(system, game, link) {
   const G = effectiveGpuPerf(system);
-  const C = system.cpu?.gameIndex ?? 50;
+  const C = (system.cpu?.gameIndex ?? 50) * cacheAdj(system.cpu, game);
   const gpuFps = (game.gpuRef * G) / 100;
   const cpuFps = (game.cpuRef * C) / 100;
   const raw = smoothMin(gpuFps, cpuFps);
@@ -121,6 +129,10 @@ export function estimate(cat, system, goalId) {
 
   const games = goal.kind === "games"
     ? (goal.games || []).map((id) => cat.game(id)).filter(Boolean).map((g) => gameFps(system, g, link))
+    : [];
+  // Справочные сцены (CS2 в 2K и 4K): считаются фоном, в вердикт и узкое место не входят.
+  const extras = goal.kind === "games" && system.cpu && (system.gpu || system.cpu.igpu)
+    ? (goal.extraGames || []).map((id) => cat.game(id)).filter(Boolean).map((g) => gameFps(system, g, link))
     : [];
 
   const bars = [];
@@ -191,7 +203,7 @@ export function estimate(cat, system, goalId) {
     verdict = score >= 130 ? "great" : score >= 95 ? "ok" : score >= 70 ? "edge" : "bad";
   }
 
-  return { goal, games, score, bars, bottleneck, link, power, verdict, gpuLoad, imbalance };
+  return { goal, games, extras, score, bars, bottleneck, link, power, verdict, gpuLoad, imbalance };
 }
 
 export const VERDICT_TEXT = {

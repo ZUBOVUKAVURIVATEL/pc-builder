@@ -129,6 +129,7 @@ function normCpu(r) {
     msrpUsd: toNum(r.msrp_usd),
     verify: toBool(r.verify),
     x3d: /x3d/i.test(name),
+    cacheClass: toStr(r.cache_class) || null, // 'small16' — 16 МБ L3 у Zen 3 (миграция 010)
     unlocked: /\d{3,5}KF?\b/i.test(name) || /ryzen/i.test(name),
   };
 }
@@ -337,6 +338,7 @@ function normGame(r) {
     vramNeed: toNum(r.vram_need_gb) ?? 8,
     sort: toNum(r.sort) ?? 0,
     verify: toBool(r.verify),
+    smallCacheAdj: toNum(r.small_cache_adj), // штраф 16 МБ L3 в этой игре (миграция 010)
   };
 }
 

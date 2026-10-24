@@ -12,7 +12,7 @@ import { rub, fps, plural, date } from "../engine/format.js";
 import { shopLink } from "../engine/shops.js";
 import { caseView } from "../ui/caseView.js";
 import { openCatalog } from "../ui/catalogSheet.js";
-import { bars } from "../ui/bars.js";
+import { bars, fpsExtras } from "../ui/bars.js";
 import { speech } from "../ui/speech.js";
 import { icon, GOAL_ICON, PART_ICON } from "../ui/icons.js";
 import { shortName } from "../ui/partInfo.js";
@@ -226,6 +226,7 @@ function forecastPanel(res, est, sel, goal) {
         h("span", { class: "fps-list__game" }, g.name),
         h("span", { class: "fps-list__val" }, h("b", { class: "display" }, fps(g.fps)), h("span", null, "к/с")))))
       : null,
+    pair ? fpsExtras(est) : null,
     bars(est.bars.filter((b) => b.key !== "psu"), { bottleneck: pair ? est.bottleneck?.key : null }),
     pair && est.imbalance
       ? h("p", { class: "forecast__imbalance" }, icon("warn", { size: 18 }), est.imbalance.text)

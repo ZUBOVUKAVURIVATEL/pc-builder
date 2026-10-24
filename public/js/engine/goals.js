@@ -9,6 +9,8 @@ export const GOALS = {
     hint: "CS2, Valorant, Dota 2: много кадров важнее красоты",
     kind: "games",
     games: ["cs2@1080"],
+    // Решение автора 24.10.2026: 2K и 4K — фоновым расчётом, строкой под кадрами, без влияния на вердикт.
+    extraGames: ["cs2@1440", "cs2@2160"],
     targetFps: 240,
     needs: { ramGb: 16, vramGb: 4, storage: "ssd" },
   },
