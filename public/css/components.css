@@ -760,7 +760,7 @@ button.pcard:hover {
 .sheet__inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   height: 100%;
 }
 
@@ -811,6 +811,48 @@ button.pcard:hover {
 
 .sheet__sort {
   width: auto;
+}
+
+/* «Мешает уже выбранное» — выход из тупика прямо в каталоге. */
+.sheet__notice:empty {
+  display: none;
+}
+
+.sheet__unblock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.7rem 1.25rem;
+  background: var(--surface-2, var(--surface));
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.sheet__unblock > svg {
+  flex: none;
+  color: var(--brand);
+}
+
+.sheet__unblock p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.sheet__unblock.is-stuck {
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+
+.sheet__unblock.is-stuck > svg {
+  color: var(--warn);
+}
+
+.sheet__unblock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 .sheet__filters {

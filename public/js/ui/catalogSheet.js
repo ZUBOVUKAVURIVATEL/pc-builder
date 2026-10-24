@@ -1,8 +1,8 @@
 // Каталог одной категории. Несовместимое не прячется и не ругается — оно гаснет
 // и честно пишет, почему не подойдёт. Выбрать его нельзя: собрать неправильно не получится.
 import { h, mount, debounce } from "../core/dom.js";
-import { PART_ACCUSATIVE, PART_TITLES } from "../engine/constants.js";
-import { rateCandidate, resolvePick } from "../engine/validate.js";
+import { PART_ACCUSATIVE, PART_TITLES, PART_SHORT } from "../engine/constants.js";
+import { rateCandidate, resolvePick, blockersOf } from "../engine/validate.js";
 import { estimate, systemFromBuild } from "../engine/perf.js";
 import { markup, markupTone } from "../engine/pricing.js";
 import { estimatePower } from "../engine/power.js";
@@ -98,7 +98,7 @@ function benefitFor(cat, type, item, pick, goalId) {
   return null;
 }
 
-export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear }) {
+export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear, onClearOther }) {
   const items = cat.parts[type] || [];
   const state = { q: "", filters: new Set(), sort: "fit" };
   const rated = new Map(items.map((it) => [it.id, rateCandidate(cat, pick, type, it.id, opts)]));
@@ -107,6 +107,26 @@ export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear }) {
 
   const grid = h("div", { class: "sheet__grid", role: "list" });
   const counter = h("span", { class: "sheet__count" });
+
+  // Выход из тупика: что из выбранного гасит варианты и кнопка «Убрать».
+  const blockers = blockersOf(rated, pick, type);
+  const selectable = items.filter((it) => rated.get(it.id).state !== "bad").length;
+  const unblock = blockers.size && onClearOther
+    ? h("div", { class: ["sheet__unblock", !selectable && "is-stuck"], role: "status" },
+      icon(selectable ? "info" : "warn", { size: 18 }),
+      h("p", null, selectable
+        ? `Часть вариантов не подойдёт к уже выбранному.`
+        : `Сейчас ни один вариант не подойдёт к уже выбранному.`,
+      " Мешает: ", [...blockers.keys()].map((t, i) => [i ? ", " : "", h("b", null, `${PART_SHORT[t].toLowerCase()} — ${cat.get(t, pick[t])?.name || ""}`)]), "."),
+      h("div", { class: "sheet__unblock-actions" }, [...blockers.keys()].slice(0, 2).map((t) => h("button", {
+        class: "btn btn--sm",
+        type: "button",
+        onClick: () => {
+          dlg.close();
+          onClearOther(t);
+        },
+      }, `Убрать: ${PART_SHORT[t].toLowerCase()}`))))
+    : null;
 
   function card(it) {
     const r = rated.get(it.id);
@@ -217,6 +237,7 @@ export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear }) {
           : null,
         h("button", { class: "icon-btn", type: "button", "aria-label": "Закрыть", onClick: () => dlg.close() }, icon("close"))),
       h("div", { class: "sheet__controls" }, search, sortSel, chipsBox),
+      h("div", { class: "sheet__notice" }, unblock),
       grid));
 
   dlg.addEventListener("close", () => dlg.remove());

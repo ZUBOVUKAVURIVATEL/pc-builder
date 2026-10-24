@@ -130,3 +130,18 @@ export function rateCandidate(cat, pick, type, id, opts = {}) {
   if (tip) return { state: "tip", reason: tip, result: res };
   return { state: "ok", reason: null, result: res };
 }
+
+/**
+ * Что из уже выбранного делает варианты несовместимыми: { тип: сколько вариантов гасит }.
+ * Нужна, чтобы из «всё затемнено» всегда был выход — убрать мешающую деталь.
+ */
+export function blockersOf(rated, pick, type) {
+  const out = new Map();
+  for (const r of rated.values()) {
+    if (r.state !== "bad" || !r.reason) continue;
+    for (const t of r.reason.targets) {
+      if (t !== type && pick[t]) out.set(t, (out.get(t) || 0) + 1);
+    }
+  }
+  return out;
+}

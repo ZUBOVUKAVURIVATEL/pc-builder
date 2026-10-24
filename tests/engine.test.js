@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalog } from "../server/lib/catalog.js";
-import { validateBuild, rateCandidate } from "../public/js/engine/validate.js";
+import { validateBuild, rateCandidate, blockersOf } from "../public/js/engine/validate.js";
 import { estimate, systemFromCurrent } from "../public/js/engine/perf.js";
 import { adviseUpgrade } from "../public/js/engine/upgrade.js";
 import { autoBuild } from "../public/js/engine/autobuild.js";
@@ -358,5 +358,31 @@ describe("где купить", () => {
     assert.equal(shopHome("dns").url, "https://www.dns-shop.ru/");
     assert.equal(shopHome("Неизвестный магазин"), null, "незнакомый источник цен не превращаем в ссылку");
     assert.equal(shopLink({ name: "" }, "DNS"), null);
+  });
+});
+
+describe("тупик в конструкторе (наблюдение 24.10)", () => {
+  const DDR4 = "ram_corsair_vengeance_lpx_ddr4_32_2_3600_cl18";
+  const B580 = "gpu_acer_arc_b580_12_nitro_oc";
+
+  test("DDR4 к процессору только с DDR5 — ошибка, даже пока плата не выбрана", () => {
+    const r = validateBuild(cat, { ram: DDR4, cpu: "cpu_amd_5_8400f" });
+    assert.ok(codes(r).includes("RAM_CPU_TYPE"));
+    assert.equal(rateCandidate(cat, { cpu: "cpu_amd_5_8400f" }, "ram", DDR4).state, "bad", "в каталоге памяти DDR4 гаснет");
+    const lga = validateBuild(cat, { ram: DDR4, cpu: "cpu_12400f" });
+    assert.ok(!codes(lga).includes("RAM_CPU_TYPE"), "LGA1700 умеет и DDR4");
+  });
+
+  test("путь друга: DDR4 → B580 → 8400F — 8400F гаснет с причиной, а из тупика есть выход", () => {
+    const pick = { ram: DDR4, gpu: B580 };
+    const r = rateCandidate(cat, pick, "cpu", "cpu_amd_5_8400f");
+    assert.equal(r.state, "bad");
+    assert.match(r.reason.text, /DDR5/);
+    // Если старая сборка уже в тупике (DDR4 + 8400F), каталог плат показывает, что мешает.
+    const stuck = { ram: DDR4, gpu: B580, cpu: "cpu_amd_5_8400f" };
+    const rated = new Map(cat.parts.motherboard.map((m) => [m.id, rateCandidate(cat, stuck, "motherboard", m.id)]));
+    assert.ok([...rated.values()].every((x) => x.state === "bad"), "ни одна плата не подходит");
+    const blockers = blockersOf(rated, stuck, "motherboard");
+    assert.ok(blockers.has("ram") || blockers.has("cpu"), "известно, что мешает");
   });
 });

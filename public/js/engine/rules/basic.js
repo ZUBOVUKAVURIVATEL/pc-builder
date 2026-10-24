@@ -18,6 +18,20 @@ export function ramType({ sel, add }) {
   }
 }
 
+/**
+ * Память и процессор, пока плата не выбрана. Плата ставится под процессор, а у AM5 и LGA1851
+ * плат с DDR4 не бывает — значит, DDR4 к такому процессору не подойдёт ни на какой плате.
+ * Без этой проверки конструктор заводил в тупик: DDR4 + 8400F, и ни одна плата не подходит.
+ */
+export function ramCpuType({ sel, add }) {
+  const { ram, cpu, motherboard: mb } = sel;
+  if (!ram || !cpu || mb || !ram.ddr || !cpu.memTypes?.length) return;
+  if (!cpu.memTypes.includes(ram.ddr)) {
+    add("error", "RAM_CPU_TYPE", ["ram", "cpu"], "Память не подходит к процессору",
+      `${cpu.name} работает только с ${cpu.memTypes.join(" и ")}, а эта память ${ram.ddr}: плат под такую связку не бывает.`, "ram");
+  }
+}
+
 export function ramSlots({ sel, add }) {
   const { ram, motherboard: mb } = sel;
   if (!ram || !mb || !ram.modules || !mb.ramSlots) return;

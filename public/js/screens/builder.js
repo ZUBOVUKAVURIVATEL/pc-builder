@@ -42,6 +42,12 @@ function openPart(type) {
     opts: opts(),
     onPick: (id) => setPart(type, id),
     onClear: () => setPart(type, ""),
+    onClearOther: (other) => {
+      const before = store.get("pick");
+      setPart(other, "");
+      toast(`Убрал из сборки: ${PART_SHORT[other].toLowerCase()}`, { action: { label: "Вернуть", onClick: () => store.set({ pick: before }) } });
+      openPart(type);
+    },
   });
 }
 
