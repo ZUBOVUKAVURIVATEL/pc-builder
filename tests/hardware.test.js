@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalog } from "../server/lib/catalog.js";
-import { parseHardware, fromPowerShell } from "../public/js/engine/parse.js";
+import { parseHardware, fromPowerShell, HARDWARE_COMMAND } from "../public/js/engine/parse.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cat = await loadCatalog(path.join(ROOT, "public/data/pcparts.db"));
@@ -125,6 +125,33 @@ DISKS    : Kingston NV2 1TB (SSD, NVMe) | ST1000DM010-2EP102 (HDD,
       assert.equal(boardName(r), want, board);
       assert.deepEqual(r.unknown, [], board);
     }
+  });
+
+  test("команда с сайта: все ключи на месте, вывод разбирается целиком", () => {
+    for (const key of ["CPU", "BOARD", "RAM_GB", "RAM_TYPE", "RAM_MHZ", "GPU", "DISKS"]) assert.match(HARDWARE_COMMAND, new RegExp(`\\b${key} = `), key);
+    assert.doesNotMatch(HARDWARE_COMMAND, /Serial|UUID|CSName|ProductKey|UserName/i, "только названия железа");
+    // Настоящий вывод этой команды (PowerShell 7.4, железо подставлено заглушками Get-CimInstance/Get-PhysicalDisk).
+    const OUT = `
+CPU      : AMD Ryzen 7 7800X3D 8-Core Processor           
+BOARD    : ASUSTeK COMPUTER INC. TUF GAMING B650-PLUS WIFI
+RAM_GB   : 32
+RAM_TYPE : 34
+RAM_MHZ  : 6000
+GPU      : Virtual Display Driver, NVIDIA GeForce RTX 5070 Ti, AMD Radeon(TM) Graphics
+DISKS    : WDC WD10EZEX-22MFCA0 (HDD, SATA) | ADATA LEGEND 960 (SSD, NVMe) | Samsung SSD 870 QVO 1TB (SSD, SATA)
+
+
+`;
+    const r = parseHardware(cat, OUT);
+    assert.equal(r.fromCommand, true);
+    assert.equal(cat.cpu(r.cpu).name, "Ryzen 7 7800X3D");
+    assert.equal(cat.gpuModel(r.gpu).name, "GeForce RTX 5070 Ti");
+    assert.equal(boardName(r), "TUF GAMING B650-PLUS WIFI");
+    assert.equal(r.chipset, "B650");
+    assert.equal(r.ramGb, 32);
+    assert.equal(r.ramType, "DDR5");
+    assert.equal(r.storage, "nvme");
+    assert.deepEqual(r.unknown, []);
   });
 
   test("только встройка — так и пишем", () => {

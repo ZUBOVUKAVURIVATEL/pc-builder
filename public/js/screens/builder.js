@@ -1,5 +1,5 @@
 // Конструктор: корпус в разрезе, детали встают по местам, справа — ценник, прогноз и советы.
-import { h, mount, debounce } from "../core/dom.js";
+import { h, mount, debounce, copyText } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { PART_TYPES, PART_TITLES, PART_SHORT, PART_ACCUSATIVE } from "../engine/constants.js";
 import { validateBuild, resolvePick, emptyPick } from "../engine/validate.js";
@@ -244,27 +244,6 @@ function forecastPanel(res, est, sel, goal) {
 
 // «Соберу сам»: список покупок со ссылками в магазин. Состояние «открыт/закрыт» переживает перерисовку.
 let buyListOpen = false;
-
-function copyText(text) {
-  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-  // По http в локальной сети буфер обмена браузер не даёт — старый способ через выделение.
-  // Поле фиксированное и прозрачное, чтобы страница не прыгала; фокус потом возвращаем.
-  const prev = document.activeElement;
-  const area = h("textarea", { "aria-hidden": "true", tabindex: "-1", style: { position: "fixed", top: "0", left: "0", width: "1px", height: "1px", opacity: "0" } }, text);
-  document.body.append(area);
-  area.focus({ preventScroll: true });
-  area.select();
-  area.setSelectionRange(0, text.length);
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  }
-  area.remove();
-  prev?.focus?.({ preventScroll: true });
-  return ok ? Promise.resolve() : Promise.reject(new Error("copy"));
-}
 
 function buyList(sel, res, goal) {
   const chosen = PART_TYPES.filter((t) => sel[t]);

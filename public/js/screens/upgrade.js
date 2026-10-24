@@ -1,9 +1,9 @@
 // Апгрейд-советник. Кот спрашивает, что стоит сейчас, для чего компьютер и сколько не жалко,
 // потом показывает узкое место и до трёх вариантов апгрейда с приростом «было → стало».
-import { h, mount, debounce, reducedMotion } from "../core/dom.js";
+import { h, mount, debounce, reducedMotion, copyText } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { navigate } from "../core/router.js";
-import { parseHardware } from "../engine/parse.js";
+import { parseHardware, HARDWARE_COMMAND } from "../engine/parse.js";
 import { adviseUpgrade } from "../engine/upgrade.js";
 import { VERDICT_TEXT } from "../engine/perf.js";
 import { GOAL_LIST, getGoal } from "../engine/goals.js";
@@ -18,6 +18,7 @@ import { combo } from "../ui/combo.js";
 import { choiceGroup } from "../ui/choiceGroup.js";
 import { shortName } from "../ui/partInfo.js";
 import { openRequestDialog } from "../ui/requestDialog.js";
+import { toast } from "../ui/toast.js";
 
 const STEPS = ["Что внутри", "Для чего", "Бюджет"];
 const STORAGE = [
@@ -260,7 +261,7 @@ function stepHardware() {
     class: "textarea wizard__text",
     id: "upg-text",
     rows: 3,
-    maxlength: 400,
+    maxlength: 1500,
     placeholder: `Например: ${EXAMPLE}`,
     "aria-describedby": "upg-text-hint",
   });
@@ -279,9 +280,10 @@ function stepHardware() {
     if (patch.chipset && !cat.chipset(patch.chipset)) delete patch.chipset;
     store.set({ current: consistent(cat, { ...current(), ...patch }) });
     sync();
+    if (p.fromCommand) showCommand(false);
     mount(recognized,
       p.found.length
-        ? h("div", { class: "parsed__row" }, h("span", { class: "parsed__label" }, "Понял:"), p.found.map((f) => h("span", { class: "tag tag--ok" }, icon("check", { size: 14 }), f.label)))
+        ? h("div", { class: "parsed__row" }, h("span", { class: "parsed__label" }, p.fromCommand ? "Понял из команды:" : "Понял:"), p.found.map((f) => h("span", { class: "tag tag--ok" }, icon("check", { size: 14 }), f.label)))
         : null,
       p.ramTypeFixed
         ? h("p", { class: "parsed__hint" }, `У ${p.ramTypeFixed.cpu} бывает только ${p.ramTypeFixed.to}, поэтому поставил ${p.ramTypeFixed.to} вместо ${p.ramTypeFixed.from}.`)
@@ -293,11 +295,46 @@ function stepHardware() {
   }
   text.addEventListener("input", debounce(parseNow, 350));
 
+  // Самый точный способ: одна команда в PowerShell. Результат она сама кладёт в буфер обмена.
+  const copyLabel = h("span", null, "Скопировать команду");
+  const copyBtn = h("button", {
+    class: "btn btn--primary btn--sm",
+    type: "button",
+    onClick: () => copyText(HARDWARE_COMMAND).then(
+      () => {
+        copyLabel.textContent = "Скопировано";
+        toast("Команда скопирована. Теперь открой терминал и вставь её.");
+      },
+      () => toast("Не получилось скопировать: выдели команду мышкой и нажми Ctrl + C.", { tone: "bad" })),
+  }, icon("copy", { size: 18 }), copyLabel);
+  const cmdBox = h("div", { class: "pscmd", id: "upg-cmd", hidden: true },
+    h("ol", { class: "pscmd__steps" },
+      h("li", null, "Скопируй команду кнопкой ниже."),
+      h("li", null, "Нажми Win + X и открой «Терминал» (на Windows 10 — «Windows PowerShell»)."),
+      h("li", null, "Вставь команду (Ctrl + V) и нажми Enter."),
+      h("li", null, "Результат команда скопирует сама: вернись сюда и вставь его в поле выше.")),
+    h("pre", { class: "pscmd__code", tabindex: "0", "aria-label": "Команда для PowerShell" }, h("code", null, HARDWARE_COMMAND)),
+    h("div", { class: "row pscmd__actions" },
+      copyBtn,
+      h("span", { class: "field__hint" }, "Команда только читает названия деталей: ничего не меняет и никуда не отправляет.")));
+  const cmdToggle = h("button", {
+    class: "btn btn--sm",
+    type: "button",
+    "aria-expanded": "false",
+    "aria-controls": "upg-cmd",
+    onClick: () => showCommand(cmdBox.hidden),
+  }, icon("terminal", { size: 18 }), "Узнать командой (Windows)");
+  function showCommand(open) {
+    cmdBox.hidden = !open;
+    cmdToggle.setAttribute("aria-expanded", String(open));
+  }
+
   const body = h("div", { class: "hw" },
     h("div", { class: "panel hw__text" },
       h("label", { class: "field__label", for: "upg-text" }, "Опиши своими словами"),
       text,
       h("div", { class: "row hw__text-actions" },
+        cmdToggle,
         h("button", {
           class: "btn btn--sm",
           type: "button",
@@ -307,6 +344,7 @@ function stepHardware() {
           },
         }, "Подставить пример"),
         h("span", { class: "field__hint", id: "upg-text-hint" }, "Можно по-русски и с ошибками: «райзен», «гигов», «бп 500».")),
+      cmdBox,
       recognized),
     h("div", { class: "panel hw__fields" },
       h("div", { class: "hw__grid" },
@@ -323,6 +361,7 @@ function stepHardware() {
       h("details", { class: "hw__help" },
         h("summary", null, "Не знаешь, что внутри?"),
         h("ul", null,
+          h("li", null, "Проще всего — кнопка «Узнать командой» вверху: команда соберёт всё сама, вместе с платой."),
           h("li", null, "Нажми Ctrl + Shift + Esc, вкладка «Производительность»: там процессор, память, диск и видеокарта."),
           h("li", null, "Или Win + R, набери dxdiag: процессор и память на первой вкладке, видеокарта на вкладке «Экран»."),
           h("li", null, "Блок питания можно не указывать: я предупрежу, если для апгрейда понадобится новый.")))));

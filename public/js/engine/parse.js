@@ -235,6 +235,13 @@ function findBoard(cat, s) {
 
 // ---- вывод команды PowerShell с сайта: «CPU : …», «GPU : …», «RAM_GB : 32»…
 const PS_KEYS = ["CPU", "BOARD", "RAM_GB", "RAM_TYPE", "RAM_MHZ", "GPU", "DISKS"];
+
+/**
+ * Команда для Windows PowerShell (5.1 и 7): только названия железа — без серийных номеров,
+ * имени компьютера и ключей. Печатает результат и сама кладёт его в буфер обмена.
+ * Ключи совпадают с PS_KEYS; проверено на разборщике (tests/hardware.test.js).
+ */
+export const HARDWARE_COMMAND = `$pc = [pscustomobject]@{ CPU = (Get-CimInstance Win32_Processor).Name; BOARD = (Get-CimInstance Win32_BaseBoard | ForEach-Object { "$($_.Manufacturer) $($_.Product)" }) -join ' '; RAM_GB = [Math]::Round((Get-CimInstance Win32_PhysicalMemory | Measure-Object Capacity -Sum).Sum / 1GB); RAM_TYPE = (Get-CimInstance Win32_PhysicalMemory | Select-Object -First 1).SMBIOSMemoryType; RAM_MHZ = (Get-CimInstance Win32_PhysicalMemory | Select-Object -First 1).ConfiguredClockSpeed; GPU = (Get-CimInstance Win32_VideoController).Name -join ', '; DISKS = (Get-PhysicalDisk | ForEach-Object { "$($_.FriendlyName) ($($_.MediaType), $($_.BusType))" }) -join ' | ' } | Format-List | Out-String -Width 300; $pc; $pc | Set-Clipboard`;
 const IGPU_NAME = /virtual|basic display|microsoft|remote|parsec|citrix|meta|oculus|radeon\s*graphics|uhd graphics|hd graphics|iris|intel graphics|vega \d+ graphics/i;
 const DISCRETE_NAME = /rtx|gtx|\bgt\s*\d|rx\s*\d|arc\s*[ab]\s*\d|titan|quadro|radeon\s*pro|radeon\s*vii|vega\s*(56|64)/i;
 // Производитель платы так, как его пишет Windows: «Gigabyte Technology Co., Ltd.», «ASUSTeK COMPUTER INC.».

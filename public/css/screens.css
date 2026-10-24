@@ -1052,6 +1052,46 @@ a.stepper__link:hover {
   gap: 0.5rem 1rem;
 }
 
+/* «Узнать командой»: шаги, сама команда и кнопка копирования */
+.pscmd {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+}
+
+.pscmd[hidden] {
+  display: none;
+}
+
+.pscmd__steps {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 1.3rem;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.pscmd__code {
+  margin: 0;
+  max-height: 8.5em;
+  overflow: auto;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--r-control);
+  background: var(--case-inner);
+  color: var(--case-ink);
+  font: 0.8125rem/1.55 ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.pscmd__actions {
+  gap: 0.5rem 1rem;
+}
+
 .parsed {
   display: grid;
   gap: 0.5rem;
