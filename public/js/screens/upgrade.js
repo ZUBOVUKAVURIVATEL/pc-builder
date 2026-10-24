@@ -35,6 +35,26 @@ const byName = (a, b) => a.name.localeCompare(b.name, "ru", { numeric: true });
 const current = () => store.get("current");
 const setCurrent = (patch) => store.set({ current: { ...current(), ...patch } });
 
+/** Тип памяти по процессору и плате: что точно известно — то и ставим, иначе оставляем выбор человеку. */
+function ramTypeFor(cpu, board, was) {
+  if (board?.ddr) return board.ddr;
+  if (cpu?.memTypes?.length === 1) return cpu.memTypes[0];
+  if (cpu?.memTypes?.length && !cpu.memTypes.includes(was)) return null;
+  return was || null;
+}
+
+/** Плата и чипсет другого сокета после смены процессора — уже не про этот компьютер. */
+function consistent(cat, cur) {
+  const cpu = cat.cpu(cur.cpu);
+  const next = { ...cur };
+  const board = cat.boardModel(next.board);
+  if (board && cpu && board.socket !== cpu.socket) next.board = null;
+  const ch = cat.chipset(next.chipset);
+  if (ch && cpu && ch.socket !== cpu.socket) next.chipset = null;
+  next.ramType = ramTypeFor(cpu, cat.boardModel(next.board), next.ramType);
+  return next;
+}
+
 /** Можно ли считать: нужен процессор и понятная графика. */
 function hardwareProblem(cat, cur) {
   const cpu = cat.cpu(cur.cpu);
@@ -84,6 +104,11 @@ function stepHardware() {
     { id: "igpu", label: "Встроенная графика", hint: "без отдельной видеокарты" },
     ...[...cat.gpuModelList].sort(byName).map((m) => ({ id: m.id, label: m.name, hint: `${m.vram} ГБ, ${m.year}` })),
   ];
+  // Платы из справочника — только под сокет процессора, если он уже выбран.
+  const boardItems = (socket) => cat.boardModelList
+    .filter((b) => !socket || b.socket === socket)
+    .map((b) => ({ id: b.id, label: `${b.vendor} ${b.name}${b.revision ? ` (${b.revision})` : ""}`, hint: [b.chipset, b.ddr, b.formFactor].filter(Boolean).join(", ") }))
+    .sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
 
   const recognized = h("div", { class: "parsed", "aria-live": "polite" });
   const problem = h("p", { class: "wizard__problem", role: "status" });
@@ -98,9 +123,12 @@ function stepHardware() {
     onChange: (id) => {
       const c = cat.cpu(id);
       const ch = cat.chipset(current().chipset);
+      const b = cat.boardModel(current().board);
+      const keepBoard = b && b.socket === c?.socket ? b : null;
       setCurrent({
         cpu: id,
-        ramType: c?.memTypes?.length === 1 ? c.memTypes[0] : current().ramType,
+        board: keepBoard?.id || null,
+        ramType: ramTypeFor(c, keepBoard, current().ramType),
         chipset: ch && ch.socket === c?.socket ? ch.name : null,
       });
       sync();
@@ -118,25 +146,71 @@ function stepHardware() {
     },
   });
 
-  const ramBox = h("div");
-  const psuBox = h("div");
-  const ramType = choiceGroup({
-    label: "Тип памяти",
-    value: current().ramType,
-    options: [{ id: "DDR4", label: "DDR4" }, { id: "DDR5", label: "DDR5" }],
-    onChange: (v) => setCurrent({ ramType: v }),
+  const board = combo({
+    items: boardItems(cat.cpu(current().cpu)?.socket),
+    value: current().board || null,
+    label: "Материнская плата",
+    id: "upg-board",
+    placeholder: "Например, b550m aorus elite",
+    limit: 60,
+    clearable: true,
+    emptyText: "Такой платы нет в справочнике. Тогда укажи чипсет ниже — этого хватит.",
+    onChange: (id) => {
+      const b = cat.boardModel(id);
+      const c = cat.cpu(current().cpu);
+      setCurrent({
+        board: id,
+        chipset: b && cat.chipset(b.chipset) ? cat.chipset(b.chipset).name : current().chipset,
+        ramType: ramTypeFor(c, b, current().ramType),
+      });
+      sync();
+    },
   });
+
+  const ramBox = h("div");
+  const ramTypeBox = h("div");
+  const psuBox = h("div");
   const storage = choiceGroup({
     label: "Системный диск",
     value: current().storage || "",
     options: [...STORAGE, { id: "", label: "Не знаю" }],
     onChange: (v) => setCurrent({ storage: v || null }),
   });
-  const chipset = h("select", { class: "select", id: "upg-chipset", onChange: (e) => setCurrent({ chipset: e.target.value || null }) });
+  const chipset = h("select", {
+    class: "select",
+    id: "upg-chipset",
+    onChange: (e) => {
+      const b = cat.boardModel(current().board);
+      // Другой чипсет — значит, плата из справочника не та.
+      setCurrent({ chipset: e.target.value || null, board: b && b.chipset === e.target.value ? b.id : null });
+      sync();
+    },
+  });
+
+  // Тип памяти ставится сам: у AM4 — DDR4, у AM5 — DDR5, на LGA1700 — по плате.
+  // Выбирать руками нужно, только если процессор умеет оба типа, а плата неизвестна.
+  function drawRamType() {
+    const cur = current();
+    const c = cat.cpu(cur.cpu);
+    const b = cat.boardModel(cur.board);
+    const allowed = b?.ddr ? [b.ddr] : c?.memTypes?.length ? c.memTypes : ["DDR4", "DDR5"];
+    const group = choiceGroup({
+      label: "Тип памяти",
+      value: cur.ramType,
+      options: ["DDR4", "DDR5"].map((t) => ({ id: t, label: t, disabled: !allowed.includes(t) })),
+      onChange: (v) => setCurrent({ ramType: v }),
+    });
+    const hint = b?.ddr
+      ? `По плате ${b.name}: ${b.ddr}.`
+      : c?.memTypes?.length === 1
+        ? `У ${c.name} бывает только ${c.memTypes[0]}.`
+        : c ? "На этом сокете бывают платы и с DDR4, и с DDR5: выбери тип или укажи модель платы." : "";
+    mount(ramTypeBox, group.node, hint ? h("span", { class: "field__hint" }, hint) : null);
+  }
 
   function drawRam() {
     const v = current().ramGb;
-    const sizes = [...new Set([8, 16, 32, 64, v].filter(Boolean))].sort((a, b) => a - b);
+    const sizes = [...new Set([8, 16, 24, 32, 48, 64, 96, v].filter(Boolean))].sort((a, b) => a - b);
     mount(ramBox, choiceGroup({
       label: "Объём памяти",
       value: v || "",
@@ -170,8 +244,10 @@ function stepHardware() {
     const cur = current();
     cpu.set(cur.cpu || null);
     gpu.set(cur.gpu || null);
-    ramType.set(cur.ramType);
+    board.setItems(boardItems(cat.cpu(cur.cpu)?.socket));
+    board.set(cur.board || null);
     storage.set(cur.storage || "");
+    drawRamType();
     drawRam();
     drawPsu();
     drawChipsets();
@@ -199,13 +275,16 @@ function stepHardware() {
     }
     const p = parseHardware(cat, value);
     const patch = {};
-    for (const k of ["cpu", "gpu", "ramGb", "ramType", "storage", "psuW", "chipset"]) if (p[k] != null) patch[k] = p[k];
+    for (const k of ["cpu", "gpu", "ramGb", "ramType", "storage", "psuW", "chipset", "board"]) if (p[k] != null) patch[k] = p[k];
     if (patch.chipset && !cat.chipset(patch.chipset)) delete patch.chipset;
-    setCurrent(patch);
+    store.set({ current: consistent(cat, { ...current(), ...patch }) });
     sync();
     mount(recognized,
       p.found.length
         ? h("div", { class: "parsed__row" }, h("span", { class: "parsed__label" }, "Понял:"), p.found.map((f) => h("span", { class: "tag tag--ok" }, icon("check", { size: 14 }), f.label)))
+        : null,
+      p.ramTypeFixed
+        ? h("p", { class: "parsed__hint" }, `У ${p.ramTypeFixed.cpu} бывает только ${p.ramTypeFixed.to}, поэтому поставил ${p.ramTypeFixed.to} вместо ${p.ramTypeFixed.from}.`)
         : null,
       p.unknown.length
         ? h("div", { class: "parsed__row" }, h("span", { class: "parsed__label" }, "Не понял:"), p.unknown.map((u) => h("span", { class: "tag tag--warn" }, u)),
@@ -233,12 +312,14 @@ function stepHardware() {
       h("div", { class: "hw__grid" },
         h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-cpu" }, "Процессор"), cpu.node),
         h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-gpu" }, "Видеокарта"), gpu.node),
-        h("div", { class: "field" }, h("span", { class: "field__label" }, "Оперативная память"), ramBox, ramType.node),
+        h("div", { class: "field" }, h("span", { class: "field__label" }, "Оперативная память"), ramBox, ramTypeBox),
         h("div", { class: "field" }, h("span", { class: "field__label" }, "Системный диск"), storage.node),
         h("div", { class: "field" }, h("span", { class: "field__label" }, "Блок питания"), psuBox,
           h("span", { class: "field__hint" }, "Мощность написана на наклейке сбоку блока, рядом с буквой W.")),
+        h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-board" }, "Материнская плата"), board.node,
+          h("span", { class: "field__hint" }, "Необязательно. По модели пойму чипсет и тип памяти. Название — на самой плате или в «Сведениях о системе».")),
         h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-chipset" }, "Чипсет платы"), chipset,
-          h("span", { class: "field__hint" }, "Необязательно. Помогает точнее посчитать шину видеокарты и предупредить про BIOS."))),
+          h("span", { class: "field__hint" }, "Если модель платы не знаешь. Помогает точнее посчитать шину видеокарты и предупредить про BIOS."))),
       h("details", { class: "hw__help" },
         h("summary", null, "Не знаешь, что внутри?"),
         h("ul", null,
@@ -363,7 +444,7 @@ function systemSlots(sys, { bottleneck = null, fresh = {} } = {}) {
     cooler: slot("cooler", "Кулер", "Свой кулер", "", null),
     ram: slot("ram", "Память", sys.ramGb ? `${sys.ramGb} ГБ ${sys.ramType || ""}`.trim() : "Не указана", "", null),
     gpu: slot("gpu", "Видеокарта", gpuName, sys.gpu ? `${sys.gpu.vram} ГБ видеопамяти` : "", null),
-    motherboard: slot("motherboard", "Плата", sys.chipset ? `на чипсете ${sys.chipset.name}` : "Не указана", "", null),
+    motherboard: slot("motherboard", "Плата", sys.boardModel ? `${sys.boardModel.vendor} ${sys.boardModel.name}` : sys.chipset ? `на чипсете ${sys.chipset.name}` : "Не указана", sys.boardModel?.ddr || "", null),
     psu: slot("psu", "Блок питания", sys.psuW ? `${sys.psuW} Вт` : "Не указан", "", null),
     storage: slot("storage", "Диск", STORAGE_SHORT[sys.storage] || "Не указан", "", null),
   };
@@ -408,7 +489,7 @@ function requestFor(r, option, label) {
       kind: "upgrade",
       goal: r.goal.id,
       budget: r.budget,
-      current: { cpu: cur.cpu, gpu: cur.gpu, ramGb: cur.ramGb, ramType: cur.ramType, storage: cur.storage, psuW: cur.psuW, chipset: cur.chipset },
+      current: { cpu: cur.cpu, gpu: cur.gpu, ramGb: cur.ramGb, ramType: cur.ramType, storage: cur.storage, psuW: cur.psuW, chipset: cur.chipset, board: cur.board || null },
       choice: { items: option.items.map((it) => ({ type: it.type, id: it.id })) },
     },
     summary: {

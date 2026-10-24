@@ -75,6 +75,7 @@ export function registerApi(router, { shop, getCatalog, catalogFile, version }) 
         storage: ["hdd", "sata", "nvme"].includes(c.storage) ? c.storage : null,
         psuW: Math.max(0, Math.min(3000, Number(c.psuW) || 0)) || null,
         chipset: str(c.chipset, 12) || null,
+        board: cat.boardModel(str(c.board, 120)) ? str(c.board, 120) : null,
       };
       if (!cat.cpu(current.cpu)) throw new HttpError(400, "Не указан текущий процессор.");
       if (current.gpu && current.gpu !== "igpu" && !cat.gpuModel(current.gpu)) throw new HttpError(400, "Неизвестная видеокарта.");

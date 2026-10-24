@@ -68,6 +68,7 @@ export function summarizeUpgrade(cat, current, items, { goal: goalId } = {}) {
       storage: sys.storage,
       psuW: sys.psuW,
       chipset: sys.chipset?.name || null,
+      board: sys.boardModel ? `${sys.boardModel.vendor} ${sys.boardModel.name}` : null,
     },
     items: items.map(itemView),
     total,

@@ -8,12 +8,14 @@ const norm = (s) => String(s || "").toLowerCase().replace(/ё/g, "е").replace(/
 
 /**
  * items: [{ id, label, hint? }]
- * Возвращает { node, input, set(id), get() }; set не вызывает onChange.
+ * limit — сколько вариантов рисовать за раз (для длинных справочников вроде плат).
+ * clearable — стёр текст и ушёл из поля: значение сбрасывается (для необязательных полей).
+ * Возвращает { node, input, set(id), get(), setItems(items) }; set не вызывает onChange.
  */
-export function combo({ items, value = null, placeholder = "", label, onChange, id = null }) {
+export function combo({ items, value = null, placeholder = "", label, onChange, id = null, limit = Infinity, emptyText = null, clearable = false }) {
   const uid = id || `combo-${++seq}`;
   const listId = `${uid}-list`;
-  const hay = new Map(items.map((it) => [it.id, norm(`${it.label} ${it.hint || ""}`)]));
+  let hay = new Map(items.map((it) => [it.id, norm(`${it.label} ${it.hint || ""}`)]));
   let current = value;
   let shown = [];
   let active = -1;
@@ -51,10 +53,11 @@ export function combo({ items, value = null, placeholder = "", label, onChange, 
 
   function draw() {
     if (!shown.length) {
-      mount(list, h("li", { class: "combo__empty", role: "presentation" }, "Ничего не нашлось. Попробуй только цифры модели, например 3600 или 1660."));
+      mount(list, h("li", { class: "combo__empty", role: "presentation" }, emptyText || "Ничего не нашлось. Попробуй только цифры модели, например 3600 или 1660."));
       return;
     }
-    mount(list, shown.map((it, i) => h("li", {
+    const more = shown.length - Math.min(shown.length, limit);
+    mount(list, shown.slice(0, limit).map((it, i) => h("li", {
       id: `${uid}-o${i}`,
       class: ["combo__option", i === active && "is-active", it.id === current && "is-current"],
       role: "option",
@@ -63,7 +66,8 @@ export function combo({ items, value = null, placeholder = "", label, onChange, 
         e.preventDefault();
         choose(it);
       },
-    }, h("span", { class: "combo__label" }, it.label), it.hint ? h("span", { class: "combo__hint" }, it.hint) : null)));
+    }, h("span", { class: "combo__label" }, it.label), it.hint ? h("span", { class: "combo__hint" }, it.hint) : null)),
+    more > 0 ? h("li", { class: "combo__empty", role: "presentation" }, `…и ещё ${more}. Допиши название, чтобы сузить список.`) : null);
     if (active >= 0) {
       input.setAttribute("aria-activedescendant", `${uid}-o${active}`);
       list.children[active]?.scrollIntoView({ block: "nearest" });
@@ -104,6 +108,10 @@ export function combo({ items, value = null, placeholder = "", label, onChange, 
   });
   input.addEventListener("blur", () => {
     close();
+    if (clearable && current != null && !input.value.trim()) {
+      current = null;
+      onChange?.(null);
+    }
     input.value = labelOf(current);
   });
   input.addEventListener("keydown", (e) => {
@@ -115,7 +123,8 @@ export function combo({ items, value = null, placeholder = "", label, onChange, 
         return;
       }
       if (!shown.length) return;
-      active = (active + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length;
+      const count = Math.min(shown.length, limit);
+      active = (active + (e.key === "ArrowDown" ? 1 : -1) + count) % count;
       draw();
     } else if (e.key === "Enter") {
       if (!list.hidden && active >= 0 && shown[active]) {
@@ -140,6 +149,13 @@ export function combo({ items, value = null, placeholder = "", label, onChange, 
     set(key) {
       current = key;
       if (document.activeElement !== input) input.value = labelOf(key);
+    },
+    /** Новый список вариантов (например, платы только под сокет выбранного процессора). */
+    setItems(next) {
+      items = next;
+      hay = new Map(items.map((it) => [it.id, norm(`${it.label} ${it.hint || ""}`)]));
+      if (current && !items.some((it) => it.id === current)) current = null;
+      if (document.activeElement !== input) input.value = labelOf(current);
     },
   };
 }

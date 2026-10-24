@@ -6,7 +6,7 @@ import { icon as iconNode } from "./icons.js";
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /**
- * options: [{ id, label, icon?, hint?, className? }]
+ * options: [{ id, label, icon?, hint?, className?, disabled? }]
  * render(option) — своё содержимое кнопки вместо «иконка + подпись».
  * Возвращает { node, set(id), get() }; set не вызывает onChange.
  */
@@ -17,6 +17,8 @@ export function choiceGroup({ options, value = null, onChange, label, className 
     class: [itemClass, o.className],
     role: "radio",
     title: o.hint || null,
+    disabled: Boolean(o.disabled),
+    "aria-disabled": o.disabled ? "true" : null,
     onClick: () => select(o.id, true),
   }, render ? render(o) : [o.icon ? iconNode(o.icon, { size: 18 }) : null, o.label]));
 
@@ -42,10 +44,15 @@ export function choiceGroup({ options, value = null, onChange, label, className 
     const i = buttons.indexOf(document.activeElement);
     if (i < 0) return;
     let next = null;
-    if (e.key in STEP) next = (i + STEP[e.key] + buttons.length) % buttons.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = buttons.length - 1;
-    if (next === null) return;
+    if (e.key in STEP) {
+      next = i;
+      for (let k = 0; k < buttons.length; k++) {
+        next = (next + STEP[e.key] + buttons.length) % buttons.length;
+        if (!options[next].disabled) break;
+      }
+    } else if (e.key === "Home") next = options.findIndex((o) => !o.disabled);
+    else if (e.key === "End") next = options.length - 1 - [...options].reverse().findIndex((o) => !o.disabled);
+    if (next === null || next < 0 || options[next].disabled) return;
     e.preventDefault();
     buttons[next].focus();
     select(options[next].id, true);

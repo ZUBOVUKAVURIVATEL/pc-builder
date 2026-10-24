@@ -34,16 +34,18 @@ export function systemFromBuild(sel) {
 
 /**
  * Система из описания «что у меня сейчас».
- * current: { cpu: id, gpu: modelId | 'igpu', ramGb, ramType, storage, psuW, chipset }
+ * current: { cpu: id, gpu: modelId | 'igpu', ramGb, ramType, storage, psuW, chipset, board: id модели платы }
  */
 export function systemFromCurrent(cat, current) {
   const cpu = cat.cpu(current.cpu);
   const gpu = current.gpu && current.gpu !== "igpu" ? cat.gpuModel(current.gpu) : null;
+  const boardModel = cat.boardModel?.(current.board) || null;
   return {
     cpu,
     gpu,
     board: null,
-    chipset: cat.chipset(current.chipset),
+    boardModel,
+    chipset: cat.chipset(current.chipset) || cat.chipset(boardModel?.chipset),
     ramGb: Number(current.ramGb) || null,
     ramType: current.ramType || cpu?.memTypes?.[0] || null,
     storage: current.storage || null,

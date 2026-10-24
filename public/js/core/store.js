@@ -13,7 +13,7 @@ const defaults = {
   budget: 0,
   allowNoGpu: false,
   // апгрейд
-  current: { cpu: "", gpu: "", ramGb: null, ramType: null, storage: null, psuW: null, chipset: null },
+  current: { cpu: "", gpu: "", ramGb: null, ramType: null, storage: null, psuW: null, chipset: null, board: null },
   upgradeText: "",
   upgradeGoal: "aaa1080",
   upgradeBudget: 40000,

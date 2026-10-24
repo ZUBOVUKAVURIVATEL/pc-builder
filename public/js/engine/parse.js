@@ -1,6 +1,7 @@
 // Разбор текста «что у меня стоит»: «райзен 5 5600, 1660 супер, 16 гигов, бп 500».
 // Работает локально, без нейросети: нормализуем русский сленг, режем на куски,
-// в каждом ищем процессор, видеокарту, память, диск, блок питания и чипсет.
+// в каждом ищем процессор, видеокарту, память, диск, блок питания, плату и чипсет.
+// Понимает и вывод команды PowerShell с сайта («CPU : AMD Ryzen 7 7800X3D…»).
 
 const SLANG = [
   [/ё/g, "е"],
@@ -172,16 +173,125 @@ function findGpu(cat, s) {
   return best && best.score >= 3 ? best : null;
 }
 
-const CHIPSETS = ["a320", "b350", "x370", "b450", "x470", "a520", "b550", "x570", "a620", "b650e", "b650", "x670e", "x670", "b840", "b850", "x870e", "x870",
-  "h310", "b360", "b365", "h370", "z370", "z390", "h410", "b460", "h470", "z490", "h510", "b560", "h570", "z590", "h610", "b660", "h670", "z690", "b760", "h770", "z790", "h810", "b860", "z890"];
+const CHIPSETS = ["a320", "b350", "x370", "b450", "x470", "a520", "b550", "x570s", "x570", "a620a", "a620", "b650e", "b650", "x670e", "x670", "b840", "b850", "x870e", "x870",
+  "h310", "b360", "b365", "h370", "z370", "z390", "h410", "b460", "h470", "z490", "h510", "b560", "h570", "z590", "h610", "b660", "h670", "q670", "w680", "z690", "b760", "h770", "z790", "h810", "b860", "z890"];
+// «B550M», «B650I» — та же плата в меньшем форм-факторе: чипсет тот же.
+const chipsetRe = (c) => new RegExp(`\\b${c}[mi]?\\b`);
+
+// ---- материнские платы: справочник моделей (миграция 009)
+const wordsOf = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const VENDOR_WORDS = { asus: "ASUS", asustek: "ASUS", rog: "ASUS", gigabyte: "Gigabyte", aorus: "Gigabyte", msi: "MSI", asrock: "ASRock", biostar: "Biostar", nzxt: "NZXT", evga: "EVGA", sapphire: "Sapphire" };
+// Слова, которые есть у многих плат подряд: по ним одним модель не узнать.
+const GENERIC = new Set(["gaming", "plus", "pro", "wifi", "wifi6", "wifi6e", "wifi7", "max", "ii", "iii", "ax", "ac", "edition", "white", "black", "rgb", "lite", "gen5", "ddr4", "ddr5", "d4", "d5", "mini", "itx", "atx", "matx", "rev", "inc", "computer", "asustek", "co", "ltd", "international", "corporation", "corp", "micro", "star"]);
+const boardIndexes = new WeakMap();
+
+function boardIndex(cat) {
+  if (!cat.boardModelList?.length) return [];
+  let idx = boardIndexes.get(cat);
+  if (!idx) {
+    idx = cat.boardModelList.map((b) => ({ b, words: wordsOf(b.name), chip: b.chipset.toLowerCase() }));
+    boardIndexes.set(cat, idx);
+  }
+  return idx;
+}
+
+/**
+ * Модель платы в тексте: «b550m aorus elite», «asus tuf gaming b650-plus wifi».
+ * Нужен чипсет и хотя бы одно отличительное слово модели (aorus, tomahawk, prime, ds3h…).
+ * Возвращает { board, ddrSure } — ddrSure = false, если равные кандидаты расходятся по типу памяти.
+ */
+function findBoard(cat, s) {
+  const words = wordsOf(s);
+  if (!words.length) return null;
+  const set = new Set(words);
+  const vendor = words.map((w) => VENDOR_WORDS[w]).find(Boolean) || null;
+  let top = [];
+  let topScore = -Infinity;
+  for (const x of boardIndex(cat)) {
+    if (!words.some((w) => w.startsWith(x.chip))) continue;
+    let score = 0;
+    let distinctive = 0;
+    for (const w of x.words) {
+      if (set.has(w)) {
+        score += w.length >= 3 ? 2 : 1;
+        if (w.length >= 3 && !w.startsWith(x.chip) && !GENERIC.has(w)) distinctive += 1;
+      } else if (w.length >= 3 || /^d[45]$/.test(w)) {
+        score -= 0.75;
+      }
+    }
+    if (!distinctive) continue;
+    if (vendor) score += x.b.vendor === vendor ? 1.5 : -3;
+    if (score > topScore + 0.01) {
+      topScore = score;
+      top = [x.b];
+    } else if (Math.abs(score - topScore) <= 0.01) {
+      top.push(x.b);
+    }
+  }
+  if (!top.length || topScore < 3) return null;
+  const ddrs = new Set(top.map((b) => b.ddr).filter(Boolean));
+  return { board: top[0], ddrSure: ddrs.size === 1 };
+}
+
+// ---- вывод команды PowerShell с сайта: «CPU : …», «GPU : …», «RAM_GB : 32»…
+const PS_KEYS = ["CPU", "BOARD", "RAM_GB", "RAM_TYPE", "RAM_MHZ", "GPU", "DISKS"];
+const IGPU_NAME = /virtual|basic display|microsoft|remote|parsec|citrix|meta|oculus|radeon\s*graphics|uhd graphics|hd graphics|iris|intel graphics|vega \d+ graphics/i;
+const DISCRETE_NAME = /rtx|gtx|\bgt\s*\d|rx\s*\d|arc\s*[ab]\s*\d|titan|quadro|radeon\s*pro|radeon\s*vii|vega\s*(56|64)/i;
+// Производитель платы так, как его пишет Windows: «Gigabyte Technology Co., Ltd.», «ASUSTeK COMPUTER INC.».
+// Запятая внутри названия фирмы иначе разрежет плату на два «непонятных» куска.
+const BOARD_VENDOR = [
+  [/gigabyte technology/i, "Gigabyte"],
+  [/asustek computer/i, "ASUS"],
+  [/micro-star international/i, "MSI"],
+  [/biostar group/i, "Biostar"],
+  [/\b(?:co\.?,?\s*ltd|inc|corp(?:oration)?|limited|ltd)\b\.?/gi, ""],
+  [/\(ms-\w+\)/i, ""], // MSI дописывает заводской номер платы: «MAG B550 TOMAHAWK (MS-7C91)»
+  [/,/g, " "],
+];
+const cleanBoard = (s) => BOARD_VENDOR.reduce((acc, [re, to]) => acc.replace(re, to), String(s || "")).replace(/\s+/g, " ").trim();
+
+/** Если это вывод нашей команды — превращаем его в обычный текст «процессор, карта, память…». */
+export function fromPowerShell(text) {
+  const src = String(text || "");
+  if (!/^\s*CPU\s*:/m.test(src) || !/^\s*(GPU|RAM_GB)\s*:/m.test(src)) return null;
+  const fields = {};
+  let last = null;
+  for (const line of src.split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z_]+)\s*:\s?(.*)$/);
+    if (m && PS_KEYS.includes(m[1])) {
+      last = m[1];
+      fields[last] = m[2].trim();
+    } else if (last && /^\s+\S/.test(line)) {
+      fields[last] += ` ${line.trim()}`; // Format-List переносит длинные значения на следующую строку
+    }
+  }
+  const clean = (s) => String(s || "").replace(/\((tm|r|c)\)/gi, " ").replace(/\s+/g, " ").trim();
+  const parts = [];
+  if (fields.CPU) parts.push(clean(fields.CPU).replace(/\b\d+-core processor\b/i, ""));
+  const gpus = String(fields.GPU || "").split(",").map(clean).filter(Boolean);
+  const discrete = gpus.filter((g) => DISCRETE_NAME.test(g) && !IGPU_NAME.test(g));
+  parts.push(discrete.length ? discrete[0] : "встроенная графика");
+  const ramGb = Number(fields.RAM_GB);
+  const type = { 24: "ddr3", 26: "ddr4", 34: "ddr5" }[Number(fields.RAM_TYPE)]
+    || (Number(fields.RAM_MHZ) >= 4400 ? "ddr5" : Number(fields.RAM_MHZ) >= 2133 ? "ddr4" : "");
+  if (ramGb > 0) parts.push(`${ramGb} gb ram ${type}`.trim());
+  const disks = String(fields.DISKS || "");
+  if (/nvme/i.test(disks)) parts.push("nvme");
+  else if (/ssd/i.test(disks)) parts.push("ssd");
+  else if (/hdd/i.test(disks)) parts.push("hdd");
+  if (fields.BOARD) parts.push(cleanBoard(clean(fields.BOARD)));
+  return parts.join(", ");
+}
 
 /**
  * Возвращает { cpu, gpu, ramGb, ramType, storage, psuW, chipset, found: [...], unknown: [...] }.
  * cpu — id процессора, gpu — id модели или 'igpu'.
  */
 export function parseHardware(cat, text) {
+  const ps = fromPowerShell(text);
+  if (ps != null) text = ps;
   const s = normalizeText(text);
-  const out = { cpu: null, gpu: null, ramGb: null, ramType: null, storage: null, psuW: null, chipset: null, found: [], unknown: [] };
+  const out = { cpu: null, gpu: null, ramGb: null, ramType: null, storage: null, psuW: null, chipset: null, board: null, found: [], unknown: [], fromCommand: ps != null };
   if (!s) return out;
 
   const cpu = findCpu(cat, s);
@@ -212,11 +322,20 @@ export function parseHardware(cat, text) {
     const m = rest.match(/(\d{1,3})\s*gb(?!\s*(?:vram|видео))/) || rest.match(/ram\s*(\d{1,3})/);
     if (m && [4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128].includes(Number(m[1]))) out.ramGb = Number(m[1]);
   }
-  if (out.ramGb) out.found.push({ field: "ram", label: `${out.ramGb} ГБ${out.ramType ? ` ${out.ramType}` : ""}` });
-  if (!out.ramType && out.cpu) {
-    const c = cat.cpu(out.cpu);
-    if (c?.memTypes?.length === 1) out.ramType = c.memTypes[0];
+  // Плата из справочника: по ней понятны чипсет и тип памяти. Плата не того сокета — значит, узнали неверно.
+  const cpuItem = out.cpu ? cat.cpu(out.cpu) : null;
+  const board = findBoard(cat, s);
+  if (board && (!cpuItem || cpuItem.socket === board.board.socket)) {
+    out.board = board.board.id;
+    if (board.ddrSure && board.board.ddr) out.ramType = board.board.ddr;
+    out.found.push({ field: "board", label: `${board.board.vendor} ${board.board.name}` });
   }
+  // Процессор знает только один тип памяти (AM5 — DDR5, AM4 — DDR4): написанное «не то» исправляем.
+  if (cpuItem?.memTypes?.length === 1 && out.ramType !== cpuItem.memTypes[0]) {
+    if (out.ramType) out.ramTypeFixed = { from: out.ramType, to: cpuItem.memTypes[0], cpu: cpuItem.name };
+    out.ramType = cpuItem.memTypes[0];
+  }
+  if (out.ramGb) out.found.push({ field: "ram", label: `${out.ramGb} ГБ${out.ramType ? ` ${out.ramType}` : ""}` });
 
   if (/\bnvme\b/.test(s)) out.storage = "nvme";
   else if (/\bssd\b/.test(s)) out.storage = "sata";
@@ -229,17 +348,19 @@ export function parseHardware(cat, text) {
     out.found.push({ field: "psu", label: `${out.psuW} Вт` });
   }
 
-  const ch = CHIPSETS.find((c) => new RegExp(`\\b${c}\\b`).test(s));
+  const boardItem = out.board ? cat.boardModel(out.board) : null;
+  const ch = boardItem ? boardItem.chipset.toLowerCase() : CHIPSETS.find((c) => chipsetRe(c).test(s));
   if (ch) {
-    out.chipset = ch.toUpperCase().replace("E", "E");
-    out.found.push({ field: "chipset", label: out.chipset });
+    out.chipset = ch.toUpperCase();
+    if (!boardItem) out.found.push({ field: "chipset", label: out.chipset });
   }
 
   // Что не распознали — покажем пользователю, чтобы он поправил руками.
   for (const part of String(text || "").split(/[,;\n+]+/).map((x) => x.trim()).filter(Boolean)) {
     const n = normalizeText(part);
     const known = (cpu && n.includes(cpu.match.trim())) || (gpu?.match && n.includes(gpu.match.trim().split(" ")[0]))
-      || /\d+\s*gb|ddr|ssd|hdd|nvme|\d{3,4}\s*w|ram|psu|igpu/.test(n) || CHIPSETS.some((c) => n.includes(c));
+      || /\d+\s*gb|ddr|ssd|hdd|nvme|\d{3,4}\s*w|ram|psu|igpu/.test(n) || CHIPSETS.some((c) => n.includes(c))
+      || (out.board && findBoard(cat, n));
     if (!known) out.unknown.push(part);
   }
   return out;

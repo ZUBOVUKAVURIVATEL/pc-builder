@@ -154,7 +154,7 @@ function upgradeSummary(s) {
         h("dt", null, "Память"), h("dd", null, c.ramGb ? `${c.ramGb} ГБ ${c.ramType || ""}` : "не указана"),
         h("dt", null, "Диск"), h("dd", null, STORAGE[c.storage] || "не указан"),
         h("dt", null, "Блок питания"), h("dd", null, c.psuW ? `${c.psuW} Вт` : "не указан"),
-        h("dt", null, "Чипсет"), h("dd", null, c.chipset || "не указан"))),
+        h("dt", null, "Плата"), h("dd", null, c.board || (c.chipset ? `на чипсете ${c.chipset}` : "не указана")))),
     h("div", { class: "row" },
       h("span", { class: "tag tag--ok" }, `+${Math.round((s.gain || 0) * 100)}%`),
       games ? h("span", { class: "tag" }, `${fps(now.score)} → ${fps(after.score)} кадров`) : h("span", { class: "tag" }, `${VERDICT_TEXT[now.verdict] || "?"} → ${VERDICT_TEXT[after.verdict] || "?"}`)),

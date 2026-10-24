@@ -16,6 +16,7 @@ fs.copyFileSync(path.join(ROOT, "public/data/pcparts.db"), catalogFile);
 
 let base;
 let app;
+let upgradeId;
 const quiet = { warn() {}, error() {}, log() {} };
 
 before(async () => {
@@ -79,10 +80,11 @@ describe("публичная часть", () => {
   test("заявка на апгрейд", async () => {
     const r = await api("POST", "/api/requests", {
       kind: "upgrade", goal: "aaa1080", budget: 45000, customer: { name: "Тест Два", contact: "+7 900 000-00-00" },
-      current: { cpu: "cpu_5600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500 },
+      current: { cpu: "cpu_5600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500, chipset: "B550", board: "mb_msi_mag_b550_tomahawk" },
       choice: { items: [{ type: "gpu", id: "gpu_asrock_rx9060xt_16_challenger_oc" }] },
     });
     assert.equal(r.status, 201, JSON.stringify(r.data));
+    upgradeId = r.data.id;
   });
 
   test("отслеживание по номеру без персональных данных", async () => {
@@ -110,6 +112,14 @@ describe("публичная часть", () => {
 describe("кабинет магазина", () => {
   let manager;
   let admin;
+
+  test("в заявке на апгрейд видна модель платы клиента", async () => {
+    const m = await login("manager", "manager123");
+    const r = await api("GET", `/api/staff/requests/${upgradeId}`, null, m);
+    assert.equal(r.status, 200);
+    assert.equal(r.data.payload.current.board, "mb_msi_mag_b550_tomahawk");
+    assert.equal(r.data.summary.current.board, "MSI MAG B550 TOMAHAWK");
+  });
 
   test("без входа — 401, с неверным паролем — 401", async () => {
     assert.equal((await api("GET", "/api/staff/requests")).status, 401);

@@ -305,6 +305,26 @@ function normChipset(r) {
   };
 }
 
+// Варианты чипсетов, которых нет в справочнике отдельно: ведут себя как «основной».
+const CHIPSET_ALIAS = { A620A: "A620", X570S: "X570" };
+
+/** Модель материнской платы из справочника (миграция 009): по ней понятны сокет, чипсет и тип памяти. */
+function normBoardModel(r) {
+  const chipset = toStr(r.chipset).toUpperCase();
+  return {
+    id: toStr(r.id),
+    vendor: toStr(r.vendor),
+    name: toStr(r.name),
+    revision: toStr(r.revision) || null,
+    socket: toStr(r.socket),
+    chipset: CHIPSET_ALIAS[chipset] || chipset,
+    formFactor: normFormFactor(r.form_factor) || null,
+    ddr: /^DDR[45]$/.test(toStr(r.ddr)) ? toStr(r.ddr) : null,
+    vrmPhases: toStr(r.vrm_phases) || null,
+    eps: toStr(r.eps) || null,
+  };
+}
+
 function normGame(r) {
   return {
     id: toStr(r.id),
@@ -328,6 +348,7 @@ export function buildCatalog(tables) {
 
   const chipsets = new Map(t("chipset").map((r) => [toStr(r.name), normChipset(r)]));
   const gpuModels = new Map(t("gpu_model").map((r) => [toStr(r.id), normGpuModel(r)]));
+  const boardModels = new Map(t("board_model").map((r) => [toStr(r.id), normBoardModel(r)]));
 
   const cpuAll = t("cpu").map(normCpu);
   // Всё, что есть в базе, включая снятое с продажи: по id найдётся и старая сборка из заявки.
@@ -360,6 +381,8 @@ export function buildCatalog(tables) {
     cpuAll,
     gpuModels,
     gpuModelList: [...gpuModels.values()].sort((a, b) => a.perf - b.perf),
+    boardModels,
+    boardModelList: [...boardModels.values()],
     chipsets,
     games: t("game").map(normGame).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)),
     meta: {
@@ -380,11 +403,15 @@ export function buildCatalog(tables) {
     cpu(id) {
       return id ? cpuById.get(id) ?? null : null;
     },
+    /** Модель платы из справочника (для апгрейда). */
+    boardModel(id) {
+      return id ? boardModels.get(id) ?? null : null;
+    },
     gpuModel(id) {
       return id ? gpuModels.get(id) ?? null : null;
     },
     chipset(name) {
-      return name ? chipsets.get(name) ?? null : null;
+      return name ? chipsets.get(name) ?? chipsets.get(CHIPSET_ALIAS[name]) ?? null : null;
     },
     game(id) {
       return this.games.find((g) => g.id === id) ?? null;
@@ -393,4 +420,4 @@ export function buildCatalog(tables) {
 }
 
 /** Какие таблицы нужно прочитать из базы, чтобы собрать каталог. */
-export const CATALOG_TABLES = ["cpu", "gpu", "gpu_model", "motherboard", "ram", "storage", "cooler", "psu", "pc_case", "chipset", "game", "meta"];
+export const CATALOG_TABLES = ["cpu", "gpu", "gpu_model", "board_model", "motherboard", "ram", "storage", "cooler", "psu", "pc_case", "chipset", "game", "meta"];
