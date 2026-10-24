@@ -241,7 +241,7 @@ function forecastPanel(res, est, sel, goal) {
           h("span", { class: "psu-meter__mark", style: { left: `${Math.min(100, load * 100)}%` } })),
         h("p", { class: "psu-meter__text" }, ZONE_TEXT[zone]))
       : null,
-    h("p", { class: "forecast__note" }, "Это прогноз по модели, а не замер: реальные цифры могут отличаться примерно на 15%."));
+    h("p", { class: "forecast__note" }, "Это прогноз по модели, а не замер: в отдельной игре реальные кадры могут отличаться примерно на 30%."));
 }
 
 // «Соберу сам»: список покупок со ссылками в магазин. Состояние «открыт/закрыт» переживает перерисовку.
@@ -293,7 +293,10 @@ function issuesPanel(res) {
         h("span", { class: "issue__icon", "aria-hidden": "true" }, icon(LEVEL_ICON[i.level], { size: 18 })),
         h("div", { class: "issue__body" },
           h("p", { class: "issue__title" }, h("span", { class: "visually-hidden" }, `${LEVEL_LABEL[i.level]}: `), i.title),
-          i.text ? h("p", { class: "issue__text" }, i.text) : null,
+          // Ошибки и предупреждения читать нужно сразу; советы — по желанию, их текст под «Подробнее».
+          i.text && i.level === "tip"
+            ? h("details", { class: "issue__more" }, h("summary", null, "Подробнее"), h("p", { class: "issue__text" }, i.text))
+            : i.text ? h("p", { class: "issue__text" }, i.text) : null,
           i.fix
             ? h("button", { class: "btn btn--sm issue__fix", type: "button", onClick: () => openPart(i.fix) },
               icon(PART_ICON[i.fix], { size: 16 }), `Выбрать ${PART_ACCUSATIVE[i.fix]}`)

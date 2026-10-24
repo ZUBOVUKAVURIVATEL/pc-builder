@@ -8,6 +8,7 @@ import { markup, markupTone } from "../engine/pricing.js";
 import { estimatePower } from "../engine/power.js";
 import { rub, fps, percent } from "../engine/format.js";
 import { getGoal } from "../engine/goals.js";
+import { sortsFor } from "../engine/sorts.js";
 import { icon, PART_ICON } from "./icons.js";
 import { specsLine } from "./partInfo.js";
 
@@ -59,17 +60,6 @@ const FILTERS = {
   ],
 };
 
-const POWER_KEY = {
-  cpu: (x) => x.gameIndex || 0,
-  gpu: (x) => x.perf || 0,
-  psu: (x) => x.watts,
-  ram: (x) => x.sizeGb * 10000 + (x.speed || 0),
-  storage: (x) => x.sizeGb,
-  cooler: (x) => x.tdp || 0,
-  case: (x) => x.maxGpuLengthMm || 0,
-  motherboard: (x) => (x.chipset?.tier === "high" ? 3 : x.chipset?.tier === "mid" ? 2 : 1) * 1e6 + (x.price || 0),
-};
-
 const STATE_ORDER = { ok: 0, tip: 1, warn: 2, bad: 3 };
 const norm = (s) => String(s || "").toLowerCase().replace(/ё/g, "е");
 
@@ -101,6 +91,7 @@ function benefitFor(cat, type, item, pick, goalId) {
 export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear, onClearOther }) {
   const items = cat.parts[type] || [];
   const state = { q: "", filters: new Set(), sort: "fit" };
+  const qualitySorts = sortsFor(type, getGoal(opts.goal));
   const rated = new Map(items.map((it) => [it.id, rateCandidate(cat, pick, type, it.id, opts)]));
   const benefits = new Map(items.map((it) => [it.id, benefitFor(cat, type, it, pick, opts.goal)]));
   const current = pick[type];
@@ -178,7 +169,7 @@ export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear, onCle
     const price = (x) => (x.price == null ? Infinity : x.price);
     if (state.sort === "cheap") list.sort((a, b) => price(a) - price(b));
     else if (state.sort === "expensive") list.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
-    else if (state.sort === "power") list.sort((a, b) => (POWER_KEY[type]?.(b) ?? 0) - (POWER_KEY[type]?.(a) ?? 0));
+    else if (qualitySorts.some((s) => s.id === state.sort)) list.sort(qualitySorts.find((s) => s.id === state.sort).cmp);
     else list.sort((a, b) => STATE_ORDER[rated.get(a.id).state] - STATE_ORDER[rated.get(b.id).state] || price(a) - price(b));
     const bad = list.filter((it) => rated.get(it.id).state === "bad").length;
     counter.textContent = `${list.length} шт.${bad ? `, не подойдут: ${bad}` : ""}`;
@@ -222,7 +213,7 @@ export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear, onCle
     h("option", { value: "fit" }, "Сначала подходящие"),
     h("option", { value: "cheap" }, "Сначала дешевле"),
     h("option", { value: "expensive" }, "Сначала дороже"),
-    h("option", { value: "power" }, "Сначала мощнее"));
+    qualitySorts.map((s) => h("option", { value: s.id }, s.label)));
 
   const dlg = h("dialog", { class: "sheet", "aria-labelledby": "sheet-title" },
     h("div", { class: "sheet__inner" },

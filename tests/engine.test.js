@@ -13,6 +13,8 @@ import { parseHardware } from "../public/js/engine/parse.js";
 import { estimatePower, gpuConnectors } from "../public/js/engine/power.js";
 import { tierRank } from "../public/js/engine/psuTier.js";
 import { shopLink, shopHome, searchQuery } from "../public/js/engine/shops.js";
+import { sortsFor } from "../public/js/engine/sorts.js";
+import { getGoal } from "../public/js/engine/goals.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cat = await loadCatalog(path.join(ROOT, "public/data/pcparts.db"));
@@ -493,5 +495,44 @@ describe("тупик в конструкторе (наблюдение 24.10)", 
     assert.ok([...rated.values()].every((x) => x.state === "bad"), "ни одна плата не подходит");
     const blockers = blockersOf(rated, stuck, "motherboard");
     assert.ok(blockers.has("ram") || blockers.has("cpu"), "известно, что мешает");
+  });
+});
+
+describe("сортировки в каталоге", () => {
+  const order = (type, goal, id) => {
+    const s = sortsFor(type, getGoal(goal)).find((x) => x.id === id);
+    return [...cat.parts[type]].sort(s.cmp);
+  };
+
+  test("у каждой категории своя подпись, без общего «мощнее»", () => {
+    const labels = Object.fromEntries(["cpu", "gpu", "psu", "cooler", "ram", "storage", "case", "motherboard"].map((t) => [t, sortsFor(t, getGoal("aaa1080")).map((s) => s.label)]));
+    assert.deepEqual(labels.cooler, ["Сначала холоднее"]);
+    assert.deepEqual(labels.case, ["Сначала просторнее"]);
+    assert.deepEqual(labels.storage, ["Сначала быстрее", "Сначала больше объём"]);
+    assert.equal(sortsFor("cpu", getGoal("work"))[0].label, "Сначала быстрее в работе");
+  });
+
+  test("диски: «быстрее» ставит NVMe выше HDD любого объёма; «больше объём» — наоборот по объёму", () => {
+    const fast = order("storage", "aaa1080", "fast");
+    const firstHdd = fast.findIndex((x) => x.kind === "hdd");
+    if (firstHdd >= 0) assert.ok(fast.slice(firstHdd).every((x) => x.kind === "hdd"), "после первого HDD — только HDD");
+    const big = order("storage", "aaa1080", "big");
+    for (let i = 1; i < big.length; i++) assert.ok(big[i - 1].sizeGb >= big[i].sizeGb);
+  });
+
+  test("процессоры: в играх — по игровому индексу, в работе — по многопотоку", () => {
+    const games = order("cpu", "aaa1080", "fast");
+    const work = order("cpu", "work", "fast");
+    assert.ok(games[0].gameIndex >= games[1].gameIndex);
+    assert.ok((work[0].mt || 0) >= (work[1].mt || 0));
+    assert.notEqual(games[0].id, work[0].id, "лучший в играх (X3D) и в работе (много ядер) — разные");
+  });
+
+  test("память: объём, потом частота, потом тайминги", () => {
+    const ram = order("ram", "aaa1080", "big");
+    for (let i = 1; i < ram.length; i++) {
+      const [a, b] = [ram[i - 1], ram[i]];
+      assert.ok(a.sizeGb > b.sizeGb || (a.sizeGb === b.sizeGb && ((a.speed || 0) > (b.speed || 0) || ((a.speed || 0) === (b.speed || 0) && (a.cl || 99) <= (b.cl || 99)))));
+    }
   });
 });

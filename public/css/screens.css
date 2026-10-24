@@ -677,6 +677,18 @@
   margin-top: 0.4rem;
 }
 
+.issue__more summary {
+  width: fit-content;
+  color: var(--brand);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.issue__more .issue__text {
+  margin-top: 0.2rem;
+}
+
 .builder__cta {
   display: grid;
   gap: 0.5rem;

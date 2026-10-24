@@ -640,7 +640,7 @@ function perfPanel(r, view) {
       : h("p", { class: "verdict-chip" }, VERDICT_TEXT[est.verdict]),
     games ? fpsExtras(est, view.option ? r.now : null) : null,
     bars(est.bars, { bottleneck: est.bottleneck?.key }),
-    h("p", { class: "forecast__note" }, "Это прогноз по модели, а не замер: реальные цифры могут отличаться примерно на 15%."));
+    h("p", { class: "forecast__note" }, "Это прогноз по модели, а не замер: в отдельной игре реальные кадры могут отличаться примерно на 30%."));
 }
 
 export function renderUpgradeResult() {
