@@ -10,6 +10,7 @@ import { bestBoardFor, cheapestRam } from "./upgrade.js";
 import { psuAllowed, bestPsu } from "./psuTier.js";
 
 const byPrice = (a, b) => a.price - b.price;
+const rubText = (x) => `${Math.round(x).toLocaleString("ru-RU")} ₽`;
 
 // Правило автора (октябрь 2026, память и диски дорожают): берём сразу то, что не придётся менять завтра
 // по тройной цене. Поэтому в новой сборке не меньше 32 ГБ памяти и 1 ТБ под систему.
@@ -103,6 +104,40 @@ function caseFits(pc, mb, gpu, psu) {
 }
 
 /**
+ * Корпус и кулер вместе: самый дешёвый корпус бывает низким, и тогда влезает только дорогой кулер
+ * (или никакой). Берём пару, которая дешевле целиком. cases отсортированы по цене.
+ */
+export function caseAndCooler(cases, coolers, { cpu, mb, gpu, psu }, memo = new Map()) {
+  let best = null;
+  for (const pc of cases) {
+    if (best && pc.price >= best.price) break; // дальше корпуса дороже всей найденной пары
+    if (!caseFits(pc, mb, gpu, psu)) continue;
+    const key = `${cpu.id}|${pc.id}`;
+    if (!memo.has(key)) memo.set(key, pickCooler(coolers, cpu, pc));
+    const cooler = memo.get(key);
+    if (!cooler) continue;
+    if (!best || pc.price + cooler.price < best.price) best = { pc, cooler, price: pc.price + cooler.price };
+  }
+  return best;
+}
+
+const MEETS = new Set(["ok", "great"]);
+
+/** Почему такая плата. Заметка «B760 — минимум для K-серии» нужна только процессорам с K. */
+function boardReason(mb, cpu) {
+  const note = mb.chipset?.note || "";
+  if (/K-серии/.test(note) && !/\d{4,5}K/i.test(cpu.name)) return `Плата ${mb.chipsetName}: для ${cpu.name} питания хватает с запасом.`;
+  return `Плата ${mb.chipsetName}: ${note || "подходит по сокету и питанию"}.`;
+}
+const roundUp = (x, step = 5000) => Math.ceil(x / step) * step;
+
+/** Минимальные бюджеты под задачу: { min, forGoal, suggest } — для бюджета по умолчанию. */
+export function budgetFloor(cat, { goal = "aaa1080", platform = "any" } = {}) {
+  const r = autoBuild(cat, { goal, budget: 1, platform });
+  return { min: r.floor?.min ?? null, forGoal: r.floor?.forGoal ?? null, suggest: r.suggest ?? null };
+}
+
+/**
  * opts: { goal, budget, platform: 'any'|'amd'|'intel' }
  * Возвращает { pick, total, estimate, check, reasons } или { error }.
  */
@@ -118,6 +153,7 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
   const psus = P.psu.filter((p) => p.price).sort(byPrice);
   const cases = P.case.filter((c) => c.price).sort(byPrice);
   const tried = { combos: 0, inBudget: 0 };
+  const coolerMemo = new Map();
 
   // Сначала по правилам автора: нормальная плата (не A620, B840, H610, H810) и NVMe.
   // Если в бюджет так ничего не помещается — второй заход: экономная плата и SATA SSD.
@@ -132,8 +168,9 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
   }
   if (!disks?.main) return { error: `В каталоге нет SSD от ${mins.diskGb >= 1000 ? `${mins.diskGb / 1000} ТБ` : `${mins.diskGb} ГБ`}.` };
 
-  function search({ allowEntry }, storage) {
+  function search({ allowEntry }, storage, { floor = null } = {}) {
     let found = null;
+    const cap = floor ? Infinity : limit;
     for (const cpu of cpus) {
       const pair = boardAndRam(P, cpu, { allowEntry, ramNeed });
       if (!pair) continue;
@@ -143,22 +180,28 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
       for (const gpu of gpuChoices) {
         tried.combos += 1;
         const base = cpu.price + mb.price + ram.price + storage.price + (gpu?.price || 0);
-        if (base >= limit) continue;
+        if (base >= cap) continue;
+        // Для «сколько нужно минимум» дороже уже найденной подходящей сборки смотреть незачем.
+        if (floor && floor.forGoal && base >= floor.forGoal) continue;
 
         const power = estimatePower(cpu, gpu);
         const psu = pickPsu(psus, { watts: power.recommended, gpu, mb });
         if (!psu) continue;
-        const pc = cases.find((c) => caseFits(c, mb, gpu, psu));
-        if (!pc) continue;
-        const cooler = pickCooler(P.cooler, cpu, pc);
-        if (!cooler) continue;
+        const shell = caseAndCooler(cases, P.cooler, { cpu, mb, gpu, psu }, coolerMemo);
+        if (!shell) continue;
+        const { pc, cooler } = shell;
 
-        const total = base + psu.price + pc.price + cooler.price;
-        if (total > limit) continue;
-        tried.inBudget += 1;
+        const total = base + psu.price + shell.price;
+        if (total > cap) continue;
 
         const sel = { case: pc, motherboard: mb, cpu, cooler, ram, gpu, storage, psu };
         const est = estimate(cat, systemFromBuild(sel), goal.id);
+        if (floor) {
+          floor.min = Math.min(floor.min ?? Infinity, total);
+          if (MEETS.has(est.verdict)) floor.forGoal = Math.min(floor.forGoal ?? Infinity, total);
+          continue;
+        }
+        tried.inBudget += 1;
         // Лучший прогноз; при равенстве (в пределах 2%) — дешевле.
         if (!found || est.score > found.est.score * 1.02 || (est.score >= found.est.score * 0.98 && total < found.total)) {
           found = { sel, total, est };
@@ -168,8 +211,28 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
     return found;
   }
 
+  // Сколько нужно минимум: на любую совместимую сборку и на ту, что тянет цель задачи.
+  function floorOf() {
+    const floor = { min: null, forGoal: null };
+    for (const pass of passes) {
+      const d = pickStorage(P.storage, { ...pass, minGb: mins.diskGb });
+      if (d.main) search(pass, d.main, { floor });
+    }
+    return floor;
+  }
+
   if (!best) {
-    return { error: Number.isFinite(limit) ? "В этот бюджет совместимая сборка не помещается." : "Не удалось подобрать сборку.", tried };
+    if (!Number.isFinite(limit)) return { error: "Не удалось подобрать сборку.", tried };
+    const floor = floorOf();
+    const parts = [];
+    if (floor.min) parts.push(`Самая дешёвая совместимая сборка под «${goal.title}» — ${rubText(floor.min)}`);
+    if (floor.forGoal && floor.forGoal !== floor.min) parts.push(`а та, что тянет цель задачи, — ${rubText(floor.forGoal)}`);
+    return {
+      error: `В этот бюджет совместимая сборка не помещается.${parts.length ? ` ${parts.join(", ")}.` : ""}`,
+      tried,
+      floor,
+      suggest: floor.min ? roundUp(floor.forGoal || floor.min) : null,
+    };
   }
 
   // Диск на 2 ТБ, если терабайт в нём дешевле, а разница помещается в бюджет.
@@ -188,14 +251,35 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
     ? `Видеокарта ${sel.gpu.modelName}: самая сильная, что помещается в бюджет вместе с остальным.`
     : `Без видеокарты: для этой задачи хватает встроенной графики ${sel.cpu.igpuName || ""}.`.trim());
   reasons.push(`Процессор ${sel.cpu.name}: ${best.est.bottleneck?.key === "cpu" ? "самый быстрый из подходящих по цене" : "не тормозит видеокарту в этих задачах"}.`);
-  reasons.push(`Плата ${sel.motherboard.chipsetName}: ${sel.motherboard.chipset?.note || "подходит по сокету и питанию"}.`);
-  const diskText = sel.storage.sizeGb >= 1000 ? `${Math.round(sel.storage.sizeGb / 1000)} ТБ` : `${sel.storage.sizeGb} ГБ`;
-  reasons.push(LIGHT_GOALS.has(goal.id)
-    ? `Память ${sel.ram.sizeGb} ГБ и диск ${diskText}: для этой задачи хватает, переплачивать за запас незачем.`
-    : `Память ${sel.ram.sizeGb} ГБ и диск ${diskText}: память и диски дорожают, лучше взять сразу, чем докупать потом.`);
-  if (diskUpgrade) reasons.push(`Диск ${diskText}: место в нём выходит дешевле за гигабайт, чем в меньшем.`);
+  reasons.push(boardReason(sel.motherboard, sel.cpu));
+  const sizeText = (gb) => (gb >= 1000 ? `${Math.round(gb / 1000)} ТБ` : `${gb} ГБ`);
+  const diskText = sizeText(sel.storage.sizeGb);
+  const light = LIGHT_GOALS.has(goal.id);
+  const ramWhy = sel.ram.sizeGb > ramNeed
+    ? `комплект на ${ramNeed} ГБ под эту плату сейчас не дешевле`
+    : light ? "для этой задачи хватает, переплачивать за запас незачем" : "память дорожает, лучше взять сразу, чем докупать потом";
+  if (diskUpgrade) {
+    reasons.push(`Память ${sel.ram.sizeGb} ГБ: ${ramWhy}.`);
+    reasons.push(`Диск ${diskText}: гигабайт в нём дешевле, чем в диске на ${sizeText(disks.main.sizeGb)}, а разница влезает в бюджет.`);
+  } else if (sel.ram.sizeGb > ramNeed) {
+    reasons.push(`Память ${sel.ram.sizeGb} ГБ: ${ramWhy}.`);
+    reasons.push(`Диск ${diskText}: ${light ? "для этой задачи хватает" : "диски дорожают, лучше взять сразу, чем докупать потом"}.`);
+  } else {
+    reasons.push(light
+      ? `Память ${sel.ram.sizeGb} ГБ и диск ${diskText}: для этой задачи хватает, переплачивать за запас незачем.`
+      : `Память ${sel.ram.sizeGb} ГБ и диск ${diskText}: память и диски дорожают, лучше взять сразу, чем докупать потом.`);
+  }
   reasons.push(`Блок ${sel.psu.watts} Вт${sel.psu.tier ? `, тир ${sel.psu.tier.replace(/\*+$/, "")}` : ""}: пик сборки ~${best.est.power.peak} Вт, запас есть.`);
   if (Number.isFinite(limit)) reasons.push(`Осталось ${Math.max(0, limit - best.total).toLocaleString("ru-RU")} ₽ от бюджета.`);
 
-  return { pick, total: best.total, estimate: best.est, check, reasons, tried };
+  // Не дотягивает до цели — честно говорим, сколько нужно, чтобы дотянуть.
+  let floor = null;
+  if (!MEETS.has(best.est.verdict) && Number.isFinite(limit)) {
+    floor = floorOf();
+    if (floor.forGoal && floor.forGoal > limit) {
+      reasons.push(`До цели задачи эта сборка не дотягивает: та, что тянет её, начинается от ${rubText(floor.forGoal)}.`);
+    }
+  }
+
+  return { pick, total: best.total, estimate: best.est, check, reasons, tried, floor, suggest: floor?.forGoal && floor.forGoal > limit ? roundUp(floor.forGoal) : null };
 }

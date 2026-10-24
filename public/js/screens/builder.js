@@ -7,7 +7,7 @@ import { validateBuild, resolvePick, emptyPick } from "../engine/validate.js";
 import { estimate, systemFromBuild, VERDICT_TEXT } from "../engine/perf.js";
 import { loadZone } from "../engine/power.js";
 import { GOAL_LIST, getGoal } from "../engine/goals.js";
-import { autoBuild } from "../engine/autobuild.js";
+import { autoBuild, budgetFloor } from "../engine/autobuild.js";
 import { rub, fps, plural, date } from "../engine/format.js";
 import { shopLink } from "../engine/shops.js";
 import { caseView } from "../ui/caseView.js";
@@ -301,16 +301,24 @@ function issuesPanel(res) {
 
 // ---------------------------------------------------------------- «Собрать за меня»
 
+const dateOfPrices = () => {
+  const asOf = store.get("catalog")?.meta?.pricesAsOf;
+  return asOf ? date(asOf) : "сегодня";
+};
+
 function openAutoBuild() {
   const cat = store.get("catalog");
   let goal = store.get("goal");
   let platform = "any";
+  // Бюджет, который человек ввёл сам, не трогаем; пока не вводил — подставляем минимум под задачу.
+  let budgetTouched = Boolean(store.get("budget"));
   const goals = choiceGroup({
     label: "Задача",
     value: goal,
     options: GOAL_LIST.map((g) => ({ id: g.id, label: g.title, icon: GOAL_ICON[g.id] })),
     onChange: (v) => {
       goal = v;
+      syncFloor();
     },
   });
   const platforms = choiceGroup({
@@ -319,10 +327,31 @@ function openAutoBuild() {
     options: [{ id: "any", label: "Не важно" }, { id: "amd", label: "AMD" }, { id: "intel", label: "Intel" }],
     onChange: (v) => {
       platform = v;
+      syncFloor();
     },
   });
-  const budget = h("input", { class: "input", id: "ab-budget", type: "number", inputmode: "numeric", min: 0, step: 5000, value: store.get("budget") || 100000 });
+  const budget = h("input", { class: "input", id: "ab-budget", type: "number", inputmode: "numeric", min: 0, step: 5000, value: store.get("budget") || 100000, "aria-describedby": "ab-floor" });
+  budget.addEventListener("input", () => {
+    budgetTouched = true;
+  });
+  const floorHint = h("p", { class: "field__hint autobuild__floor", id: "ab-floor" });
   const out = h("div", { class: "autobuild__out", "aria-live": "polite" });
+
+  /** Сколько нужно минимум под задачу: подсказка под бюджетом и бюджет по умолчанию. */
+  function syncFloor() {
+    const f = budgetFloor(cat, { goal, platform });
+    const g = getGoal(goal);
+    floorHint.textContent = f.forGoal
+      ? `Под «${g.title}» сборка, которая тянет задачу, — от ${rub(f.forGoal)}${f.min && f.min < f.forGoal ? `, самая дешёвая совместимая — от ${rub(f.min)}` : ""}. Цены на ${dateOfPrices()}.`
+      : f.min ? `Самая дешёвая совместимая сборка под «${g.title}» — от ${rub(f.min)}.` : "";
+    if (!budgetTouched && f.suggest) budget.value = String(f.suggest);
+  }
+
+  function retryWith(sum) {
+    budget.value = String(sum);
+    budgetTouched = true;
+    run();
+  }
 
   function run() {
     const b = Math.max(0, Math.round(Number(budget.value) || 0));
@@ -330,7 +359,9 @@ function openAutoBuild() {
     if (r.error) {
       mount(out, h("div", { class: "autobuild__fail" },
         h("p", { class: "form-error" }, r.error),
-        h("p", { class: "muted small" }, "Попробуй увеличить бюджет или выбрать «Не важно» в платформе.")));
+        r.suggest
+          ? h("button", { class: "btn btn--sm", type: "button", onClick: () => retryWith(r.suggest) }, icon("sparkle", { size: 18 }), `Подобрать за ${rub(r.suggest)}`)
+          : h("p", { class: "muted small" }, "Попробуй увеличить бюджет или выбрать «Не важно» в платформе.")));
       return;
     }
     const sel = resolvePick(cat, r.pick);
@@ -348,6 +379,9 @@ function openAutoBuild() {
             ? h("p", { class: "autobuild__fps" }, h("b", { class: "display" }, fps(est.score)), ` кадров в среднем, «${g.title}»`)
             : h("p", { class: "autobuild__fps" }, h("b", null, VERDICT_TEXT[est.verdict]), ` для задачи «${g.title}»`),
           h("ul", { class: "autobuild__why" }, r.reasons.map((x) => h("li", null, x))),
+          r.suggest
+            ? h("button", { class: "btn btn--sm autobuild__more", type: "button", onClick: () => retryWith(r.suggest) }, icon("sparkle", { size: 18 }), `Подобрать за ${rub(r.suggest)}, чтобы тянула задачу`)
+            : null,
           h("p", { class: "xsmall muted" },
             `Проверено ${r.tried.combos} ${plural(r.tried.combos, ["сочетание", "сочетания", "сочетаний"])} процессора и видеокарты, в бюджет поместились ${r.tried.inBudget}.`),
           h("button", {
@@ -373,7 +407,9 @@ function openAutoBuild() {
         h("div", { class: "field" }, h("label", { class: "field__label", for: "ab-budget" }, "Бюджет, ₽"), budget),
         h("div", { class: "field" }, h("span", { class: "field__label" }, "Платформа"), platforms.node),
         h("button", { class: "btn btn--primary autobuild__go", type: "button", onClick: run }, icon("sparkle", { size: 20 }), "Подобрать")),
+      floorHint,
       out));
+  syncFloor();
   dlg.addEventListener("close", () => dlg.remove());
   budget.addEventListener("keydown", (e) => {
     if (e.key === "Enter") run();

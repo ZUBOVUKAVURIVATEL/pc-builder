@@ -47,7 +47,9 @@ export function bestBoardFor(boards, cpu, { preferDdr = null, allowEntry = false
     if (cpu.memTypes.length && !cpu.memTypes.includes(b.ddr)) return false;
     const tier = b.chipset?.tier;
     if (hungryIntel && tier !== "high") return false;
-    if (tier === "entry" && (cpu.tdp > 65 || cpu.tdpMax >= 150)) return false;
+    // Экономные платы — для процессоров до 105 Вт (так и написано в заметке к A620); после миграции 008
+    // у 9600X и 9700X TDP 105 Вт, и порог «65 Вт» молча убрал бы их с A620.
+    if (tier === "entry" && (cpu.tdp > 105 || cpu.tdpMax >= 150)) return false;
     if (!allowItx && b.formFactor === "ITX") return false;
     return true;
   });
@@ -177,22 +179,16 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
   }
 
   // 3. Смена платформы: процессор + плата (+ память, кулер, блок питания)
-  for (const c of P.cpu) {
-    if (!c.price || c.socket === sys.cpu.socket) continue;
-    if (fewerCores(c, sys.cpu)) continue;
-    const better = (c.gameIndex ?? 0) > (sys.cpu.gameIndex ?? 0) * 1.15 || (c.mt ?? 0) > (sys.cpu.mt ?? 0) * 1.3;
-    if (!better) continue;
-    if (!sys.gpu && !c.igpu) continue;
-    if (goal.id === "office" && (c.x3d || c.tdpMax >= 200)) continue;
-    const mb = bestBoardFor(P.motherboard, c, { preferDdr: sys.ramType, allowEntry: Number.isFinite(limit) && limit < 60000 });
-    if (!mb) continue;
+  const platformFor = (c, allowEntry) => {
+    const mb = bestBoardFor(P.motherboard, c, { preferDdr: sys.ramType, allowEntry });
+    if (!mb) return null;
     const items = [c, mb];
     const changes = { cpu: c, board: mb, chipset: mb.chipset };
     const notes = [{ level: "info", text: `Переезд на ${c.socket}: процессор и плата ${mb.chipsetName}.` }];
     const keepRam = mb.ddr === sys.ramType && (sys.ramGb || 0) >= ramNeed;
     if (!keepRam) {
       const kit = cheapestRam(P.ram, mb.ddr, Math.max(ramNeed, Math.min(sys.ramGb || 16, 32)), mb.ramSlots);
-      if (!kit) continue;
+      if (!kit) return null;
       items.push(kit);
       changes.ramGb = kit.sizeGb;
       changes.ramType = kit.ddr;
@@ -208,11 +204,29 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     const power = estimatePower(c, sys.gpu);
     if (sys.psuW && sys.psuW < power.peak * 1.15) {
       const psu = cheapestPsu(P.psu, power.recommended, sys.gpu);
-      if (!psu) continue;
+      if (!psu) return null;
       items.push(psu);
       changes.psuW = psu.watts;
     }
-    finish("platform", "Новая платформа", items, changes, notes);
+    return { mb, items, changes, notes, price: items.reduce((s, it) => s + (it.price || 0), 0) };
+  };
+  for (const c of P.cpu) {
+    if (!c.price || c.socket === sys.cpu.socket) continue;
+    if (fewerCores(c, sys.cpu)) continue;
+    const better = (c.gameIndex ?? 0) > (sys.cpu.gameIndex ?? 0) * 1.15 || (c.mt ?? 0) > (sys.cpu.mt ?? 0) * 1.3;
+    if (!better) continue;
+    if (!sys.gpu && !c.igpu) continue;
+    if (goal.id === "office" && (c.x3d || c.tdpMax >= 200)) continue;
+    // Сначала нормальная плата; экономная (A620, B840, H610, H810) — только если с нормальной не влезаем в бюджет.
+    let opt = platformFor(c, false);
+    if ((!opt || opt.price > limit) && Number.isFinite(limit)) {
+      const cheap = platformFor(c, true);
+      if (cheap && cheap.price <= limit && cheap.mb.chipset?.tier === "entry") {
+        cheap.notes.push({ level: "tip", text: `Плата ${cheap.mb.chipsetName} экономная — так переезд влезает в бюджет. Работать будет, но запаса по питанию меньше, чем у B-чипсетов.` });
+        opt = cheap;
+      }
+    }
+    if (opt) finish("platform", "Новая платформа", opt.items, opt.changes, opt.notes);
   }
 
   // 4. Память, если её меньше нужного
@@ -282,3 +296,32 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     budget: Number.isFinite(limit) ? limit : 0,
   };
 }
+
+/**
+ * Ступеньки бюджета для этого ПК и задачи: суммы, после которых прирост заметно растёт.
+ * Не зашиты в код, а берутся из каталога — после обновления цен подстраиваются сами.
+ * Возвращает { steps: [{ budget, gain, kind }], max } — max для ползунка.
+ */
+export function budgetLadder(cat, current, { goal = "aaa1080", count = 5 } = {}) {
+  const r = adviseUpgrade(cat, current, { goal, budget: 0 });
+  if (r.error || !r.options.length) return { steps: [], max: 150000 };
+  const pick = (step) => {
+    const out = [];
+    for (const o of r.options) {
+      if (o.gain < 0.05) continue;
+      // Следующая ступенька — только если она даёт хотя бы step больше предыдущей.
+      if (out.length && 1 + o.gain < (1 + out[out.length - 1].gain) * step) continue;
+      out.push({ budget: Math.ceil(o.price / 1000) * 1000, gain: o.gain, kind: o.kind });
+    }
+    return out;
+  };
+  let step = 1.1;
+  let steps = pick(step);
+  while (steps.length > count) {
+    step *= 1.05;
+    steps = pick(step);
+  }
+  const top = r.options[r.options.length - 1].price;
+  return { steps, max: Math.max(150000, Math.ceil(top / 10000) * 10000) };
+}
+

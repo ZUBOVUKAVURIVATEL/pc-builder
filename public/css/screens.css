@@ -890,6 +890,24 @@
   color: var(--ink-2);
 }
 
+.autobuild__floor {
+  margin: -0.4rem 0 0;
+}
+
+.autobuild__fail {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+
+.autobuild__more {
+  justify-self: start;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.25;
+  padding-block: 0.45rem;
+}
+
 @media (max-width: 720px) {
   .autobuild__row,
   .autobuild__result {
@@ -1338,6 +1356,18 @@ a.stepper__link:hover {
   margin-top: -0.6rem;
   color: var(--ink-3);
   font-size: var(--fs-xs);
+}
+
+.budget-step__hint {
+  margin: 0.25rem 0 -0.4rem;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.ladder__gain {
+  color: var(--ok);
+  font-size: var(--fs-xs);
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- результат апгрейда */

@@ -4,7 +4,7 @@ import { h, mount, debounce, reducedMotion, copyText } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { navigate, previousRoute } from "../core/router.js";
 import { parseHardware, HARDWARE_COMMAND } from "../engine/parse.js";
-import { adviseUpgrade } from "../engine/upgrade.js";
+import { adviseUpgrade, budgetLadder } from "../engine/upgrade.js";
 import { VERDICT_TEXT } from "../engine/perf.js";
 import { GOAL_LIST, getGoal } from "../engine/goals.js";
 import { PART_TITLES } from "../engine/constants.js";
@@ -445,16 +445,25 @@ function stepGoal() {
 // ---------------------------------------------------------------- шаг 3: бюджет
 
 function stepBudget() {
-  if (hardwareProblem(store.get("catalog"), current())) {
+  const cat = store.get("catalog");
+  if (hardwareProblem(cat, current())) {
     navigate("/upgrade");
     return h("div");
   }
+  // Ступеньки бюджета считаем по каталогу для этого ПК и задачи: «за 43 000 ₽ — +57%».
+  const goal = getGoal(store.get("upgradeGoal"));
+  const ladder = budgetLadder(cat, current(), { goal: goal.id });
+  const steps = ladder.steps.length ? ladder.steps : BUDGETS.map((b) => ({ budget: b, gain: null }));
+  const MIN = 5000;
+  const MAX = ladder.max;
+  const presetValues = steps.map((s) => s.budget);
   const big = h("output", { class: "budget-big display", for: "upg-budget" });
-  const range = h("input", { class: "range", type: "range", id: "upg-budget", min: 5000, max: 150000, step: 1000, "aria-label": "Бюджет на апгрейд" });
+  const range = h("input", { class: "range", type: "range", id: "upg-budget", min: MIN, max: MAX, step: 1000, "aria-label": "Бюджет на апгрейд" });
   const presets = choiceGroup({
     label: "Быстрый выбор бюджета",
     value: store.get("upgradeBudget"),
-    options: [...BUDGETS.map((b) => ({ id: b, label: rub(b) })), { id: 0, label: "Не ограничен" }],
+    options: [...steps.map((s) => ({ id: s.budget, label: rub(s.budget), gain: s.gain })), { id: 0, label: "Не ограничен", gain: null }],
+    render: (o) => [h("span", null, o.label), o.gain != null ? h("span", { class: "ladder__gain" }, `+${Math.round(o.gain * 100)}%`) : null],
     onChange: (b) => {
       store.set({ upgradeBudget: b });
       sync();
@@ -468,9 +477,9 @@ function stepBudget() {
   function sync() {
     const b = store.get("upgradeBudget");
     big.textContent = b ? rub(b) : "Без ограничений";
-    if (b) range.value = String(b);
-    range.style.setProperty("--fill", `${b ? ((b - 5000) / (150000 - 5000)) * 100 : 100}%`);
-    presets.set(BUDGETS.includes(b) || b === 0 ? b : null);
+    if (b) range.value = String(Math.min(b, MAX));
+    range.style.setProperty("--fill", `${b ? Math.min(100, ((b - MIN) / (MAX - MIN)) * 100) : 100}%`);
+    presets.set(presetValues.includes(b) || b === 0 ? b : null);
   }
   sync();
 
@@ -480,7 +489,10 @@ function stepBudget() {
     body: h("div", { class: "panel budget-step" },
       big,
       range,
-      h("div", { class: "budget-step__scale", "aria-hidden": "true" }, h("span", null, rub(5000)), h("span", null, rub(150000))),
+      h("div", { class: "budget-step__scale", "aria-hidden": "true" }, h("span", null, rub(MIN)), h("span", null, rub(MAX))),
+      ladder.steps.length
+        ? h("p", { class: "budget-step__hint" }, `На кнопках — сколько прибавит лучший апгрейд в эту сумму для твоего ПК в задаче «${goal.title}».`)
+        : null,
       presets.node),
     back: "#/upgrade?step=2",
     next: h("a", { class: "btn btn--primary btn--lg", href: "#/upgrade/result" }, icon("sparkle", { size: 20 }), "Показать, что улучшить"),

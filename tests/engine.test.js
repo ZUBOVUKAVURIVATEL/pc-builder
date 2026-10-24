@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { loadCatalog } from "../server/lib/catalog.js";
 import { validateBuild, rateCandidate, blockersOf } from "../public/js/engine/validate.js";
 import { estimate, systemFromCurrent } from "../public/js/engine/perf.js";
-import { adviseUpgrade } from "../public/js/engine/upgrade.js";
-import { autoBuild } from "../public/js/engine/autobuild.js";
+import { adviseUpgrade, budgetLadder, bestBoardFor } from "../public/js/engine/upgrade.js";
+import { autoBuild, budgetFloor, caseAndCooler } from "../public/js/engine/autobuild.js";
 import { parseHardware } from "../public/js/engine/parse.js";
 import { estimatePower, gpuConnectors } from "../public/js/engine/power.js";
 import { tierRank } from "../public/js/engine/psuTier.js";
@@ -314,9 +314,96 @@ describe("автосборка", () => {
     assert.notEqual(mb.chipset.tier, "entry", mb.name);
   });
 
-  test("слишком маленький бюджет — понятная ошибка", () => {
+  test("слишком маленький бюджет — понятная ошибка и сколько нужно", () => {
     const r = autoBuild(cat, { goal: "aaa1440", budget: 20000 });
     assert.ok(r.error);
+    assert.match(r.error, /Самая дешёвая совместимая сборка под «Новые игры, 2K» — \d/);
+    assert.ok(r.floor.min > 20000 && r.floor.forGoal >= r.floor.min);
+    assert.equal(r.suggest % 5000, 0);
+    assert.ok(r.suggest >= r.floor.forGoal);
+  });
+
+  test("с подсказанной суммой собирает то, что тянет задачу; с минимальной — хоть что-то", () => {
+    for (const goal of ["esports", "aaa1080", "office"]) {
+      const f = budgetFloor(cat, { goal });
+      assert.ok(f.min && f.forGoal && f.min <= f.forGoal, `${goal}: ${JSON.stringify(f)}`);
+      const atSuggest = autoBuild(cat, { goal, budget: f.suggest });
+      assert.ok(!atSuggest.error, `${goal}: ${atSuggest.error}`);
+      assert.ok(["ok", "great"].includes(atSuggest.estimate.verdict), `${goal}: ${atSuggest.estimate.verdict}`);
+      const atMin = autoBuild(cat, { goal, budget: f.min });
+      assert.ok(!atMin.error && atMin.total <= f.min, `${goal}: ${atMin.error}`);
+      assert.ok(!autoBuild(cat, { goal, budget: f.min - 1 }).total, `${goal}: дешевле минимума не собирается`);
+    }
+  });
+
+  test("не дотягивает до цели — говорит, сколько нужно", () => {
+    const f = budgetFloor(cat, { goal: "esports" });
+    if (f.forGoal === f.min) return; // при этих ценах минимальная сборка уже тянет задачу
+    const r = autoBuild(cat, { goal: "esports", budget: f.min });
+    assert.ok(!["ok", "great"].includes(r.estimate.verdict));
+    assert.ok(r.reasons.some((x) => /не дотягивает/.test(x)), r.reasons.join("\n"));
+    assert.ok(r.suggest >= f.forGoal);
+  });
+
+  test("корпус и кулер подбираются парой: низкий дешёвый корпус не тянет за собой дорогой кулер", () => {
+    const cpu = { id: "cpu_test", socket: "AM5", tdpMax: 142, x3d: false };
+    const mb = { formFactor: "mATX" };
+    const lowCase = { id: "case_low", price: 3000, supportedFF: ["mATX"], psuFF: [], maxCoolerHeightMm: 140 };
+    const towerCase = { id: "case_tower", price: 3500, supportedFF: ["mATX"], psuFF: [], maxCoolerHeightMm: 170 };
+    const tower = { id: "cooler_tower", price: 2000, sockets: ["AM5"], tdp: 200, kind: "air", heightMm: 155 };
+    const lowProfile = { id: "cooler_low", price: 6000, sockets: ["AM5"], tdp: 200, kind: "air", heightMm: 47 };
+    const r = caseAndCooler([lowCase, towerCase], [tower, lowProfile], { cpu, mb, gpu: null, psu: null });
+    assert.equal(r.pc.id, "case_tower");
+    assert.equal(r.cooler.id, "cooler_tower");
+    assert.equal(r.price, 5500, "а не 3000 + 6000");
+    // В низкий корпус никакой кулер не встаёт — берём следующий, а не бросаем всю связку.
+    const r2 = caseAndCooler([lowCase, towerCase], [tower], { cpu, mb, gpu: null, psu: null });
+    assert.equal(r2.pc.id, "case_tower");
+  });
+
+  test("плата B760 с процессором без K — без заметки про K-серию", () => {
+    const r = autoBuild(cat, { goal: "office", budget: 60000, platform: "intel" });
+    const line = r.reasons.find((x) => x.startsWith("Плата"));
+    if (cat.get("motherboard", r.pick.motherboard).chipsetName === "B760" && !/\d{4,5}K/.test(cat.get("cpu", r.pick.cpu).name)) {
+      assert.doesNotMatch(line, /K-серии/);
+    }
+  });
+});
+
+describe("бюджет апгрейда", () => {
+  const PC = { cpu: "cpu_12400f", gpu: "rtx3060_12", ramGb: 16, ramType: "DDR4", storage: "nvme", psuW: 600, chipset: "B760" };
+
+  test("ступеньки из каталога: дороже — только если заметно сильнее, и каждая совпадает с «Максимум в бюджет»", () => {
+    const { steps, max } = budgetLadder(cat, PC, { goal: "aaa1440" });
+    assert.ok(steps.length >= 2 && steps.length <= 5, JSON.stringify(steps));
+    for (let i = 1; i < steps.length; i++) {
+      assert.ok(steps[i].budget > steps[i - 1].budget);
+      assert.ok(1 + steps[i].gain >= (1 + steps[i - 1].gain) * 1.1);
+    }
+    for (const s of steps) {
+      assert.equal(s.budget % 1000, 0);
+      const r = adviseUpgrade(cat, PC, { goal: "aaa1440", budget: s.budget });
+      const top = r.picks.find((p) => p.label === "Максимум в бюджет") || r.picks[0];
+      assert.ok(Math.abs(top.option.gain - s.gain) < 0.03, `${s.budget}: ${top.option.gain} vs ${s.gain}`);
+    }
+    assert.ok(max >= 150000 && max % 10000 === 0);
+  });
+
+  test("переезд на экономную плату — только если с нормальной не влезает", () => {
+    const old = { cpu: "cpu_i5_10400f", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "nvme", psuW: 500, chipset: "B460" };
+    const tier = (o) => o.items.find((i) => i.type === "motherboard")?.chipset?.tier;
+    const free = adviseUpgrade(cat, old, { goal: "work", budget: 0 }).options.filter((o) => o.kind === "platform");
+    assert.ok(free.length && free.every((o) => tier(o) !== "entry"), "без ограничения бюджета — только нормальные платы");
+    const tight = adviseUpgrade(cat, old, { goal: "work", budget: 40000 }).options.filter((o) => o.kind === "platform" && tier(o) === "entry");
+    assert.ok(tight.length, "в тесный бюджет переезд возможен на A620/H810");
+    for (const o of tight) assert.ok(o.notes.some((n) => /экономная/.test(n.text)));
+  });
+
+  test("A620 подходит процессорам до 105 Вт (9600X после снятия лимитов), но не 7800X3D", () => {
+    const entry = cat.parts.motherboard.filter((b) => b.price && b.socket === "AM5" && b.chipset?.tier === "entry");
+    if (!entry.length) return;
+    assert.ok(bestBoardFor(entry, cat.cpu("cpu_r5_9600x"), { allowEntry: true }));
+    assert.equal(bestBoardFor(entry, cat.cpu("cpu_r7_7800x3d") || [...cat.cpuAll].find((c) => /7800X3D/.test(c.name)), { allowEntry: true }), null);
   });
 });
 
