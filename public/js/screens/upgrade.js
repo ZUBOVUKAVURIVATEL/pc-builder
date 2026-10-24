@@ -2,7 +2,7 @@
 // потом показывает узкое место и до трёх вариантов апгрейда с приростом «было → стало».
 import { h, mount, debounce, reducedMotion, copyText } from "../core/dom.js";
 import { store } from "../core/store.js";
-import { navigate } from "../core/router.js";
+import { navigate, previousRoute } from "../core/router.js";
 import { parseHardware, HARDWARE_COMMAND } from "../engine/parse.js";
 import { adviseUpgrade } from "../engine/upgrade.js";
 import { VERDICT_TEXT } from "../engine/perf.js";
@@ -54,6 +54,25 @@ function consistent(cat, cur) {
   if (ch && cpu && ch.socket !== cpu.socket) next.chipset = null;
   next.ramType = ramTypeFor(cpu, cat.boardModel(next.board), next.ramType);
   return next;
+}
+
+/** Убрать описанный ПК в «Прошлый ПК»; поля пустые. Задача и бюджет — настройки, их не трогаем. */
+function archiveUpgrade() {
+  const cur = current();
+  if (!cur.cpu && !cur.gpu && !store.get("upgradeText")) return;
+  store.set({ lastUpgrade: { current: cur, upgradeText: store.get("upgradeText"), upgradeGoal: store.get("upgradeGoal"), upgradeBudget: store.get("upgradeBudget") } });
+  store.reset(["current", "upgradeText"]);
+}
+
+function restoreUpgrade() {
+  const last = store.get("lastUpgrade");
+  if (!last) return;
+  store.set({
+    current: { ...store.get("current"), ...last.current },
+    upgradeText: last.upgradeText || "",
+    upgradeGoal: getGoal(last.upgradeGoal).id,
+    upgradeBudget: Number(last.upgradeBudget) || store.get("upgradeBudget"),
+  });
 }
 
 /** Можно ли считать: нужен процессор и понятная графика. */
@@ -112,6 +131,17 @@ function stepHardware() {
     .sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
 
   const recognized = h("div", { class: "parsed", "aria-live": "polite" });
+  const lastPc = store.get("lastUpgrade");
+  const lastPcName = lastPc ? [cat.cpu(lastPc.current?.cpu)?.name, lastPc.current?.gpu === "igpu" ? "встроенная графика" : cat.gpuModel(lastPc.current?.gpu)?.name].filter(Boolean).join(" + ") : "";
+  const restoreBtn = h("button", {
+    class: "btn btn--sm hw__restore",
+    type: "button",
+    title: lastPcName ? `Вернуть: ${lastPcName}` : null,
+    onClick: () => {
+      restoreUpgrade();
+      navigate("/upgrade");
+    },
+  }, icon("clock", { size: 18 }), lastPcName ? `Прошлый ПК: ${lastPcName}` : "Прошлый ПК");
   const problem = h("p", { class: "wizard__problem", role: "status" });
   const nextBtn = h("button", { class: "btn btn--primary btn--lg", type: "button", onClick: () => navigate("/upgrade?step=2") }, "Дальше", icon("arrowRight", { size: 20 }));
 
@@ -255,6 +285,7 @@ function stepHardware() {
     const p = hardwareProblem(cat, cur);
     problem.textContent = p || "";
     nextBtn.disabled = Boolean(p);
+    restoreBtn.hidden = !(lastPcName && !cur.cpu && !cur.gpu);
   }
 
   const text = h("textarea", {
@@ -331,7 +362,9 @@ function stepHardware() {
 
   const body = h("div", { class: "hw" },
     h("div", { class: "panel hw__text" },
-      h("label", { class: "field__label", for: "upg-text" }, "Опиши своими словами"),
+      h("div", { class: "hw__text-head" },
+        h("label", { class: "field__label", for: "upg-text" }, "Опиши своими словами"),
+        restoreBtn),
       text,
       h("div", { class: "row hw__text-actions" },
         cmdToggle,
@@ -456,6 +489,8 @@ function stepBudget() {
 
 export function renderUpgrade(route) {
   const step = Number(route?.query?.get("step")) || 1;
+  // Пришли со стороны (или обновили страницу на первом шаге): начинаем с чистого листа.
+  if (step === 1 && !previousRoute()?.path.startsWith("/upgrade")) archiveUpgrade();
   if (step === 2) return stepGoal();
   if (step === 3) return stepBudget();
   return stepHardware();

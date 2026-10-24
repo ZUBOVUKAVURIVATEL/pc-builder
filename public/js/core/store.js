@@ -2,7 +2,7 @@
 import { load, save } from "./storage.js";
 import { emptyPick } from "../engine/validate.js";
 
-const PERSISTED = ["pick", "goal", "budget", "allowNoGpu", "current", "upgradeText", "upgradeGoal", "upgradeBudget", "prefs"];
+const PERSISTED = ["pick", "goal", "budget", "allowNoGpu", "current", "upgradeText", "upgradeGoal", "upgradeBudget", "prefs", "lastBuild", "lastUpgrade"];
 
 const defaults = {
   catalog: null,
@@ -17,6 +17,9 @@ const defaults = {
   upgradeText: "",
   upgradeGoal: "aaa1080",
   upgradeBudget: 40000,
+  // «Прошлая сборка» и «Прошлый ПК»: что было до того, как человек зашёл в раздел заново
+  lastBuild: null,
+  lastUpgrade: null,
   // настройки
   prefs: { theme: "auto", memes: true },
   // кабинет

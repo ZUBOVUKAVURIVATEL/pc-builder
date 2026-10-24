@@ -1,6 +1,7 @@
 // Конструктор: корпус в разрезе, детали встают по местам, справа — ценник, прогноз и советы.
 import { h, mount, debounce, copyText } from "../core/dom.js";
 import { store } from "../core/store.js";
+import { previousRoute } from "../core/router.js";
 import { PART_TYPES, PART_TITLES, PART_SHORT, PART_ACCUSATIVE } from "../engine/constants.js";
 import { validateBuild, resolvePick, emptyPick } from "../engine/validate.js";
 import { estimate, systemFromBuild, VERDICT_TEXT } from "../engine/perf.js";
@@ -381,9 +382,40 @@ function openAutoBuild() {
   dlg.showModal();
 }
 
+// ---------------------------------------------------------------- прошлая сборка
+
+const hasParts = (pick) => Object.values(pick || {}).some(Boolean);
+
+/** Убрать текущую сборку в «Прошлую сборку»; корпус пуст. */
+function archiveBuild() {
+  const pick = store.get("pick");
+  if (!hasParts(pick)) return null;
+  store.set({ lastBuild: { pick, goal: store.get("goal"), budget: store.get("budget"), allowNoGpu: store.get("allowNoGpu") }, pick: emptyPick() });
+  return pick;
+}
+
+function restoreBuild() {
+  const cat = store.get("catalog");
+  const last = store.get("lastBuild");
+  if (!last) return;
+  // Деталь могли снять с продажи, пока сборка лежала: такие места остаются пустыми.
+  const pick = Object.fromEntries(PART_TYPES.map((t) => [t, cat.get(t, last.pick?.[t]) ? last.pick[t] : ""]));
+  store.set({ pick, goal: getGoal(last.goal).id, budget: Number(last.budget) || 0, allowNoGpu: Boolean(last.allowNoGpu) });
+}
+
+function lastBuildHint(cat, last) {
+  const sel = resolvePick(cat, last?.pick);
+  const names = ["cpu", "gpu"].map((t) => sel[t] && shortName(sel[t])).filter(Boolean);
+  const total = PART_TYPES.reduce((s, t) => s + (sel[t]?.price || 0), 0);
+  return [names.join(" + "), total ? rub(total) : ""].filter(Boolean).join(", ");
+}
+
 // ---------------------------------------------------------------- экран
 
 export function renderBuilder() {
+  // Пришли со стороны (или обновили страницу): корпус пустой, прошлая сборка — по кнопке.
+  if (previousRoute()?.path !== "/build") archiveBuild();
+
   const goalBox = goalPanel();
   const speechBox = h("div", { class: "builder__speech" });
   const status = h("p", { class: "visually-hidden", role: "status" });
@@ -394,6 +426,25 @@ export function renderBuilder() {
   const ctaBox = h("div", { class: "builder__cta" });
   let lastStatus = null;
   let lastLine = "";
+
+  const resetBtn = h("button", {
+    class: "btn btn--ghost",
+    type: "button",
+    onClick: () => {
+      const before = archiveBuild();
+      if (!before) return;
+      toast("Корпус пуст", { action: { label: "Вернуть", onClick: () => store.set({ pick: before }) } });
+      lastBtn.focus();
+    },
+  }, icon("reset", { size: 18 }), "Начать заново");
+  const lastBtn = h("button", {
+    class: "btn btn--ghost",
+    type: "button",
+    onClick: () => {
+      restoreBuild();
+      resetBtn.focus();
+    },
+  }, icon("clock", { size: 18 }), "Прошлая сборка");
 
   function rerender() {
     const cat = store.get("catalog");
@@ -409,6 +460,11 @@ export function renderBuilder() {
     const say = catSays(res, est, sel, goal);
 
     goalBox.sync();
+    const last = store.get("lastBuild");
+    const canRestore = !chosen.length && Boolean(last && hasParts(last.pick));
+    resetBtn.hidden = !chosen.length;
+    lastBtn.hidden = !canRestore;
+    lastBtn.title = canRestore ? `Вернуть: ${lastBuildHint(cat, last)}` : "";
     mount(speechBox, speech({ mood: say.mood, lines: say.lines, compact: true }));
     if (say.lines[0] !== lastLine) {
       lastLine = say.lines[0];
@@ -445,16 +501,8 @@ export function renderBuilder() {
         h("h1", null, "Собираем новый компьютер")),
       h("div", { class: "row" },
         h("button", { class: "btn", type: "button", onClick: openAutoBuild }, icon("sparkle", { size: 20 }), "Собрать за меня"),
-        h("button", {
-          class: "btn btn--ghost",
-          type: "button",
-          onClick: () => {
-            const before = store.get("pick");
-            if (!Object.values(before).some(Boolean)) return;
-            store.set({ pick: emptyPick() });
-            toast("Корпус пуст", { action: { label: "Вернуть", onClick: () => store.set({ pick: before }) } });
-          },
-        }, icon("reset", { size: 18 }), "Начать заново"))),
+        resetBtn,
+        lastBtn)),
     h("div", { class: "builder__layout" },
       h("div", { class: "builder__stage" }, speechBox, caseBox),
       h("aside", { class: "builder__side", "aria-label": "Итог и проверка" },
@@ -467,7 +515,7 @@ export function renderBuilder() {
 
   rerender();
   const off = store.on((patch) => {
-    if (["pick", "goal", "budget", "allowNoGpu", "prefs", "catalog"].some((k) => k in patch)) rerender();
+    if (["pick", "goal", "budget", "allowNoGpu", "prefs", "catalog", "lastBuild"].some((k) => k in patch)) rerender();
   });
   return { node: root, cleanup: off };
 }

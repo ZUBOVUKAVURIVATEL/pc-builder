@@ -1052,6 +1052,23 @@ a.stepper__link:hover {
   gap: 0.5rem 1rem;
 }
 
+.hw__text-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+/* Название прошлого ПК бывает длинным: на телефоне кнопка переносится, а не распирает страницу. */
+.hw__restore {
+  max-width: 100%;
+  padding-block: 0.45rem;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+}
+
 /* «Узнать командой»: шаги, сама команда и кнопка копирования */
 .pscmd {
   display: grid;
@@ -1060,10 +1077,6 @@ a.stepper__link:hover {
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--surface-2);
-}
-
-.pscmd[hidden] {
-  display: none;
 }
 
 .pscmd__steps {

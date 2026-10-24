@@ -1,6 +1,7 @@
 // Маршруты на hash (#/upgrade): работает с любым статическим сервером и на айпаде.
 const routes = [];
 let current = null;
+let previous = null;
 let onChange = () => {};
 
 export function route(pattern, render) {
@@ -26,6 +27,7 @@ export function resolve() {
     const m = path.match(r.re);
     if (!m) continue;
     const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    previous = current;
     current = { pattern: r.pattern, path, params, query };
     onChange(current, r.render);
     return;
@@ -40,3 +42,5 @@ export function startRouter(handler) {
 }
 
 export const currentRoute = () => current;
+/** Откуда пришли: null — страницу только что открыли или обновили. */
+export const previousRoute = () => previous;
