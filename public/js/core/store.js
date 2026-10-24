@@ -18,7 +18,7 @@ const defaults = {
   upgradeGoal: "aaa1080",
   upgradeBudget: 40000,
   // настройки
-  prefs: { theme: "auto", projector: false, memes: true },
+  prefs: { theme: "auto", memes: true },
   // кабинет
   user: null,
 };

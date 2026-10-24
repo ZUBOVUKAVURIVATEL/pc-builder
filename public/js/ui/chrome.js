@@ -1,4 +1,4 @@
-// Шапка и подвал: логотип, подпись сайта, переключатели темы, проектора и мем-реакций.
+// Шапка и подвал: логотип, подпись сайта, переключатели темы и мем-реакций.
 import { h, mount } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { icon } from "./icons.js";
@@ -9,8 +9,6 @@ export function applyPrefs(prefs) {
   const root = document.documentElement;
   if (prefs.theme === "light" || prefs.theme === "dark") root.dataset.theme = prefs.theme;
   else delete root.dataset.theme;
-  if (prefs.projector) root.dataset.projector = "on";
-  else delete root.dataset.projector;
 }
 
 const THEME_NEXT = { auto: "light", light: "dark", dark: "auto" };
@@ -42,10 +40,6 @@ export function renderTopbar() {
           class: "icon-btn", type: "button", title: THEME_LABEL[prefs.theme || "auto"], "aria-label": THEME_LABEL[prefs.theme || "auto"],
           onClick: () => setPrefs({ theme: THEME_NEXT[prefs.theme || "auto"] }),
         }, icon(THEME_ICON[prefs.theme || "auto"])),
-        h("button", {
-          class: "icon-btn", type: "button", title: "Режим проектора: всё крупнее", "aria-label": "Режим проектора", "aria-pressed": String(Boolean(prefs.projector)),
-          onClick: () => setPrefs({ projector: !prefs.projector }),
-        }, icon("screen")),
         h("button", {
           class: "icon-btn", type: "button", title: "Мем-реакции на сборку", "aria-label": "Мем-реакции", "aria-pressed": String(prefs.memes !== false),
           onClick: () => setPrefs({ memes: prefs.memes === false }),

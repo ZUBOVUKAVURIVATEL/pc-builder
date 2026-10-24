@@ -207,8 +207,3 @@
   --shadow-pop: 0 24px 60px -18px rgba(0, 0, 0, 0.75);
 }
 
-/* Режим проектора: всё крупнее на 15%, потому что вёрстка в rem. */
-:root[data-projector="on"] {
-  font-size: 115%;
-  --page: 1400px;
-}

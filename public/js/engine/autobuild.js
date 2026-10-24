@@ -12,16 +12,26 @@ import { psuAllowed, bestPsu } from "./psuTier.js";
 const byPrice = (a, b) => a.price - b.price;
 
 // Правило автора (октябрь 2026, память и диски дорожают): берём сразу то, что не придётся менять завтра
-// по тройной цене. Поэтому в любой новой сборке не меньше 32 ГБ памяти и 1 ТБ под систему.
+// по тройной цене. Поэтому в новой сборке не меньше 32 ГБ памяти и 1 ТБ под систему.
 export const MIN_RAM_GB = 32;
 export const MIN_DISK_GB = 1000;
+// Исключение (решение автора 24.10.2026): киберспорту и офису хватает 16 ГБ и диска на 512 ГБ —
+// «миллионы людей так сидят и не жалуются».
+const LIGHT_GOALS = new Set(["esports", "office"]);
+const LIGHT_RAM_GB = 16;
+const LIGHT_DISK_GB = 500;
+
+/** Минимум памяти и диска для задачи. */
+export function minimumsFor(goalId) {
+  return LIGHT_GOALS.has(goalId) ? { ramGb: LIGHT_RAM_GB, diskGb: LIGHT_DISK_GB } : { ramGb: MIN_RAM_GB, diskGb: MIN_DISK_GB };
+}
 
 /**
- * Диск: самый дешёвый SSD от 1 ТБ (NVMe, если просим) и «выгодный» — с лучшей ценой за терабайт
+ * Диск: самый дешёвый SSD от нужного объёма (NVMe, если просим) и «выгодный» — с лучшей ценой за терабайт
  * до 2 ТБ. Выгодный берём после подбора, если он помещается в бюджет.
  */
-function pickStorage(storage, { nvme }) {
-  const ssds = storage.filter((s) => s.price && s.media === "SSD" && s.sizeGb >= MIN_DISK_GB);
+function pickStorage(storage, { nvme, minGb }) {
+  const ssds = storage.filter((s) => s.price && s.media === "SSD" && s.sizeGb >= minGb);
   const pool = nvme ? ssds.filter((s) => s.interface === "NVMe") : ssds;
   const main = [...pool].sort(byPrice)[0] || null;
   if (!main) return { main: null, value: null };
@@ -42,9 +52,9 @@ function boardAndRam(P, cpu, { allowEntry, ramNeed }) {
   for (const ddr of types) {
     const mb = bestBoardFor(P.motherboard.filter((b) => b.ddr === ddr), cpu, { allowEntry, allowItx: false });
     if (!mb) continue;
-    // 32 ГБ обязательно; меньше — только если в каталоге вообще нет комплекта 32 ГБ под этот тип памяти.
+    // Нужный объём обязателен; меньше — только если в каталоге вообще нет такого комплекта под этот тип памяти.
     const ram = cheapestRam(P.ram, mb.ddr, ramNeed, mb.ramSlots)
-      || (!P.ram.some((r) => r.price && r.ddr === mb.ddr && r.sizeGb >= ramNeed) ? cheapestRam(P.ram, mb.ddr, 16, mb.ramSlots) : null);
+      || (ramNeed > 16 && !P.ram.some((r) => r.price && r.ddr === mb.ddr && r.sizeGb >= ramNeed) ? cheapestRam(P.ram, mb.ddr, 16, mb.ramSlots) : null);
     if (!ram) continue;
     if (!best || mb.price + ram.price < best.mb.price + best.ram.price) best = { mb, ram };
   }
@@ -62,6 +72,8 @@ function pickPsu(psus, { watts, gpu, mb }) {
 function cpuAllowed(cpu, goal, platform) {
   if (!cpu.price || !Number.isFinite(cpu.gameIndex)) return false;
   if (platform !== "any" && cpu.vendor !== platform) return false;
+  // Решение автора: i3 — только для офиса, в игровые сборки их не берём.
+  if (goal.id !== "office" && /\bi3-/.test(cpu.name)) return false;
   if (goal.id === "office") {
     // Экспертное правило: в офисе X3D и прожорливые i7/i9 — пустая трата.
     if (cpu.x3d || cpu.tdpMax >= 200) return false;
@@ -98,7 +110,8 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
   const goal = getGoal(goalId);
   const P = cat.parts;
   const limit = budget > 0 ? budget : Infinity;
-  const ramNeed = Math.max(MIN_RAM_GB, goal.needs?.ramRecGb ?? 0, goal.needs?.ramGb ?? 0);
+  const mins = minimumsFor(goal.id);
+  const ramNeed = Math.max(mins.ramGb, goal.needs?.ramGb ?? 0, LIGHT_GOALS.has(goal.id) ? 0 : goal.needs?.ramRecGb ?? 0);
 
   const cpus = P.cpu.filter((c) => cpuAllowed(c, goal, platform));
   const gpus = P.gpu.filter((g) => g.price);
@@ -112,12 +125,12 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
   let best = null;
   let disks = null;
   for (const pass of passes) {
-    disks = pickStorage(P.storage, pass);
+    disks = pickStorage(P.storage, { ...pass, minGb: mins.diskGb });
     if (!disks.main) continue;
     best = search(pass, disks.main);
     if (best) break;
   }
-  if (!disks?.main) return { error: "В каталоге нет SSD от 1 ТБ." };
+  if (!disks?.main) return { error: `В каталоге нет SSD от ${mins.diskGb >= 1000 ? `${mins.diskGb / 1000} ТБ` : `${mins.diskGb} ГБ`}.` };
 
   function search({ allowEntry }, storage) {
     let found = null;
@@ -176,8 +189,11 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
     : `Без видеокарты: для этой задачи хватает встроенной графики ${sel.cpu.igpuName || ""}.`.trim());
   reasons.push(`Процессор ${sel.cpu.name}: ${best.est.bottleneck?.key === "cpu" ? "самый быстрый из подходящих по цене" : "не тормозит видеокарту в этих задачах"}.`);
   reasons.push(`Плата ${sel.motherboard.chipsetName}: ${sel.motherboard.chipset?.note || "подходит по сокету и питанию"}.`);
-  reasons.push(`Память ${sel.ram.sizeGb} ГБ и диск ${sel.storage.sizeGb >= 2000 ? "2 ТБ" : "1 ТБ"}: память и диски дорожают, лучше взять сразу, чем докупать потом.`);
-  if (diskUpgrade) reasons.push("Диск 2 ТБ: терабайт в нём выходит дешевле, чем в диске на 1 ТБ.");
+  const diskText = sel.storage.sizeGb >= 1000 ? `${Math.round(sel.storage.sizeGb / 1000)} ТБ` : `${sel.storage.sizeGb} ГБ`;
+  reasons.push(LIGHT_GOALS.has(goal.id)
+    ? `Память ${sel.ram.sizeGb} ГБ и диск ${diskText}: для этой задачи хватает, переплачивать за запас незачем.`
+    : `Память ${sel.ram.sizeGb} ГБ и диск ${diskText}: память и диски дорожают, лучше взять сразу, чем докупать потом.`);
+  if (diskUpgrade) reasons.push(`Диск ${diskText}: место в нём выходит дешевле за гигабайт, чем в меньшем.`);
   reasons.push(`Блок ${sel.psu.watts} Вт${sel.psu.tier ? `, тир ${sel.psu.tier.replace(/\*+$/, "")}` : ""}: пик сборки ~${best.est.power.peak} Вт, запас есть.`);
   if (Number.isFinite(limit)) reasons.push(`Осталось ${Math.max(0, limit - best.total).toLocaleString("ru-RU")} ₽ от бюджета.`);
 

@@ -274,19 +274,31 @@ describe("автосборка", () => {
     });
   }
 
-  test("в новой сборке 32 ГБ памяти, диск от 1 ТБ, блок без тиров E/F, к мощной карте — от B", () => {
-    for (const [goal, budget] of [["office", 60000], ["esports", 90000], ["aaa1080", 150000], ["aaa1440", 250000]]) {
+  test("память и диск по задаче: игры — от 32 ГБ и 1 ТБ, киберспорт и офис — от 16 ГБ и 512 ГБ; блок без тиров E/F, к мощной карте — от B", () => {
+    for (const [goal, budget, ramMin, diskMin] of [["office", 60000, 16, 500], ["esports", 90000, 16, 500], ["aaa1080", 150000, 32, 1000], ["aaa1440", 250000, 32, 1000]]) {
       const r = autoBuild(cat, { goal, budget });
       assert.ok(!r.error, `${goal}: ${r.error}`);
       const ram = cat.get("ram", r.pick.ram);
       const disk = cat.get("storage", r.pick.storage);
       const psu = cat.get("psu", r.pick.psu);
       const gpu = cat.get("gpu", r.pick.gpu);
-      assert.ok(ram.sizeGb >= 32, `${goal}: память ${ram.sizeGb}`);
-      assert.ok(disk.sizeGb >= 1000, `${goal}: диск ${disk.sizeGb}`);
+      assert.ok(ram.sizeGb >= ramMin, `${goal}: память ${ram.sizeGb}`);
+      assert.ok(disk.sizeGb >= diskMin, `${goal}: диск ${disk.sizeGb}`);
       assert.ok(psu.tierRank == null || psu.tierRank >= tierRank("D"), `${goal}: блок ${psu.tier}`);
       if (gpu?.tdp >= 250) assert.ok(psu.tierRank >= tierRank("B"), `${goal}: блок ${psu.tier} к карте ${gpu.tdp} Вт`);
       if (gpu) assert.notEqual(gpu.sold, false, `${goal}: ${gpu.name} снята с продажи`);
+    }
+    const cheap = autoBuild(cat, { goal: "esports", budget: 70000 });
+    assert.ok(!cheap.error, cheap.error);
+    assert.equal(cat.get("ram", cheap.pick.ram).sizeGb, 16, "киберспорту хватает 16 ГБ — не переплачиваем за 32");
+  });
+
+  test("i3 — только в офис", () => {
+    for (const goal of ["esports", "aaa1080"]) {
+      for (const budget of [60000, 90000]) {
+        const r = autoBuild(cat, { goal, budget });
+        if (!r.error) assert.doesNotMatch(cat.get("cpu", r.pick.cpu).name, /i3-/, `${goal} ${budget}`);
+      }
     }
   });
 
