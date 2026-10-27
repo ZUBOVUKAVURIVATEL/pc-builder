@@ -1,0 +1,134 @@
+﻿id;код;название в DNS;наше название
+case_itx_4;5459023;Корпус PCCooler I100 PRO MESH WH [C3-A110WHP0-GL];PCCooler I100 PRO MESH WH
+case_matx_2;5462574;Корпус ZALMAN P30 BW [ZALMAN P30 BW];ZALMAN P30 BW
+case_matx_3;5450136;Корпус MSI MAG PANO M100R PZ [306-7G24W28-HH9];MSI MAG PANO M100R PZ
+case_matx_4;5439395;Корпус ZALMAN M4 [M4 White];ZALMAN M4
+case_atx_2;5609682;Корпус ASUS TUF Gaming GT502 Horizon ARGB [90DC0090-B19020];ASUS TUF Gaming GT502 Horizon ARGB
+case_atx_3;5607810;Корпус DEEPCOOL CG530 4F [R-CG530-BKADA4-G-1];DEEPCOOL CG530 4F
+case_atx_4;5623366;Корпус Cougar MX160 ARGB [MX160 ARGB White];Cougar MX160 ARGB
+case_atx_5;5634111;Корпус LIAN LI Vector V100R [G99.V100RX.R1];LIAN LI Vector V100R
+mb_b650_atx_1;5412485;Материнская плата MSI B650 GAMING PLUS WIFI [AM5, AMD B650, 4xDDR5-4800 МГц, 2xPCI-Ex16, 2xM.2, Standard-ATX];MSI B650 GAMING PLUS WIFI
+mb_b650m_matx_1;5446379;Материнская плата MSI B650M GAMING PLUS WIFI [AM5, AMD B650, 4xDDR5-4800 МГц, 1xPCI-Ex16, 2xM.2, Micro-ATX];MSI B650M GAMING PLUS WIFI
+mb_b650i_itx_2;5436751;Материнская плата ASRock B650I Lightning WiFi [AM5, AMD B650, 2xDDR5-5200 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];ASRock B650I Lightning WiFi
+mb_a620_itx_1;5644230;Материнская плата ASRock A620AI WiFi [AM5, AMD A620, 2xDDR5-7200 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];ASRock A620AI WiFi
+mb_a620_matx_1;5409350;Материнская плата MSI PRO A620M-E [AM5, AMD A620, 2xDDR5-4800 МГц, 1xPCI-Ex16, 1xM.2, Micro-ATX];MSI PRO A620M-E
+mb_a620_atx_1;5425560;Материнская плата ASUS TUF GAMING A620-PRO WIFI [AM5, AMD A620, 4xDDR5-5200 МГц, 2xPCI-Ex16, 2xM.2, Standard-ATX];ASUS TUF GAMING A620-PRO WIFI
+mb_b550_atx_1;1679842;Материнская плата MSI MPG B550 GAMING PLUS [AM4, AMD B550, 4xDDR4-3200 МГц, 2xPCI-Ex16, 2xM.2, Standard-ATX];MSI MPG B550 GAMING PLUS
+mb_b550m_matx_2;1689156;Материнская плата GIGABYTE B550M AORUS ELITE [AM4, AMD B550, 4xDDR4-3200 МГц, 2xPCI-Ex16, 2xM.2, Micro-ATX];GIGABYTE B550M AORUS ELITE
+mb_msi_b760_gaming_plus_wifi_atx_d5;5412494;Материнская плата MSI B760 GAMING PLUS WIFI [LGA 1700, Intel B760, 4xDDR5-5600 МГц, 5xPCI-Ex16, 2xM.2, Standard-ATX];MSI B760 GAMING PLUS WIFI
+mb_msi_b760_tomahawk_wifi_atx_d5;5092053;Материнская плата MSI MAG B760 TOMAHAWK WIFI [LGA 1700, Intel B760, 4xDDR5-5600 МГц, 2xPCI-Ex16, 3xM.2, Standard-ATX];MSI MAG B760 TOMAHAWK WIFI
+mb_msi_b760m_mortar_wifi_matx_d5;5432698;Материнская плата MSI MAG B760M MORTAR WIFI II [LGA 1700, Intel B760, 4xDDR5-5600 МГц, 1xPCI-Ex16, 3xM.2, Micro-ATX];MSI MAG B760M MORTAR WIFI II
+mb_gigabyte_b760m_ds3h_gen5_matx_d5;5630822;Материнская плата GIGABYTE B760M DS3H GEN5 [LGA 1700, Intel B760, 4xDDR5-5600 МГц, 1xPCI-Ex16, 2xM.2, Micro-ATX];GIGABYTE B760M DS3H GEN5
+mb_msi_b760i_edge_wifi_itx_d5;5405042;Материнская плата MSI MPG B760I EDGE WIFI [LGA 1700, Intel B760, 2xDDR5-5600 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];MSI MPG B760I EDGE WIFI
+mb_asus_b760i_strix_gaming_wifi_itx_d5;5094769;Материнская плата ASUS ROG STRIX B760-I GAMING WIFI [LGA 1700, Intel B760, 2xDDR5-5600 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];ASUS ROG STRIX B760-I GAMING WIFI
+mb_gigabyte_z790_aorus_elite_ax_atx;5077147;Материнская плата GIGABYTE Z790 AORUS ELITE AX [LGA 1700, Intel Z790, 4xDDR5-4800 МГц, 3xPCI-Ex16, 4xM.2, Standard-ATX];GIGABYTE Z790 AORUS ELITE AX
+mb_asrock_z790_pro_rs_atx;5078267;Материнская плата ASRock Z790 Pro RS [LGA 1700, Intel Z790, 4xDDR5-4800 МГц, 2xPCI-Ex16, 4xM.2, Standard-ATX];ASRock Z790 Pro RS
+mb_asus_z790m_prime_plus_matx;5094782;Материнская плата ASUS PRIME Z790M-PLUS [LGA 1700, Intel Z790, 4xDDR5-5600 МГц, 2xPCI-Ex16, 3xM.2, Micro-ATX];ASUS PRIME Z790M-PLUS
+mb_gigabyte_z790m_aorus_elite_ax_matx;5455034;Материнская плата GIGABYTE Z790M AORUS ELITE AX [LGA 1700, Intel Z790, 4xDDR5-4800 МГц, 2xPCI-Ex16, 4xM.2, Micro-ATX];GIGABYTE Z790M AORUS ELITE AX
+mb_gigabyte_z790m_aorus_elite_matx;5455033;Материнская плата GIGABYTE Z790M AORUS ELITE [LGA 1700, Intel Z790, 4xDDR5-4800 МГц, 2xPCI-Ex16, 3xM.2, Micro-ATX];GIGABYTE Z790M AORUS ELITE
+mb_msi_z790i_edge_wifi_itx;5079554;Материнская плата MSI MPG Z790I EDGE WIFI [LGA 1700, Intel Z790, 2xDDR5-5600 МГц, 1xPCI-Ex16, 3xM.2, Mini-ITX];MSI MPG Z790I EDGE WIFI
+mb_am5_x870_atx_1;5608938;Материнская плата ASRock X870 Pro RS WiFi [AM5, AMD X870, 4xDDR5-5600 МГц, 2xPCI-Ex16, 3xM.2, Standard-ATX];ASRock X870 Pro RS WiFi
+mb_am5_x870_matx_1;5633325;Материнская плата GIGABYTE X870M AORUS ELITE WIFI7 [AM5, AMD X870, 4xDDR5-5200 МГц, 2xPCI-Ex16, 2xM.2, Micro-ATX];GIGABYTE X870M AORUS ELITE WIFI7
+mb_am5_x870e_atx_2;5493539;Материнская плата MSI MPG X870E CARBON WIFI [AM5, AMD X870E, 4xDDR5-5600 МГц, 3xPCI-Ex16, 4xM.2, Standard-ATX];MSI MPG X870E CARBON WIFI
+mb_x870e_atx_3;5495468;Материнская плата ASUS ROG CROSSHAIR X870E HERO [AM5, AMD X870E, 4xDDR5-6000 МГц, 2xPCI-Ex16, 5xM.2, Standard-ATX];ASUS ROG CROSSHAIR X870E HERO
+mb_am5_x870_itx_1;5495476;Материнская плата ASUS ROG STRIX X870-I GAMING WIFI [AM5, AMD X870, 2xDDR5-5200 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];ASUS ROG STRIX X870-I GAMING WIFI
+mb_b850p_atx_1;5611944;Материнская плата MSI PRO B850-P WIFI [AM5, AMD B850, 4xDDR5-5600 МГц, 4xPCI-Ex16, 3xM.2, Standard-ATX];MSI PRO B850-P WIFI
+mb_b850_atx_1;5622716;Материнская плата ASRock B850 LiveMixer WiFi [AM5, AMD B850, 4xDDR5-7200 МГц, 3xPCI-Ex16, 3xM.2, Standard-ATX];ASRock B850 LiveMixer WiFi
+mb_b850_matx_1;5622721;Материнская плата ASRock B850M Pro RS WiFi [AM5, AMD B850, 4xDDR5-7200 МГц, 1xPCI-Ex16, 3xM.2, Micro-ATX];ASRock B850M Pro RS WiFi
+mb_b850i_itx_1;5622729;Материнская плата ASRock Phantom Gaming B850I Lightning WiFi [AM5, AMD B850, 2xDDR5-7200 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];ASRock Phantom Gaming B850I Lightning WiFi
+mb_b850i_itx_2;5637353;Материнская плата MSI MPG B850I EDGE TI WIFI [AM5, AMD B850, 2xDDR5-5600 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];MSI MPG B850I EDGE TI WIFI
+mb_b840m-a_matx_1;5618768;Материнская плата ASUS PRIME B840M-A WIFI [AM5, AMD B840, 4xDDR5-6400 МГц, 3xPCI-Ex16, 3xM.2, Micro-ATX];ASUS PRIME B840M-A WIFI
+mb_b840-plus_atx_1;5618736;Материнская плата ASUS PRIME B840-PLUS WI-FI [AM5, AMD B840, 4xDDR5-6400 МГц, 4xPCI-Ex16, 3xM.2, Standard-ATX];ASUS PRIME B840-PLUS WI-FI
+mb_b840m_matx_1;5635184;Материнская плата MSI B840M GAMING PLUS WIFI6E [AM5, AMD B840, 4xDDR5-5600 МГц, 2xPCI-Ex16, 2xM.2, Micro-ATX];MSI B840M GAMING PLUS WIFI6E
+mb_b840_atx_1;5611937;Материнская плата MSI B840 GAMING PLUS WIFI [AM5, AMD B840, 4xDDR5-5600 МГц, 5xPCI-Ex16, 2xM.2, Standard-ATX];MSI B840 GAMING PLUS WIFI
+mb_b840m_matx_2;5627087;Материнская плата GIGABYTE B840M AORUS ELITE WIFI6E [AM5, AMD B840, 4xDDR5-5200 МГц, 2xPCI-Ex16, 2xM.2, Micro-ATX];GIGABYTE B840M AORUS ELITE WIFI6E
+mb_msi_z890_tomahawk_wifi_atx;5493549;Материнская плата MSI MAG Z890 TOMAHAWK WIFI [LGA 1851, Intel Z890, 4xDDR5-6400 МГц, 3xPCI-Ex16, 4xM.2, Standard-ATX];MSI MAG Z890 TOMAHAWK WIFI
+mb_gigabyte_z890m_gamingx_matx;5492126;Материнская плата GIGABYTE Z890M GAMING X [LGA 1851, Intel Z890, 4xDDR5-6400 МГц, 2xPCI-Ex16, 3xM.2, Micro-ATX];GIGABYTE Z890M GAMING X
+mb_gigabyte_z890i_aorus_ultra_itx;5492127;Материнская плата GIGABYTE Z890I AORUS ULTRA [LGA 1851, Intel Z890, 2xDDR5-6400 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];GIGABYTE Z890I AORUS ULTRA
+mb_msi_b860_tomahawk_wifi_atx;5618746;Материнская плата MSI MAG B860 TOMAHAWK WIFI [LGA 1851, Intel B860, 4xDDR5-6400 МГц, 2xPCI-Ex16, 3xM.2, Standard-ATX];MSI MAG B860 TOMAHAWK WIFI
+mb_asus_rog_strix_b860g_gaming_wifi_matx;5618756;Материнская плата ASUS ROG STRIX B860-G GAMING WIFI [LGA 1851, Intel B860, 4xDDR5-6400 МГц, 1xPCI-Ex16, 4xM.2, Micro-ATX];ASUS ROG STRIX B860-G GAMING WIFI
+mb_asrock_b860i_lightning_wifi_itx;5622751;Материнская плата ASRock B860I Lightning WiFi [LGA 1851, Intel B860, 2xDDR5-6400 МГц, 1xPCI-Ex16, 2xM.2, Mini-ITX];ASRock B860I Lightning WiFi
+mb_gigabyte_h810m_gaming_wifi6_matx;5622556;Материнская плата GIGABYTE H810M GAMING WIFI6 [LGA 1851, Intel H810, 2xDDR5-6400 МГц, 1xPCI-Ex16, 1xM.2, Micro-ATX];GIGABYTE H810M GAMING WIFI6
+cooler_deepcool_ak400_155;5003843;Кулер для процессора DEEPCOOL AK400 [R-AK400-BKNNMN-G-1];DeepCool AK400 (155mm)
+cooler_bequiet_purerock2_155;1694833;Кулер для процессора be quiet! PURE ROCK 2 [BK006];be quiet! Pure Rock 2 (155mm)
+cooler_thermalright_pa120se_157;5615742;Кулер для процессора Thermalright Peerless Assassin 120 SE [TRPA120SE];Thermalright Peerless Assassin 120 SE (157mm)
+cooler_deepcool_ak620_160;4898015;Кулер для процессора DEEPCOOL AK620 [LGA1700];DeepCool AK620 (160mm)
+gpu_palit_rtx3050_6g_kalmx;5448387;Видеокарта Palit GeForce RTX 3050 KalmX [NE63050018JE-1070H];Palit GeForce RTX 3050 KalmX
+gpu_acer_rx9070xt_16_predator_bifrost_oc;5638227;Видеокарта Acer AMD Radeon RX 9070 XT Predator BiFrost OC [DP.Z4FWW.P01];ACER AMD Radeon RX 9070 XT Predator Bifrost OC
+gpu_sapphire_rx9070xt_16_nitro_plus_oc;5622613;Видеокарта Sapphire AMD Radeon RX 9070 XT NITRO+ OC [11348-01-20G];Sapphire AMD Radeon RX 9070 XT NITRO+ OC
+gpu_sapphire_rx9070xt_16_pure_gaming_oc;5622614;Видеокарта Sapphire AMD Radeon RX 9070 XT PURE GAMING OC [11348-02-20G];Sapphire AMD Radeon RX 9070 XT PURE GAMING OC
+st_wd_blue_1tb_5400;5639477;1 ТБ Жесткий диск WD Blue [WD10EARZ];"WD Blue 1TB 3.5"""
+st_seagate_barracuda_2tb_7200;5045755;2 ТБ Жесткий диск Seagate BarraCuda [ST2000DM008];"Seagate BarraCuda 2TB 3.5"""
+st_wd_red_plus_4tb_5400;5434319;4 ТБ Жесткий диск WD Red Plus [WD40EFPX];"WD Red Plus 4TB NAS 3.5"""
+st_seagate_ironwolf_6tb_7200;5439219;6 ТБ Жесткий диск Seagate IronWolf [ST6000VN006];"Seagate IronWolf 6TB NAS 3.5"""
+st_wd_black_sn770_1000_m2;5067607;1000 ГБ M.2 NVMe накопитель WD Black SN770 [WDS100T3X0E];WD Black SN770 1TB
+st_kingston_nv2_1000_m2;9917207;1000 ГБ M.2 NVMe накопитель Kingston NV2 [SNV2S/1000G];Kingston NV2 1TB
+st_samsung_990pro_2000_m2;5412016;2000 ГБ M.2 NVMe накопитель Samsung 990 PRO [MZ-V9P2T0BW];Samsung 990 PRO 2TB
+psu_1stplayer_850w_gold_fullmod_white;9227558;Блок питания 1STPLAYER NGDP GOLD 850W White [HA-850BA4-WH];1STPLAYER NGDP GOLD 850W White
+psu_1stplayer_1000w_gold_fullmod;9063291;Блок питания 1STPLAYER NGDP Gold 1000W [HA-1000BA4];1STPLAYER NGDP Gold 1000W
+psu_1stplayer_1000w_platinum_fullmod_white;9047083;Блок питания 1STPLAYER NGDP Platinum 1000W White [HA-1000BA3-WH];1STPLAYER NGDP Platinum 1000W White
+psu_1stplayer_850w_gold_fullmod_sfx;9063295;Блок питания 1STPLAYER SFX 850W GOLD [PS-850SFX];1STPLAYER SFX 850W GOLD
+psu_1stplayer_750w_platinum_fullmod_sfx_white;9063294;Блок питания 1STPLAYER SFX 750W Platinum White [FP_PS-750SFX-WH];1STPLAYER SFX 750W Platinum White
+case_itx_5;4738213;Корпус ZALMAN M2 mini [M2 mini Silver];ZALMAN M2 mini Silver
+gpu_gigabyte_rx9070_16_gaming_oc;5612393;Видеокарта GIGABYTE AMD Radeon 9070 GAMING OC [GV-R9070GAMING OC-16GD];GIGABYTE AMD Radeon RX 9070 GAMING OC 16GB
+gpu_sapphire_rx9070_16_pulse;5631367;Видеокарта Sapphire AMD Radeon RX 9070 PULSE [11349-03-20G];Sapphire AMD Radeon RX 9070 PULSE 16GB
+gpu_sapphire_rx9060xt_16_nitro_plus_gaming_oc;5635110;Видеокарта Sapphire AMD Radeon RX 9060 XT NITRO+ GAMING OC [11350-01-20G];Sapphire AMD Radeon RX 9060 XT NITRO+ GAMING OC 16GB
+gpu_asrock_rx9060xt_16_challenger_oc;5639846;Видеокарта ASRock AMD Radeon RX 9060 XT Challenger OC [RX9060XT CL 16GO];ASRock AMD Radeon RX 9060 XT Challenger OC 16GB
+gpu_gigabyte_rx9060xt_16_gaming_oc;5628948;Видеокарта GIGABYTE AMD Radeon RX 9060 XT GAMING OC [GV-R9060XTGAMING OC-16GD];GIGABYTE AMD Radeon RX 9060 XT GAMING OC 16GB
+gpu_acer_arc_b580_12_nitro_oc;5632850;Видеокарта Acer Intel Arc B580 Nitro OC [DP.Z4BWW.P01];Acer Intel Arc B580 NITRO OC 12GB
+gpu_msi_rtx5090_32_gaming_trio_oc;5623713;Видеокарта MSI GeForce RTX 5090 GAMING TRIO OC [RTX 5090 32G GAMING TRIO OC];MSI GeForce RTX 5090 GAMING TRIO OC 32GB
+gpu_palit_rtx5090_32_gamerock_oc;5615106;Видеокарта Palit GeForce RTX 5090 GameRock OC [NE75090S19R5-GB2020G];Palit GeForce RTX 5090 GameRock OC 32GB
+gpu_zotac_rtx5050_8_gaming_twin_oc_white;5641261;Видеокарта ZOTAC GeForce RTX 5050 GAMING Twin Edge OC White Edition [ZT-B50500Q-10M];ZOTAC GeForce RTX 5050 GAMING Twin Edge OC White Edition 8GB
+gpu_gigabyte_rtx5050_8_windforce_oc;5633567;Видеокарта GIGABYTE GeForce RTX 5050 WINDFORCE OC [GV-N5050WF2OC-8GD];GIGABYTE GeForce RTX 5050 WINDFORCE OC 8GB
+gpu_palit_rtx5060_8_dual;5625910;Видеокарта Palit GeForce RTX 5060 Dual [NE75060019P1-GB2063D];Palit GeForce RTX 5060 Dual 8GB
+gpu_asus_rtx5060_8_tuf_gaming_oc;5637907;Видеокарта ASUS GeForce RTX 5060 TUF Gaming OC Edition [TUF-RTX5060-O8G-GAMING];ASUS GeForce RTX 5060 TUF Gaming OC Edition 8GB
+gpu_gigabyte_rtx5070_12_aorus_master;5613394;Видеокарта GIGABYTE GeForce RTX 5070 AORUS MASTER [GV-N5070AORUS M-12GD];GIGABYTE GeForce RTX 5070 AORUS MASTER 12GB
+gpu_kfa2_rtx5070_12_core_oc_2fan;5621525;Видеокарта KFA2 GeForce RTX 5070 CORE OC 2FAN LED Black [57NON7MDBROK];KFA2 GeForce RTX 5070 CORE OC 2FAN LED Black 12GB
+gpu_palit_rtx5070ti_16_gamingpro_s_oc;5628030;Видеокарта Palit GeForce RTX 5070 Ti GamingPro-S OC [NE7507TS19T2-GB2031U];Palit GeForce RTX 5070 Ti GamingPro-S OC 16GB
+gpu_palit_rtx5080_16_gamingpro;5613308;Видеокарта Palit GeForce RTX 5080 GamingPro [NE75080019T2-GB2031A];Palit GeForce RTX 5080 GamingPro 16GB
+gpu_asus_rtx5080_16_rog_astral_oc;5613363;Видеокарта ASUS GeForce RTX 5080 ROG Astral OC Edition [ROG-ASTRAL-RTX5080-O16G-GAMING];ASUS GeForce RTX 5080 ROG Astral OC Edition 16GB
+gpu_asus_rtx5080_16_rog_astral_oc_white;5641253;Видеокарта ASUS GeForce RTX 5080 ROG Astral WHITE OC Edition [ROG-ASTRAL-RTX5080-O16G-WHITE];ASUS GeForce RTX 5080 ROG Astral WHITE OC Edition 16GB
+psu_msi_550w_bronze_nonmod;4849125;Блок питания MSI MAG A550BN [306-7ZP2A19-CE0];MSI MAG A550BN 550W
+psu_deepcool_550w_bronze_nonmod;5608962;Блок питания DEEPCOOL GamerStorm PK550D [R-PK550D-FA0B-WGEU];DEEPCOOL GamerStorm PK550D 550W
+psu_cougar_850w_gold_nonmod;5065133;Блок питания Cougar GEC 850 [CGR GC-850];Cougar GEC 850 850W
+psu_cougar_850w_gold_fullmod;1690962;Блок питания Cougar GEX850 [31GE085001P01];Cougar GEX850 850W
+ram_gskill_aegis_ddr4_16_2_3200_cl16;5035139;Оперативная память DDR4 UDIMM G.Skill Aegis [F4-3200C16D-16GIS];G.Skill Aegis 16GB (2x8) DDR4-3200 CL16
+ram_gskill_ripjawsv_ddr4_32_4_3200_cl16;1651698;Оперативная память DDR4 UDIMM G.Skill Ripjaws V [F4-3200C16Q-32GVKB];G.Skill Ripjaws V 32GB (4x8) DDR4-3200 CL16
+ram_gskill_ripjaws_s5_ddr5_32_2_6000_cl30;5031268;Оперативная память DDR5 UDIMM G.Skill Ripjaws S5 [F5-6000J3040F16GX2-RS5W];G.Skill Ripjaws S5 32GB (2x16) DDR5-6000 CL30
+mb_x670e-plus_atx_1;5078341;Материнская плата ASUS TUF GAMING X670E-PLUS WIFI [AM5, AMD X670, 4xDDR5-5200 МГц, 2xPCI-Ex16, 4xM.2, Standard-ATX];ASUS TUF GAMING X670E-PLUS
+cpu_13600k;5076186;Процессор Intel Core i5-13600K OEM [LGA 1700, 14-ядерный, 6P x 3.5 ГГц, 8E x 2.6 ГГц, L2 - 20 МБ, L3 - 24 МБ, 2 х DDR4, DDR5-5600 МГц, Intel UHD Graphics 770, TDP 181 Вт];Core i5-13600K
+cpu_5600;5026130;Процессор AMD Ryzen 5 5600 OEM [AM4, 6-ядерный, 6 x 3.5 ГГц, L2 - 3 МБ, L3 - 32 МБ, 2 х DDR4-3200 МГц, TDP 65 Вт];Ryzen 5 5600
+cpu_5500;5026134;Процессор AMD Ryzen 5 5500 OEM [AM4, 6-ядерный, 6 x 3.6 ГГц, L2 - 3 МБ, L3 - 16 МБ, 2 х DDR4-3200 МГц, TDP 65 Вт];Ryzen 5 5500
+cpu_13900k;5076260;Процессор Intel Core i9-13900K OEM [LGA 1700, 24-ядерный, 8P x 3 ГГц, 16E x 2.2 ГГц, L2 - 32 МБ, L3 - 36 МБ, 2 х DDR4, DDR5-5600 МГц, Intel UHD Graphics 770, TDP 253 Вт];Core i9-13900K
+cpu_12100;5054481;Процессор Intel Core i3-12100 OEM [LGA 1700, 4-ядерный, 4 x 3.3 ГГц, L2 - 5 МБ, L3 - 12 МБ, 2 х DDR4, DDR5-4800 МГц, Intel UHD Graphics 730, TDP 89 Вт];Core i3-12100
+cpu_13100;5099598;Процессор Intel Core i3-13100 OEM [LGA 1700, 4-ядерный, 4 x 3.4 ГГц, L2 - 5 МБ, L3 - 12 МБ, 2 х DDR4, DDR5-4800 МГц, Intel UHD Graphics 730, TDP 110 Вт];Core i3-13100
+cpu_14100;5444946;Процессор Intel Core i3-14100 OEM [LGA 1700, 4-ядерный, 4 x 3.5 ГГц, L2 - 5 МБ, L3 - 12 МБ, 2 х DDR4, DDR5-4800 МГц, Intel UHD Graphics 730, TDP 110 Вт];Core i3-14100
+cpu_14700kf;5436622;Процессор Intel Core i7-14700KF OEM [LGA 1700, 20-ядерный, 8P x 3.4 ГГц, 12E x 2.5 ГГц, L2 - 28 МБ, L3 - 33 МБ, 2 х DDR4, DDR5-5600 МГц, TDP 253 Вт];Core i7-14700KF
+cpu_12700kf;5057990;Процессор Intel Core i7-12700KF OEM [LGA 1700, 12-ядерный, 8P x 3.6 ГГц, 4E x 2.7 ГГц, L2 - 12 МБ, L3 - 25 МБ, 2 х DDR4, DDR5-4800 МГц, TDP 190 Вт];Core i7-12700KF
+cpu_13700f;5099223;Процессор Intel Core i7-13700F OEM [LGA 1700, 16-ядерный, 8P x 2.1 ГГц, 8E x 1.5 ГГц, L2 - 24 МБ, L3 - 30 МБ, 2 х DDR4, DDR5-5600 МГц, TDP 219 Вт];Core i7-13700F
+cpu_14600kf;5436614;Процессор Intel Core i5-14600KF OEM [LGA 1700, 14-ядерный, 6P x 3.5 ГГц, 8E x 2.6 ГГц, L2 - 20 МБ, L3 - 24 МБ, 2 х DDR4, DDR5-5600 МГц, TDP 181 Вт];Core i5-14600KF
+cpu_12400f;5054483;Процессор Intel Core i5-12400F OEM [LGA 1700, 6-ядерный, 6 x 2.5 ГГц, L2 - 7.5 МБ, L3 - 18 МБ, 2 х DDR4, DDR5-4800 МГц, TDP 117 Вт];Core i5-12400F
+cpu_14900k;5436628;Процессор Intel Core i9-14900K OEM [LGA 1700, 24-ядерный, 8P x 3.2 ГГц, 16E x 2.4 ГГц, L2 - 32 МБ, L3 - 36 МБ, 2 х DDR4, DDR5-5600 МГц, Intel UHD Graphics 770, TDP 253 Вт];Core i9-14900K
+cpu_5950x;4721152;Процессор AMD Ryzen 9 5950X BOX [AM4, 16-ядерный, 16 x 3.4 ГГц, L2 - 8 МБ, L3 - 64 МБ, 2 х DDR4-3200 МГц, TDP 105 Вт];Ryzen 9 5950X
+cpu_amd_7_7800x3d;5444274;Процессор AMD Ryzen 7 7800X3D OEM [AM5, 8-ядерный, 8 x 4.2 ГГц, L2 - 8 МБ, L3 - 96 МБ, 2 х DDR5-5200 МГц, AMD Radeon Graphics, TDP 120 Вт];Ryzen 7 7800X3D
+cpu_intel_ultra_5_225;5620347;Процессор Intel Core Ultra 5 225 OEM [LGA 1851, 10-ядерный, 6P x 3.3 ГГц, 4E x 2.7 ГГц, L2 - 22 МБ, L3 - 20 МБ, 2 х DDR5-6400 МГц, Intel Graphics, TDP 121 Вт];Core Ultra 5 225
+cpu_intel_ultra_7_265k;5601980;Процессор Intel Core Ultra 7 265K OEM [LGA 1851, 20-ядерный, 8P x 3.9 ГГц, 12E x 3.3 ГГц, L2 - 36 МБ, L3 - 30 МБ, 2 х DDR5-6400 МГц, Intel Graphics, TDP 250 Вт];Core Ultra 7 265K
+cpu_intel_ultra_9_285k;5601970;Процессор Intel Core Ultra 9 285K OEM [LGA 1851, 24-ядерный, 8P x 3.7 ГГц, 16E x 3.2 ГГц, L2 - 40 МБ, L3 - 36 МБ, 2 х DDR5-6400 МГц, Intel Graphics, TDP 250 Вт];Core Ultra 9 285K
+cpu_intel_ultra_5_245k;5601984;Процессор Intel Core Ultra 5 245K OEM [LGA 1851, 14-ядерный, 6P x 4.2 ГГц, 8E x 3.6 ГГц, L2 - 26 МБ, L3 - 24 МБ, 2 х DDR5-6400 МГц, Intel Graphics, TDP 159 Вт];Core Ultra 5 245K
+cpu_amd_5_7500f;5431246;Процессор AMD Ryzen 5 7500F OEM [AM5, 6-ядерный, 6 x 3.7 ГГц, L2 - 6 МБ, L3 - 32 МБ, 2 х DDR5-5200 МГц, TDP 65 Вт];Ryzen 5 7500F
+cpu_amd_5_8400f;5456434;Процессор AMD Ryzen 5 8400F OEM [AM5, 6-ядерный, 6 x 4.2 ГГц, L2 - 6 МБ, L3 - 16 МБ, 2 х DDR5-5200 МГц, TDP 65 Вт];Ryzen 5 8400F
+cpu_amd_5_7600x3d;5495555;Процессор AMD Ryzen 5 7600X3D BOX [AM5, 6-ядерный, 6 x 4.1 ГГц, L2 - 6 МБ, L3 - 96 МБ, 2 х DDR5-5200 МГц, AMD Radeon Graphics, TDP 65 Вт];Ryzen 5 7600X3D
+cpu_amd_5_8500g;5447553;Процессор AMD Ryzen 5 8500G OEM [AM5, 6-ядерный, 2P x 4.1 ГГц, 4E x 3.2 ГГц, L2 - 6 МБ, L3 - 16 МБ, 2 х DDR5-5200 МГц, AMD Radeon 740M, TDP 65 Вт];Ryzen 5 8500G
+cpu_amd_7_8700f;5456428;Процессор AMD Ryzen 7 8700F OEM [AM5, 8-ядерный, 8 x 4.1 ГГц, L2 - 8 МБ, L3 - 16 МБ, 2 х DDR5-5200 МГц, TDP 65 Вт];Ryzen 7 8700F
+cpu_amd_7_8700g;5444651;Процессор AMD Ryzen 7 8700G OEM [AM5, 8-ядерный, 8 x 4.2 ГГц, L2 - 8 МБ, L3 - 16 МБ, 2 х DDR5-5200 МГц, AMD Radeon 780M, TDP 65 Вт];Ryzen 7 8700G
+cpu_amd_7_7700;5413689;Процессор AMD Ryzen 7 7700 OEM [AM5, 8-ядерный, 8 x 3.8 ГГц, L2 - 8 МБ, L3 - 32 МБ, 2 х DDR5-5200 МГц, AMD Radeon Graphics, TDP 65 Вт];Ryzen 7 7700
+cpu_amd_7_7700x;5074829;Процессор AMD Ryzen 7 7700X OEM [AM5, 8-ядерный, 8 x 4.5 ГГц, L2 - 8 МБ, L3 - 32 МБ, 2 х DDR5-5200 МГц, AMD Radeon Graphics, TDP 105 Вт];Ryzen 7 7700X
+cpu_amd_9_7900x;5074935;Процессор AMD Ryzen 9 7900X OEM [AM5, 12-ядерный, 12 x 4.7 ГГц, L2 - 12 МБ, L3 - 64 МБ, 2 х DDR5-5200 МГц, AMD Radeon Graphics, TDP 170 Вт];Ryzen 9 7900X
+cpu_amd_7_9800x3d;5603455;Процессор AMD Ryzen 7 9800X3D OEM [AM5, 8-ядерный, 8 x 4.7 ГГц, L2 - 8 МБ, L3 - 96 МБ, 2 х DDR5-5600 МГц, AMD Radeon Graphics, TDP 120 Вт];Ryzen 7 9800X3D
+cpu_amd_9_9900x;5465348;Процессор AMD Ryzen 9 9900X OEM [AM5, 12-ядерный, 12 x 4.4 ГГц, L2 - 12 МБ, L3 - 64 МБ, 2 х DDR5-5600 МГц, AMD Radeon Graphics, TDP 120 Вт];Ryzen 9 9900X
+cpu_amd_9_9900x3d;5612520;Процессор AMD Ryzen 9 9900X3D OEM [AM5, 12-ядерный, 12 x 4.4 ГГц, L2 - 12 МБ, L3 - 128 МБ, 2 х DDR5-5600 МГц, AMD Radeon Graphics, TDP 120 Вт];Ryzen 9 9900X3D
+cpu_amd_9_9950x3d;5612513;Процессор AMD Ryzen 9 9950X3D OEM [AM5, 16-ядерный, 16 x 4.3 ГГц, L2 - 16 МБ, L3 - 128 МБ, 2 х DDR5-5600 МГц, AMD Radeon Graphics, TDP 170 Вт];Ryzen 9 9950X3D
+cpu_r7_5800x3d;5024068;Процессор AMD Ryzen 7 5800X3D OEM [AM4, 8-ядерный, 8 x 3.4 ГГц, L2 - 4 МБ, L3 - 96 МБ, 2 х DDR4-3200 МГц, TDP 105 Вт];Ryzen 7 5800X3D
+ram_kingston_fury_beast_ddr4_16_2_3200_cl16;5638516;Оперативная память DDR4 UDIMM Kingston FURY Beast Black [KF432C16BBK2/16WP];Kingston FURY Beast 16GB (2x8) DDR4-3200 CL16
+ram_kingston_fury_beast_ddr4_64_2_3600_cl18;5053567;Оперативная память DDR4 UDIMM Kingston FURY Beast Black [KF436C18BBK2/64];Kingston FURY Beast 64GB (2x32) DDR4-3600 CL18
+ram_kingston_fury_beast_ddr5_32_2_6000_cl36;5606228;Оперативная память DDR5 UDIMM Kingston FURY Beast Black [KF560C36BBE2K2-32];Kingston FURY Beast 32GB (2x16) DDR5-6000 CL36
