@@ -6,7 +6,7 @@ import { PART_TITLES } from "../../public/js/engine/constants.js";
 /** Изменение цены больше этого — просим глянуть глазами (часто значит «ссылка не на тот товар»). */
 export const JUMP = 0.3;
 /** Ниже этой похожести вариант не подставляем, только показываем. */
-export const MIN_SCORE = 0.75;
+export const MIN_SCORE = 0.85;
 
 // ---------------------------------------------------------------- CSV букмарклета и карты
 
@@ -95,7 +95,7 @@ const DNS_KIND = {
   gpu: /^видеокарт/,
   motherboard: /^материнск/,
   ram: /^оперативн/,
-  storage: /^(\d[\d.,]* ?(тб|гб) )?(ssd|жестк|накопител|внутренн)/,
+  storage: /^(\d[\d.,]* ?(тб|гб|tb|gb) )?(.{0,20})?(ssd|жестк|накопител|внутренн)/,
   psu: /^блок питания/,
   case: /^корпус/,
   cooler: /^(кулер|система жидкостного|сжо|башенн)/,
@@ -103,49 +103,77 @@ const DNS_KIND = {
 
 /** Слова, которые меняют саму модель: «5060» и «5060 Ti» — разные карты. Штраф большой. */
 const MODEL_SUFFIX = new Set(["ti", "super", "xt", "xtx", "x3d", "gre"]);
-/** Слова, которые отличают исполнение: OC, белая, OEM. Штраф маленький — вариант всё равно покажем. */
+/** Слова, которые отличают исполнение: OC, белая, OEM. Штраф поменьше — вариант всё равно покажем. */
 const DISTINCT = new Set([
   "oc", "white", "evo", "oem", "box", "pro", "plus", "max", "ultra", "lite",
-  "mini", "v2", "ii", "argb", "rgb", "wifi", "ax", "elite", "gen5", "d4", "ddr4", "advanced", "sfx",
+  "mini", "v2", "ii", "iii", "argb", "rgb", "wifi", "ax", "elite", "gen5", "d4", "ddr4", "ddr5", "advanced", "sfx", "ice",
 ]);
+/** Слова DNS, которые ничего не говорят о модели: категория, производитель чипа, цвет. */
+const NEUTRAL = new Set([
+  "процессор", "процессора", "для", "видеокарта", "материнская", "плата", "оперативная", "память", "udimm", "nas",
+  "кулер", "система", "жидкостного", "охлаждения", "блок", "питания", "корпус", "накопитель", "жесткий", "диск",
+  "ssd", "m", "2", "nvme", "sata", "amd", "intel", "nvidia", "geforce", "radeon", "rx",
+  "черный", "белый", "серый", "серебристый", "черная", "белая", "серая",
+]);
+
+/** Цена штрафов. Слова нашего названия, которых в DNS нет, — самое серьёзное: «EXPERT» не равно «VENTUS». */
+const MISSING = 0.2;
+const ONLY_IN_SPECS = 0.02;
+const EXTRA = { suffix: 0.35, distinct: 0.1, other: 0.04 };
 
 function norm(s) {
   return String(s ?? "")
     .toLowerCase()
     .replace(/ё/g, "е")
+    // комплект памяти: у DNS «8 ГБ x 2 шт», у нас «(2x8)» — оба превращаем в «kit2x8»
+    .replace(/(\d+)\s*гб\s*[xх]\s*(\d+)\s*шт/g, " kit$2x$1 ")
+    .replace(/\((\d+)\s*[xх]\s*(\d+)\)/g, " kit$1x$2 ")
     // \b в JS не видит границу у кириллицы, поэтому «конец слова» — через просмотр вперёд
     .replace(/(\d)\s*(gb|гб)(?![a-zа-я0-9])/g, "$1gb")
-    .replace(/(\d)\s*(tb|тб)(?![a-zа-я0-9])/g, "$1tb")
+    .replace(/(\d+(?:[.,]\d+)?)\s*(tb|тб)(?![a-zа-я0-9])/g, (_, n) => `${Math.round(Number(n.replace(",", ".")) * 1000)}gb`)
     .replace(/(\d)\s*(w|вт)(?![a-zа-я0-9])/g, "$1w")
+    .replace(/(\d)\s*(mm|мм)(?![a-zа-я0-9])/g, "$1")
+    // частота памяти: у нас «DDR4-3200», у DNS «3200 МГц»
+    .replace(/ddr(\d)-(\d{3,5})/g, "ddr$1 $2mhz")
+    .replace(/(\d{3,5})\s*(мгц|mhz)(?![a-zа-я0-9])/g, "$1mhz")
+    // размер HDD в дюймах ничего не различает
+    .replace(/\d(?:[.,]\d)?\s*("|дюйм)/g, " ")
     .replace(/wi-?fi/g, "wifi");
 }
 const tokens = (s) => norm(s).split(/[^a-zа-я0-9]+/i).filter(Boolean);
 
-/** Токен-номер модели: «5060», «8400f», «b650m», «13600k». Без него совпадение не считается. */
-const isModel = (t) => /\d/.test(t) && !/^\d+(gb|tb|w|mm|мм)$/.test(t) && !/^ddr\d/.test(t) && !/^cl\d+$/.test(t) && !(t.length < 3 && /^\d+$/.test(t));
+/** Объём, мощность, комплект, частота: их ищем по всему названию DNS вместе с характеристиками. */
+const isSpec = (t) => /^\d+(gb|w|mhz)$/.test(t) || /^kit\d+x\d+$/.test(t);
+/** Номер модели: «5060», «8400f», «b650m», «13600k». Ищем в заголовке: «B760» не должна найти «B760M». */
+const isModel = (t) => /\d/.test(t) && !isSpec(t) && !/^ddr\d/.test(t) && !/^cl\d+$/.test(t) && !(t.length < 3 && /^\d+$/.test(t));
 
 /** Обобщённые позиции каталога вроде «Корпус ATX» или «SSD SATA 1TB»: конкретного товара в DNS у них нет. */
 export const isGeneric = (name) => /^(корпус|ssd|hdd)(?![a-zа-я])/i.test(String(name).trim()) || /^[a-z]\d{3} \(/i.test(String(name).trim());
 
-/** Сколько отнимает каждое наше слово, которого нет в DNS: «TUF» вместо «Dual» — уже другая карта. */
-const MISSING = 0.15;
-
 /**
  * Насколько название в DNS похоже на нашу деталь: 0…1.
- * Наше название без пометок в скобках; в DNS смотрим заголовок до «[», а слова ищем и в характеристиках.
- * Ноль, если нет номера модели или первого слова (обычно это бренд).
+ * Заголовок DNS — название без квадратных скобок (в них артикул и характеристики).
+ * Ноль, если нет первого слова (обычно бренда), номера модели в заголовке или объёма/мощности/комплекта.
  */
 export function similarity(ourName, dnsName) {
-  const ours = tokens(String(ourName).replace(/\([^)]*\)/g, " "));
+  const kit = String(ourName).match(/\(\d+\s*[xх]\s*\d+\)/)?.[0] ?? "";
+  const ours = tokens(String(ourName).replace(/\([^)]*\)/g, " ") + " " + kit);
   if (!ours.length) return 0;
-  const titleTok = new Set(tokens(String(dnsName).split("[")[0]));
+  const titleTok = new Set(tokens(String(dnsName).replace(/\[[^\]]*\]?/g, " ")));
   const allTok = new Set(tokens(dnsName));
   if (!allTok.has(ours[0])) return 0;
-  for (const t of ours) if (isModel(t) && !allTok.has(t)) return 0;
-  const missing = ours.filter((t) => !allTok.has(t)).length;
+  for (const t of ours) {
+    if (isModel(t) && !titleTok.has(t)) return 0;
+    if (isSpec(t) && !allTok.has(t)) return 0;
+  }
+  const missing = ours.filter((t) => !allTok.has(t) && !NEUTRAL.has(t)).length;
+  const specsOnly = ours.filter((t) => allTok.has(t) && !titleTok.has(t)).length;
   const oursSet = new Set(ours);
-  const extra = [...titleTok].filter((t) => !oursSet.has(t));
-  const penalty = MISSING * missing + 0.35 * extra.filter((t) => MODEL_SUFFIX.has(t)).length + 0.12 * extra.filter((t) => DISTINCT.has(t)).length;
+  const extra = [...titleTok].filter((t) => !oursSet.has(t) && !NEUTRAL.has(t) && !isSpec(t) && !/^\d+$/.test(t));
+  const penalty =
+    MISSING * missing +
+    ONLY_IN_SPECS * specsOnly +
+    extra.reduce((p, t) => p + (MODEL_SUFFIX.has(t) ? EXTRA.suffix : DISTINCT.has(t) ? EXTRA.distinct : EXTRA.other), 0);
   return Math.max(0, Math.round((1 - penalty) * 100) / 100);
 }
 
@@ -157,6 +185,8 @@ export function kindFits(type, dnsName) {
   if (re.test(n)) return true;
   return !Object.values(DNS_KIND).some((r) => r.test(n));
 }
+
+const inStock = (r) => (r.price != null && !/out_of_stock/i.test(r.avail) ? 1 : 0);
 
 /**
  * Подсказки для карты: по каждой нашей детали без кода — лучшие варианты из собранного.
@@ -172,7 +202,8 @@ export function suggest(parts, dns, map, { top = 3 } = {}) {
       .filter((r) => !used.has(r.code) && kindFits(p.type, r.name))
       .map((r) => ({ ...r, score: similarity(p.name, r.name) }))
       .filter((r) => r.score > 0)
-      .sort((a, b) => b.score - a.score || (a.price ?? Infinity) - (b.price ?? Infinity))
+      // при равной похожести — то, что в наличии, потом дешевле: цвета и OEM/BOX обычно отличаются только этим
+      .sort((a, b) => b.score - a.score || inStock(b) - inStock(a) || (a.price ?? Infinity) - (b.price ?? Infinity))
       .slice(0, top);
     out.push({ part: p, best: cands[0]?.score >= MIN_SCORE ? cands[0] : null, cands });
   }
