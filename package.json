@@ -13,6 +13,7 @@
     "test": "node --test",
     "db:migrate": "node tools/migrate.js",
     "user:add": "node tools/add-user.js",
-    "demo:seed": "node tools/seed-demo.js"
+    "demo:seed": "node tools/seed-demo.js",
+    "prices:dns": "node tools/dns-prices.js"
   }
 }

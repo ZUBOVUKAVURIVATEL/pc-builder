@@ -8,3 +8,8 @@ server/data/*
 *.tmp
 *.log
 .DS_Store
+
+# цены DNS: подсказки и готовые прайсы — рабочие файлы, в репозиторий идёт только карта tools/dns/map.csv
+tools/dns/map-suggest.csv
+dns-prices-*.csv
+dns-*.csv
