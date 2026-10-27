@@ -6,10 +6,12 @@ const SHOPS = [
   { id: "dns", name: "DNS", home: "https://www.dns-shop.ru/", search: "https://www.dns-shop.ru/search/?q=" },
 ];
 
-/** Магазин по подписи источника цен («DNS») или null, если такого не знаем. */
+/** Магазин по подписи источника цен («DNS», «DNS, Самара») или null, если такого не знаем. */
 export function shopFor(source) {
   const s = String(source ?? "").trim().toLowerCase();
-  return SHOPS.find((x) => x.id === s || x.name.toLowerCase() === s) ?? null;
+  // Первое слово подписи: после него может идти город — «DNS, Самара», «DNS Самара».
+  const first = s.split(/[\s,;(]+/)[0];
+  return SHOPS.find((x) => [x.id, x.name.toLowerCase()].some((k) => k === s || k === first)) ?? null;
 }
 
 /** Что искать: название без пометок в скобках вроде «(155mm)» и «(2x8)». */

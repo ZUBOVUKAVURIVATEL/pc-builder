@@ -467,6 +467,8 @@ describe("где купить", () => {
     assert.equal(link.shop, "DNS");
     assert.equal(link.url, "https://www.dns-shop.ru/search/?q=DeepCool%20AK400");
     assert.equal(shopHome("dns").url, "https://www.dns-shop.ru/");
+    assert.equal(shopHome("DNS, Самара").url, "https://www.dns-shop.ru/", "источник с городом — тот же магазин");
+    assert.equal(shopHome("DNSовский прайс"), null);
     assert.equal(shopHome("Неизвестный магазин"), null, "незнакомый источник цен не превращаем в ссылку");
     assert.equal(shopLink({ name: "" }, "DNS"), null);
   });
