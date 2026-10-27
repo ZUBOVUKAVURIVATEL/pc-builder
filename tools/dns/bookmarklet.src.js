@@ -92,14 +92,33 @@
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
 
+  /** Что на этой странице, для имени файла: запрос поиска, название раздела или код товара. */
+  function pageLabel() {
+    const q = new URLSearchParams(location.search).get("q");
+    if (q) return q;
+    if (/\/product\//.test(location.pathname) && page.length === 1) return `товар ${page[0].code}`;
+    return clean(document.querySelector("h1")?.textContent) || "dns";
+  }
+
+  /**
+   * dns-Самара-2026-10-27_10-45_ryzen 5 8400_37шт.csv: город, местные дата и время, последняя страница,
+   * сколько всего собрано. В файле — всё собранное с начала, а не только эта страница.
+   */
+  function fileName(total) {
+    const safe = (s, max) => String(s).replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, max).trim() || "dns";
+    const d = new Date();
+    const two = (n) => String(n).padStart(2, "0");
+    const date = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}-${two(d.getMinutes())}`;
+    return `dns-${safe(city || "город", 30)}-${date}_${safe(pageLabel(), 40)}_${total}шт.csv`;
+  }
+
   function download(all) {
     const head = ["код", "название", "цена", "наличие", "ссылка", "город", "когда"];
     const rows = Object.values(all).map((r) => [r.code, r.name, r.price ?? "", r.avail, r.url, r.city, r.at]);
     const text = "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-    const city = (Object.values(all)[0]?.city || "dns").replace(/[^\p{L}\d-]+/gu, "_");
-    a.download = `dns-${city}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = fileName(Object.keys(all).length);
     document.body.append(a);
     a.click();
     setTimeout(() => {

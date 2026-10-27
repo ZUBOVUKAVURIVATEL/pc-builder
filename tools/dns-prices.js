@@ -31,7 +31,7 @@ function inputFiles(args) {
   for (const a of args) {
     if (!fs.existsSync(a)) throw new Error(`Нет такого файла или папки: ${a}`);
     if (fs.statSync(a).isDirectory()) {
-      for (const f of fs.readdirSync(a).sort()) if (/^dns-.*\.csv$/i.test(f)) files.push(path.join(a, f));
+      for (const f of fs.readdirSync(a).sort()) if (/^dns-.*\.csv$/i.test(f) && !/^dns-prices-/i.test(f)) files.push(path.join(a, f));
     } else files.push(a);
   }
   if (!files.length) throw new Error("Укажи файлы, которые скачала закладка (dns-….csv), или папку с ними.");
