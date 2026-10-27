@@ -4,6 +4,15 @@ import { getGoal } from "../../public/js/engine/goals.js";
 
 const DAY = 24 * 3600 * 1000;
 
+/**
+ * Дата «ГГГГ-ММ-ДД» по местному времени сервера. Заявки хранятся в UTC, а день считаем местный:
+ * заявка в 01:00 по Самаре — это сегодня, хотя в UTC ещё вчера.
+ */
+export function localDay(d) {
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+}
+
 function median(xs) {
   if (!xs.length) return null;
   const s = [...xs].sort((a, b) => a - b);
@@ -18,9 +27,10 @@ export function buildReport(shop, { days = 30, now = new Date() } = {}) {
 
   // Заявки по дням (включая дни без заявок, чтобы график не врал)
   const perDayMap = new Map();
-  for (let t = since.getTime(); t <= now.getTime(); t += DAY) perDayMap.set(new Date(t).toISOString().slice(0, 10), 0);
+  // Шагаем по календарю, а не по 24 часа: при переводе часов сутки бывают 23 и 25 часов.
+  for (const d = new Date(since); d <= now; d.setDate(d.getDate() + 1)) perDayMap.set(localDay(d), 0);
   for (const r of rows) {
-    const d = r.created_at.slice(0, 10);
+    const d = localDay(r.created_at);
     perDayMap.set(d, (perDayMap.get(d) || 0) + 1);
   }
 
@@ -66,7 +76,7 @@ export function buildReport(shop, { days = 30, now = new Date() } = {}) {
 
   return {
     days,
-    since: since.toISOString().slice(0, 10),
+    since: localDay(since),
     total: rows.length,
     perDay: [...perDayMap.entries()].map(([date, count]) => ({ date, count })),
     byStatus,
