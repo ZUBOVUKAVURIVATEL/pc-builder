@@ -1,6 +1,7 @@
 // Цены из DNS → прайс для кабинета. Как пользоваться — tools/dns/README.md.
 //
 //   node tools/dns-prices.js bookmarklet          ссылка для закладки «Цены DNS»
+//   node tools/dns-prices.js queries              страница-список запросов для обхода DNS
 //   node tools/dns-prices.js match  <csv|папка>…  подсказать коды DNS для деталей без кода
 //   node tools/dns-prices.js accept               перенести проверенные подсказки в карту
 //   node tools/dns-prices.js prices <csv|папка>…  собрать прайс для загрузки в кабинете
@@ -14,7 +15,7 @@ import { loadCatalog } from "../server/lib/catalog.js";
 import { PROJECT_ROOT } from "../server/lib/sqlite.js";
 import { PART_TYPES } from "../public/js/engine/constants.js";
 import { decodeText } from "../public/js/engine/priceCsv.js";
-import { readDnsRows, readMap, readMapRows, suggest, suggestCsv, buildPrices, toCsv, PRICE_HEAD, MIN_SCORE, JUMP } from "./dns/match.js";
+import { buildQueries, readDnsRows, readMap, readMapRows, suggest, suggestCsv, buildPrices, toCsv, PRICE_HEAD, MIN_SCORE, JUMP } from "./dns/match.js";
 
 const DIR = path.join(PROJECT_ROOT, "tools/dns");
 const MAP = path.join(DIR, "map.csv");
@@ -61,6 +62,20 @@ function bookmarklet() {
   fs.writeFileSync(path.join(DIR, "bookmarklet.txt"), url + "\n");
   console.log("Ссылка для закладки записана в tools/dns/bookmarklet.txt.");
   console.log("Firefox: правый клик по панели закладок → «Добавить закладку…», имя «Цены DNS», в поле «Адрес» вставить всё содержимое файла.");
+}
+
+async function queries() {
+  const list = buildQueries(await parts());
+  const data = list.map((q) => ({ type: q.type, query: q.query, url: q.url, parts: q.parts.map((p) => p.name) }));
+  const html = fs
+    .readFileSync(path.join(DIR, "queries.template.html"), "utf8")
+    .replaceAll("__COUNT__", String(list.length))
+    .replaceAll("__PARTS__", String(data.reduce((n, q) => n + q.parts.length, 0)))
+    .replaceAll("__DATE__", new Date().toLocaleDateString("ru-RU"))
+    .replace("__DATA__", JSON.stringify(data).replace(/</g, "\\u003c"));
+  const file = path.join(DIR, "queries.html");
+  fs.writeFileSync(file, html);
+  console.log(`Запросов: ${list.length}. Открой в браузере: ${file}`);
 }
 
 async function match(args) {
@@ -133,9 +148,9 @@ async function prices(args) {
 // ---------------------------------------------------------------- запуск
 
 const [cmd, ...args] = process.argv.slice(2);
-const COMMANDS = { bookmarklet, match, accept, prices };
+const COMMANDS = { bookmarklet, queries, match, accept, prices };
 if (!COMMANDS[cmd]) {
-  console.log("Команды: bookmarklet | match <csv|папка>… | accept | prices <csv|папка>… [--out=файл.csv]");
+  console.log("Команды: bookmarklet | queries | match <csv|папка>… | accept | prices <csv|папка>… [--out=файл.csv]");
   console.log("Подробно: tools/dns/README.md");
   process.exit(cmd ? 1 : 0);
 }

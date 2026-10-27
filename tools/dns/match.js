@@ -239,3 +239,45 @@ export function buildPrices(parts, dns, map) {
 }
 
 export const PRICE_HEAD = ["категория", "id", "название", "цена"];
+
+// ---------------------------------------------------------------- поисковые запросы
+
+/** В каком порядке обходить: сначала то, что дорожает и дешевеет быстрее всего. */
+export const QUERY_ORDER = ["gpu", "ram", "storage", "cpu", "motherboard", "psu", "cooler", "case"];
+
+/** Слова исполнения, без которых поиск DNS всё равно найдёт нужную модель (и её варианты рядом). */
+const QUERY_DROP = /^(oc|edition|white|black|wifi\d?e?|wi-fi|ax|led|2fan|argb|rgb|nas|snow|wh|bw|3f|4f|silver)$/i;
+
+/**
+ * Что набрать в поиске DNS, чтобы найти деталь: бренд и модель без объёма, ватт, цвета и «OC».
+ * Процессоры — без буквы в конце номера: «Ryzen 7 8700» найдёт и 8700F, и 8700G.
+ */
+export function dnsQuery(type, name) {
+  let s = String(name).replace(/\([^)]*\)/g, " ");
+  if (type === "cpu") return s.trim().replace(/(\d{3,5})(x3d|kf|k|f|g|x)$/i, "$1");
+  s = s
+    .replace(/\b(GeForce|AMD Radeon|Radeon|Intel)\b/g, " ")
+    .replace(/\b\d+\s?(GB|TB|W|mm)\b/gi, " ")
+    .replace(/DDR(\d)-\d+/i, "DDR$1")
+    .replace(/\bCL\d+\b/i, " ")
+    .replace(/\d(\.\d)?"/g, " ");
+  return s
+    .split(/\s+/)
+    .filter(Boolean)
+    .filter((w, i) => i < 2 || !QUERY_DROP.test(w))
+    .join(" ");
+}
+
+/** Запросы по каталогу: одинаковые склеиваются, у каждого — какие наши детали он покрывает. */
+export function buildQueries(parts) {
+  const groups = new Map();
+  for (const p of parts) {
+    if (isGeneric(p.name)) continue;
+    const query = dnsQuery(p.type, p.name);
+    const key = `${p.type}|${query.toLowerCase()}`;
+    if (!groups.has(key)) groups.set(key, { type: p.type, query, url: "https://www.dns-shop.ru/search/?q=" + encodeURIComponent(query), parts: [] });
+    groups.get(key).parts.push({ id: p.id, name: p.name });
+  }
+  const order = (t) => (QUERY_ORDER.includes(t) ? QUERY_ORDER.indexOf(t) : QUERY_ORDER.length);
+  return [...groups.values()].sort((a, b) => order(a.type) - order(b.type) || a.query.localeCompare(b.query, "ru"));
+}

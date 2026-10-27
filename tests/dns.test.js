@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readDnsRows, readMap, readMapRows, similarity, kindFits, isGeneric, suggest, suggestCsv, buildPrices, shortName, toCsv } from "../tools/dns/match.js";
+import { dnsQuery, buildQueries, readDnsRows, readMap, readMapRows, similarity, kindFits, isGeneric, suggest, suggestCsv, buildPrices, shortName, toCsv } from "../tools/dns/match.js";
 import { parsePriceCsv } from "../public/js/engine/priceCsv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -98,6 +98,22 @@ describe("цены DNS", () => {
     const parsed = parsePriceCsv(csv, PARTS);
     assert.equal(parsed.errors.length, 0, JSON.stringify(parsed.errors));
     assert.deepEqual(parsed.changes.map((c) => [c.id, c.price]), [["cpu_amd_5_8400f", 8499], ["gpu_palit_rtx5060_8_dual", 51499]]);
+  });
+
+  test("поисковые запросы: без объёма, цвета и OC; одинаковые склеиваются; обобщённые пропускаем", () => {
+    assert.equal(dnsQuery("gpu", "ASUS GeForce RTX 5060 TUF Gaming OC Edition 8GB"), "ASUS RTX 5060 TUF Gaming");
+    assert.equal(dnsQuery("cpu", "Ryzen 7 8700F"), "Ryzen 7 8700");
+    assert.equal(dnsQuery("cpu", "Ryzen 7 9800X3D"), "Ryzen 7 9800");
+    assert.equal(dnsQuery("ram", "Kingston FURY Beast 16GB (2x8) DDR4-3200 CL16"), "Kingston FURY Beast DDR4");
+    assert.equal(dnsQuery("cooler", "ARCTIC Liquid Freezer II 240mm"), "ARCTIC Liquid Freezer II");
+    const q = buildQueries([
+      { type: "cpu", id: "a", name: "Ryzen 7 8700F" },
+      { type: "cpu", id: "b", name: "Ryzen 7 8700G" },
+      { type: "gpu", id: "c", name: "Palit GeForce RTX 5060 Dual 8GB" },
+      { type: "case", id: "d", name: "Корпус ATX" },
+    ]);
+    assert.deepEqual(q.map((x) => [x.type, x.query, x.parts.length]), [["gpu", "Palit RTX 5060 Dual", 1], ["cpu", "Ryzen 7 8700", 2]], "видеокарты первыми");
+    assert.equal(q[0].url, "https://www.dns-shop.ru/search/?q=Palit%20RTX%205060%20Dual");
   });
 
   test("ссылка для закладки собрана из текущего исходника", () => {

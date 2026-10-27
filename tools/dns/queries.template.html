@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обход DNS</title>
+<style>
+  :root {
+    --bg: #eef1f4; --card: #ffffff; --ink: #16202a; --muted: #5d6b78; --line: #d8dee4;
+    --accent: #0f7aa8; --ok: #1f9d55; --wait: #c27c0e; --done-bg: #e6f4ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11171d; --card: #1a232c; --ink: #e9eef2; --muted: #93a1ad; --line: #2b3742;
+      --accent: #4fb3e0; --ok: #46c27f; --wait: #e2a443; --done-bg: #17301f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 16px; }
+  .steps { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px 12px 34px; margin: 0 0 16px; }
+  .steps { list-style: decimal; }
+  .steps li { margin: 4px 0; padding-left: 4px; }
+  .bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+    background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  .bar b { font-variant-numeric: tabular-nums; }
+  #timer { font-variant-numeric: tabular-nums; }
+  #timer.wait { color: var(--wait); } #timer.ok { color: var(--ok); }
+  .bar button { margin-left: auto; font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  h2 { font-size: 17px; margin: 22px 0 8px; display: flex; gap: 8px; align-items: baseline; }
+  h2 small { color: var(--muted); font-weight: 400; font-size: 14px; }
+  #list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  li.q { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  li.q.done { background: var(--done-bg); }
+  li.q input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ok); }
+  li.q a { color: var(--accent); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  li.q a:visited { color: var(--muted); }
+  li.q a:hover { text-decoration: underline; }
+  .covers { grid-column: 2; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Обход DNS</h1>
+  <p class="lead">Поисковые запросы по каталогу PC Builder: __COUNT__ запросов на __PARTS__ деталей. Составлено __DATE__. Сначала идёт то, что дешевеет и дорожает быстрее всего, — можно остановиться в любой момент.</p>
+  <ol class="steps">
+    <li>Проверь, что на DNS выбран нужный город.</li>
+    <li>Открой запрос (откроется в новой вкладке), дождись цен, нажми закладку «Цены DNS», закрой вкладку и отметь галочку.</li>
+    <li>Не торопись: между запросами секунд 10–15. Счётчик наверху подскажет.</li>
+    <li>В конце — «Скачать CSV» на панели закладки, дальше <code>npm run prices:dns -- match</code> или <code>prices</code>.</li>
+  </ol>
+  <div class="bar">
+    <span>Отмечено <b id="done">0</b> из <b>__COUNT__</b></span>
+    <span id="timer">Открой первый запрос</span>
+    <button type="button" id="reset">Снять отметки</button>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+const DATA = __DATA__;
+const TITLES = { gpu: "Видеокарты", ram: "Память", storage: "Накопители", cpu: "Процессоры", motherboard: "Платы", psu: "Блоки питания", cooler: "Охлаждение", case: "Корпуса" };
+const KEY = "pcb-dns-queries-done";
+const PAUSE = 10;
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch { /* без памяти — просто не запомнится */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch { /* ничего */ } };
+
+const list = document.getElementById("list");
+const doneEl = document.getElementById("done");
+const timer = document.getElementById("timer");
+let lastOpen = 0;
+
+function render() {
+  list.textContent = "";
+  let type = null, ol = null;
+  for (const q of DATA) {
+    if (q.type !== type) {
+      type = q.type;
+      const n = DATA.filter((x) => x.type === type).length;
+      const h = document.createElement("h2");
+      h.append(TITLES[type] || type);
+      const s = document.createElement("small");
+      s.textContent = `${n} запрос${n % 10 === 1 && n % 100 !== 11 ? "" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "а" : "ов"}`;
+      h.append(s);
+      ol = document.createElement("ol");
+      list.append(h, ol);
+    }
+    const li = document.createElement("li");
+    li.className = "q" + (done.has(q.query) ? " done" : "");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = done.has(q.query);
+    box.setAttribute("aria-label", "Собрано: " + q.query);
+    box.onchange = () => { box.checked ? done.add(q.query) : done.delete(q.query); li.classList.toggle("done", box.checked); save(); count(); };
+    const a = document.createElement("a");
+    a.href = q.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = q.query;
+    a.onclick = () => { lastOpen = Date.now(); tick(); };
+    const covers = document.createElement("div");
+    covers.className = "covers";
+    covers.textContent = q.parts.length > 1 ? "Покрывает: " + q.parts.join(" · ") : q.parts[0] === q.query ? "" : q.parts[0];
+    li.append(box, a);
+    if (covers.textContent) li.append(covers);
+    ol.append(li);
+  }
+  count();
+}
+function count() { doneEl.textContent = DATA.filter((q) => done.has(q.query)).length; }
+function tick() {
+  if (!lastOpen) return;
+  const s = Math.floor((Date.now() - lastOpen) / 1000);
+  timer.textContent = s < PAUSE ? `С прошлого запроса ${s} с — подожди ещё ${PAUSE - s}` : `С прошлого запроса ${s} с — можно следующий`;
+  timer.className = s < PAUSE ? "wait" : "ok";
+}
+setInterval(tick, 1000);
+document.getElementById("reset").onclick = () => { done.clear(); save(); render(); };
+render();
+</script>
+</body>
+</html>

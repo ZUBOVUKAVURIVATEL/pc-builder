@@ -13,3 +13,4 @@ server/data/*
 tools/dns/map-suggest.csv
 dns-prices-*.csv
 dns-*.csv
+tools/dns/queries.html
