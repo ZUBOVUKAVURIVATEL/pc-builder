@@ -298,6 +298,31 @@ describe("апгрейд-советник", () => {
   });
 });
 
+describe("видеопамять по задаче: минимум и запас на пару лет", () => {
+  const codes = (gpu, goal) => validateBuild(cat, { ...GOOD, gpu }, { goal }).issues.filter((i) => /^VRAM_/.test(i.code));
+
+  test("1080p: 8 ГБ — впритык и с напоминанием про карту того же объёма из прошлого, 12 ГБ — без советов", () => {
+    const tips = codes("gpu_gigabyte_rtx5050_8_windforce_oc", "aaa1080");
+    assert.deepEqual(tips.map((i) => i.code), ["VRAM_NO_HEADROOM"]);
+    assert.match(tips[0].text, /от 12 ГБ/);
+    assert.match(tips[0].text, /Столько же было у .+ в 20\d\d году/);
+    assert.deepEqual(codes("gpu_acer_arc_b580_12_nitro_oc", "aaa1080"), []);
+  });
+
+  test("2K: 12 ГБ — впритык, 16 ГБ — хватает; 8 ГБ — мало", () => {
+    assert.deepEqual(codes("gpu_kfa2_rtx5070_12_core_oc_2fan", "aaa1440").map((i) => i.code), ["VRAM_NO_HEADROOM"]);
+    assert.deepEqual(codes("gpu_asrock_rx9060xt_16_challenger_oc", "aaa1440"), []);
+    assert.deepEqual(codes("gpu_palit_rtx5060_8_dual", "aaa1440").map((i) => i.code), ["VRAM_LOW_FOR_GOAL"]);
+  });
+
+  test("киберспорт: 6 ГБ — впритык, 8 ГБ — хватает, без напоминания про прошлое", () => {
+    const tips = codes("gpu_palit_rtx3050_6g_kalmx", "esports");
+    assert.deepEqual(tips.map((i) => i.code), ["VRAM_NO_HEADROOM"]);
+    assert.doesNotMatch(tips[0].text, /Столько же было/);
+    assert.deepEqual(codes("gpu_gigabyte_rtx5050_8_windforce_oc", "esports"), []);
+  });
+});
+
 describe("автосборка", () => {
   for (const [goal, k] of [["aaa1080", 1], ["aaa1440", 1.4], ["esports", 1], ["office", 1], ["work", 1.4]]) {
     test(`${goal} за ${k === 1 ? "минимум под задачу" : `минимум × ${k}`}: в бюджете и без ошибок совместимости`, () => {

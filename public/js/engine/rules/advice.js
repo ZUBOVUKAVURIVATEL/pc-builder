@@ -1,4 +1,5 @@
 // Советы под задачу и бюджет. Ничего не ломают, но экономят деньги.
+import { vramSince } from "../platform.js";
 
 export function memoryForGoal({ sel, add, goal }) {
   const { ram, cpu } = sel;
@@ -13,13 +14,20 @@ export function memoryForGoal({ sel, add, goal }) {
   }
 }
 
-export function vramForGoal({ sel, add, goal }) {
+export function vramForGoal({ cat, sel, add, goal }) {
   const { gpu } = sel;
   if (!gpu) return;
   const need = goal.needs?.vramGb;
+  const rec = goal.needs?.vramRecGb;
+  // «Столько же было у GTX 1070 в 2016 году» — как в апгрейде: человеку проще понять, чем «8 ГБ».
+  const since = gpu.vram <= 8 && goal.kind === "games" && goal.id !== "esports" && cat ? vramSince(cat, gpu.vram, gpu.vendor) : null;
+  const sinceText = since ? ` Столько же было у ${since.name} в ${since.year} году: чип быстрее, а объём не вырос.` : "";
   if (need && gpu.vram < need) {
     add(goal.id === "ai" ? "warn" : "tip", "VRAM_LOW_FOR_GOAL", ["gpu"], `Мало видеопамяти для «${goal.title}»`,
-      `У карты ${gpu.vram} ГБ, а для этой задачи лучше от ${need} ГБ.`, "gpu");
+      `У карты ${gpu.vram} ГБ, а для этой задачи лучше от ${need} ГБ.${sinceText}`, "gpu");
+  } else if (rec && gpu.vram < rec) {
+    add("tip", "VRAM_NO_HEADROOM", ["gpu"], `Видеопамяти впритык для «${goal.title}»`,
+      `${gpu.vram} ГБ хватает сейчас, но новые игры каждый год просят больше. На пару лет вперёд лучше от ${rec} ГБ.${sinceText}`, "gpu");
   }
 }
 
