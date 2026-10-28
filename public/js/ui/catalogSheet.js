@@ -90,7 +90,8 @@ function benefitFor(cat, type, item, pick, goalId) {
 
 export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear, onClearOther }) {
   const items = cat.parts[type] || [];
-  const state = { q: "", filters: new Set(), sort: "fit" };
+  // showBad: неподходящее по умолчанию свёрнуто в конце списка (отзыв 28.10: «взял AMD, а предлагает интеловский сокет»).
+  const state = { q: "", filters: new Set(), sort: "fit", showBad: false };
   const qualitySorts = sortsFor(type, getGoal(opts.goal));
   const rated = new Map(items.map((it) => [it.id, rateCandidate(cat, pick, type, it.id, opts)]));
   const benefits = new Map(items.map((it) => [it.id, benefitFor(cat, type, it, pick, opts.goal)]));
@@ -179,7 +180,15 @@ export function openCatalog({ cat, type, pick, opts = {}, onPick, onClear, onCle
         h("button", { class: "btn btn--sm", type: "button", onClick: () => { state.q = ""; state.filters.clear(); search.value = ""; renderControls(); renderList(); } }, "Сбросить фильтры")));
       return;
     }
-    mount(grid, list.map(card));
+    const good = list.filter((it) => rated.get(it.id).state !== "bad");
+    const hidden = list.length - good.length;
+    if (state.showBad || !hidden || !good.length) {
+      mount(grid, list.map(card));
+      return;
+    }
+    mount(grid, good.map(card), h("div", { class: "sheet__more" },
+      h("button", { class: "btn btn--sm", type: "button", onClick: () => { state.showBad = true; renderList(); } },
+        `Показать и неподходящие (${hidden}) — с причиной, почему нельзя`)));
   }
 
   const search = h("input", {

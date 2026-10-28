@@ -277,6 +277,9 @@ function stepHardware() {
     cpu.set(cur.cpu || null);
     gpu.set(cur.gpu || null);
     board.setItems(boardItems(cat.cpu(cur.cpu)?.socket));
+    board.input.placeholder = cat.cpu(cur.cpu) && !boardItems(cat.cpu(cur.cpu).socket).length
+      ? `Для ${cat.cpu(cur.cpu).socket} плат в справочнике нет — можно пропустить`
+      : "Например, b550m aorus elite";
     board.set(cur.board || null);
     storage.set(cur.storage || "");
     drawRamType();

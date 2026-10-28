@@ -43,7 +43,11 @@ export function renderTopbar() {
         }, icon(THEME_ICON[prefs.theme || "auto"])),
         h("button", {
           class: "icon-btn", type: "button", title: "Мем-реакции на сборку", "aria-label": "Мем-реакции", "aria-pressed": String(prefs.memes !== false),
-          onClick: () => setPrefs({ memes: prefs.memes === false }),
+          onClick: () => {
+            const on = prefs.memes === false;
+            setPrefs({ memes: on });
+            import("./toast.js").then(({ toast }) => toast(on ? "Мем-реакции кота на сборку включены" : "Мем-реакции кота выключены"));
+          },
         }, icon("cat")))));
 }
 
