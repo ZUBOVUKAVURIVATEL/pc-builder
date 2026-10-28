@@ -12,7 +12,9 @@ const OLD_AM4_CHIPSETS = new Set(["A320", "B350", "X370", "B450", "X470"]);
 
 // Процессор с меньшим числом ядер, чем стоит сейчас, не советуем, даже если однопоток у него выше:
 // i3 вместо i5-12400F или Ryzen 5 5600 вместо 5800X3D — это шаг назад.
-const fewerCores = (next, cur) => (next.cores ?? 0) < (cur.cores ?? 0);
+// У FX (AM3+) «8 ядер» — это 4 модуля с общими блоками: в играх он ведёт себя как четырёхъядерный.
+const coresOf = (c) => (c.socket === "AM3+" ? Math.ceil((c.cores ?? 0) / 2) : c.cores ?? 0);
+const fewerCores = (next, cur) => coresOf(next) < coresOf(cur);
 
 function connectorText(gpu) {
   const c = gpu.powerConnector || "none";
@@ -73,7 +75,28 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
   // Свой блок подходит по ваттам — но старый или безымянный блок под новую карту лучше сменить. Даём пример из каталога.
   const psuAgeTip = (notes, watts, gpu) => {
     const fresh = cheapestPsu(cat.parts.psu, watts, gpu);
-    notes.push({ level: "tip", text: `Если блоку больше 5–7 лет или он без известного имени, меняй его вместе с картой${fresh ? `: например, ${fresh.name} за ${fresh.price.toLocaleString("ru-RU")} ₽` : ""}.` });
+    const cables = gpu.powerConnector !== "none" ? `Карте нужно ${connectorText(gpu)} от блока. ` : "";
+    notes.push({ level: "tip", text: `${cables}Если блоку больше 5–7 лет или он без известного имени, меняй его вместе с картой${fresh ? `: например, ${fresh.name} за ${fresh.price.toLocaleString("ru-RU")} ₽` : ""}.` });
+  };
+  // Советы к карте на конкретной платформе: шина, видеопамять, корпус, длина, б/у.
+  const cardNotes = (g, cpu, { chipset = null, board = null } = {}) => {
+    const out = [];
+    const link = gpuLink({ cpu, board, chipset, gpu: g });
+    if (link.veryNarrow) {
+      out.push({ level: "warn", text: `Карта будет работать по ${link.label}: это очень узкая шина, в тяжёлых играх будут просадки.` });
+    } else if (link.narrow && g.vram <= 8) {
+      out.push({ level: "warn", text: `На этой плате карта пойдёт по ${link.label}. Пока хватает 8 ГБ — всё хорошо, а когда видеопамять кончится, просадки будут сильнее, чем в обзорах.` });
+    }
+    if (g.vram <= 8 && goal.kind === "games" && goal.id !== "esports") {
+      const since = vramSince(cat, g.vram, g.vendor);
+      if (since && since.year <= 2018) out.push({ level: "tip", text: `${g.vram} ГБ видеопамяти — столько же было у ${since.name} в ${since.year} году. Чип быстрее, а объём не вырос.` });
+    }
+    // Старые корпуса часто с блоком сверху: он дышит горячим воздухом от процессора и карты.
+    if ((sys.cpu.year ?? 2020) <= 2016) out.push({ level: "tip", text: "Если в корпусе блок питания стоит сверху, он дышит горячим воздухом от процессора и карты. С новой картой лучше сменить и корпус — на такой, где блок внизу." });
+    if (g.lengthMm && g.lengthMm >= 300) out.push({ level: "tip", text: `Карта длинная, ${g.lengthMm} мм: проверь, влезет ли в корпус.` });
+    // Решение автора 28.10: б/у — строкой-советом, без цен (цены б/у не учесть честно).
+    out.push({ level: "tip", text: "Эту же модель можно поискать б/у — выйдет дешевле. Проверь карту под нагрузкой при покупке." });
+    return out;
   };
   const goal = getGoal(goalId);
   const sys = systemFromCurrent(cat, current);
@@ -128,30 +151,13 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
           items.push(psu);
           changes.psuW = psu.watts;
           notes.push({ level: "info", text: `Старый блок на ${sys.psuW} Вт не потянет пик ~${power.peak} Вт, поэтому в комплекте новый.` });
-        } else if (g.powerConnector !== "none") {
-          notes.push({ level: "tip", text: `Проверь кабели блока питания: карте нужно ${connectorText(g)}.` });
+        } else {
           psuAgeTip(notes, power.recommended, g);
         }
       } else {
         notes.push({ level: "warn", text: `Нужен блок питания от ${power.recommended} Вт с кабелями ${connectorText(g)}.` });
       }
-      const link = gpuLink({ cpu: sys.cpu, chipset: sys.chipset, gpu: g });
-      if (link.veryNarrow) {
-        notes.push({ level: "warn", text: `Карта будет работать по ${link.label}: это очень узкая шина, в тяжёлых играх будут просадки.` });
-      } else if (link.narrow && g.vram <= 8) {
-        notes.push({ level: "warn", text: `На твоей плате карта пойдёт по ${link.label}. Пока хватает 8 ГБ — всё хорошо, а когда видеопамять кончится, просадки будут сильнее, чем в обзорах.` });
-      }
-      if (g.vram <= 8 && goal.kind === "games" && goal.id !== "esports") {
-        const since = vramSince(cat, g.vram, g.vendor);
-        if (since && since.year <= 2018) {
-          notes.push({ level: "tip", text: `${g.vram} ГБ видеопамяти — столько же было у ${since.name} в ${since.year} году. Чип быстрее, а объём не вырос.` });
-        }
-      }
-      // Старые корпуса часто с блоком сверху: он дышит горячим воздухом от процессора и карты.
-      if ((sys.cpu.year ?? 2020) <= 2016) notes.push({ level: "tip", text: "Если в корпусе блок питания стоит сверху, он дышит горячим воздухом от процессора и карты. С новой картой лучше сменить и корпус — на такой, где блок внизу." });
-      if (g.lengthMm && g.lengthMm >= 300) notes.push({ level: "tip", text: `Карта длинная, ${g.lengthMm} мм: проверь, влезет ли в корпус.` });
-      // Решение автора 28.10: б/у — строкой-советом, без цен (цены б/у не учесть честно).
-      notes.push({ level: "tip", text: "Эту же модель можно поискать б/у — выйдет дешевле. Проверь карту под нагрузкой при покупке." });
+      notes.push(...cardNotes(g, sys.cpu, { chipset: sys.chipset }));
       finish("gpu", "Новая видеокарта", items, changes, notes);
     }
   }
@@ -248,15 +254,21 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
   };
   // Процессор на том же сокете (2600 → 5600) или переезд — вместе с картой.
   const plats = [...pareto(options.filter((o) => o.kind === "cpu")).slice(0, 4), ...pareto(options.filter((o) => o.kind === "platform")).slice(0, 6)];
-  const cards = pareto(options.filter((o) => o.kind === "gpu")).slice(-8);
+  // Карты для комбо — по скорости за деньги, а не по приросту со старым процессором: на слабом процессоре
+  // приросты всех карт сплющиваются, и сильные карты в комбо никогда бы не попали.
+  const cardLine = [];
+  for (const g of P.gpu.filter((x) => x.price && x.sold !== false && (!sys.gpu || x.perf > sys.gpu.perf * 1.08)).sort((a, b) => a.price - b.price)) {
+    if (!cardLine.length || g.perf > cardLine[cardLine.length - 1].perf * 1.05) cardLine.push(g);
+  }
   for (const p of plats) {
-    for (const g of cards) {
-      const gpu = g.changes.gpu;
-      const cpu = p.changes.cpu;
+    const cpu = p.changes.cpu;
+    for (const gpu of cardLine) {
+      if (gpu.vendor === "intel" && !cpu.rebar) continue; // Arc без Resizable BAR не советуем
       const items = [...p.items.filter((i) => i.type !== "psu"), gpu];
       const changes = { ...p.changes, gpu };
       delete changes.psuW;
-      const notes = [...p.notes.filter((n) => !/^Блок/.test(n.text)), ...g.notes.filter((n) => n.level === "warn" && !/процессор/.test(n.text))];
+      const notes = [...p.notes.filter((n) => !/^Блок/.test(n.text)),
+        ...cardNotes(gpu, cpu, { chipset: p.changes.chipset || sys.chipset, board: p.changes.board || null }).filter((n) => n.level === "warn")];
       const power = estimatePower(cpu, gpu);
       if (!sys.psuW || sys.psuW < power.peak * 1.15 || (gpu.psuRecommendedW && sys.psuW < gpu.psuRecommendedW * 0.9)) {
         const psu = cheapestPsu(P.psu, power.recommended, gpu);
@@ -265,6 +277,8 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
         changes.psuW = psu.watts;
         notes.push({ level: "info", text: `Блок питания в комплекте новый: пик сборки ~${power.peak} Вт.` });
       }
+      const est = estimate(cat, { ...sys, ...changes }, goal.id);
+      if (est.imbalance) notes.push({ level: "warn", text: `Карта раскроется примерно на ${Math.round(est.imbalance.gpuLoad * 100)}%: для этого процессора она сильновата.` });
       finish("combo", p.kind === "cpu" ? "Видеокарта и процессор" : "Видеокарта и платформа", items, changes, notes);
     }
   }

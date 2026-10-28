@@ -555,7 +555,8 @@ function catVerdict(r) {
   let mood = "think";
   if (best) {
     mood = best.gain >= 0.5 ? "wow" : "happy";
-    lines.push(`Лучше всего вложиться в ${KIND_WHAT[best.kind] || "апгрейд"}: ${gainLine(goal, now, best.est)} за ${rub(best.price)}.`);
+    const what = best.kind === "combo" && !best.items.some((i) => i.type === "motherboard") ? "новую видеокарту и процессор" : KIND_WHAT[best.kind] || "апгрейд";
+    lines.push(`Лучше всего вложиться в ${what}: ${gainLine(goal, now, best.est)} за ${rub(best.price)}.`);
   } else if (r.nearest) {
     mood = "money";
     lines.push(`В ${rub(r.budget)} заметного апгрейда нет. Ближайший стоит ${rub(r.nearest.price)}.`);

@@ -45,12 +45,12 @@ function choice(href, art, title, text) {
     h("span", { class: "choice__go" }, icon("arrowRight", { size: 22 })));
 }
 
-/** Почему апгрейд: новая игровая сборка против одной видеокарты уровня RTX 4060 (индекс от 90) — по ценам каталога. */
+/** Почему апгрейд: новая игровая сборка против одной видеокарты уровня RTX 4060 (индекс от 90; Arc не берём — старым ПК без Resizable BAR он не подходит) — по ценам каталога. */
 function upgradeHint(cat) {
   const build = budgetFloor(cat, { goal: "aaa1080" }).forGoal;
-  const gpu = Math.min(...cat.parts.gpu.filter((g) => g.price && g.sold !== false && (g.perf || 0) >= 90).map((g) => g.price));
+  const gpu = Math.min(...cat.parts.gpu.filter((g) => g.price && g.sold !== false && (g.perf || 0) >= 90 && g.vendor !== "intel").map((g) => g.price));
   if (!build || !Number.isFinite(gpu)) return null;
-  const k = (x) => `${Math.round(x / 1000).toLocaleString("ru-RU")} 000 ₽`;
+  const k = (x) => `${Math.ceil(x / 1000).toLocaleString("ru-RU")} 000 ₽`; // «от» — значит не меньше: округляем вверх
   return h("p", { class: "home__why" }, `Сейчас новая игровая сборка — от ${k(build)}, а видеокарта уровня RTX 4060 в старый ПК — от ${k(gpu)}.`);
 }
 

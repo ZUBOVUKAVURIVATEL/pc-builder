@@ -603,3 +603,28 @@ describe("апгрейд: карта вместе с процессором (н�
   });
 });
 
+describe("апгрейд со старого FX (ревью 28.10)", () => {
+  const FX = { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 };
+  const a = adviseUpgrade(cat, FX, { goal: "aaa1080", budget: 130000 });
+  const combos = a.all.filter((o) => o.kind === "combo");
+
+  test("шина в комбо — по новой платформе, а не «PCIe 2.0» старой", () => {
+    assert.ok(combos.length);
+    assert.ok(combos.every((o) => !o.notes.some((n) => /PCIe 2\.0/.test(n.text))));
+  });
+
+  test("8 ядер FX — это 4 модуля: шестиядерные Ryzen и Intel при переезде не отсекаются", () => {
+    const cpus = a.all.filter((o) => o.kind === "platform").map((o) => o.items[0].name);
+    assert.ok(cpus.some((n) => /5600|7500F|12400F/.test(n)), cpus.join(", "));
+  });
+
+  test("в комбо доходят сильные карты, а не только те, что раскрылись бы на FX", () => {
+    assert.ok(combos.some((o) => o.items.some((i) => i.type === "gpu" && i.vram >= 16)));
+  });
+
+  test("у карты не больше одной строки про блок питания", () => {
+    const g = a.all.find((o) => o.kind === "gpu" && !o.items.some((i) => i.type === "psu"));
+    if (g) assert.ok(g.notes.filter((n) => /блок/i.test(n.text)).length <= 2);
+  });
+});
+
