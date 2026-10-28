@@ -455,6 +455,11 @@ function stepBudget() {
   const goal = getGoal(store.get("upgradeGoal"));
   const ladder = budgetLadder(cat, current(), { goal: goal.id });
   const steps = ladder.steps.length ? ladder.steps : BUDGETS.map((b) => ({ budget: b, gain: null }));
+  // Бюджет по умолчанию (40 000) после новых цен часто ниже любого заметного апгрейда — тогда ставим первую ступеньку.
+  // Выбранное человеком не трогаем.
+  if (ladder.steps.length && store.get("upgradeBudget") === 40000 && ladder.steps[0].budget > 40000) {
+    store.set({ upgradeBudget: ladder.steps[0].budget });
+  }
   const MIN = 5000;
   const MAX = ladder.max;
   const presetValues = steps.map((s) => s.budget);

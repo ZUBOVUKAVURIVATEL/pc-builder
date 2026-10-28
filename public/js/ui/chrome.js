@@ -34,7 +34,8 @@ export function renderTopbar() {
       h("nav", { class: "topnav", "aria-label": "Разделы" },
         h("a", { href: "#/upgrade", class: "topnav__link" }, "Прокачать ПК"),
         h("a", { href: "#/build", class: "topnav__link" }, "Собрать новый"),
-        h("a", { href: "#/track", class: "topnav__link" }, "Моя заявка")),
+        // Публичное демо без сервера: заявок нет — и раздела про них тоже.
+        store.get("store")?.offline ? null : h("a", { href: "#/track", class: "topnav__link" }, "Моя заявка")),
       h("div", { class: "topbar__tools" },
         h("button", {
           class: "icon-btn", type: "button", title: THEME_LABEL[prefs.theme || "auto"], "aria-label": THEME_LABEL[prefs.theme || "auto"],
@@ -71,5 +72,5 @@ export function renderFooter() {
   mount(el,
     h("div", { class: "footer__inner" },
       h("p", null, priceNoteNode(cat?.meta)),
-      h("a", { href: "#/staff", class: "footer__staff" }, "Вход в кабинет")));
+      store.get("store")?.offline ? null : h("a", { href: "#/staff", class: "footer__staff" }, "Вход в кабинет")));
 }

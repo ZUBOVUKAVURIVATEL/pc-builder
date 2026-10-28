@@ -8,6 +8,7 @@ import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { createApp } from "../server/app.js";
 import { createStatic } from "../server/lib/static.js";
+import { clientIp, cookie } from "../server/lib/http.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pcb-api-"));
@@ -305,3 +306,19 @@ describe("пароли и демо-доступ", () => {
     assert.doesNotMatch(last.source, /admin/);
   });
 });
+
+describe("публичный режим (Funnel)", () => {
+  test("адрес из X-Forwarded-For — только если запрос пришёл с этого компьютера", () => {
+    const req = (remote, fwd) => ({ socket: { remoteAddress: remote }, headers: fwd ? { "x-forwarded-for": fwd } : {} });
+    assert.equal(clientIp(req("127.0.0.1", "203.0.113.5, 10.0.0.1")), "203.0.113.5");
+    assert.equal(clientIp(req("::1", "198.51.100.7")), "198.51.100.7");
+    assert.equal(clientIp(req("192.168.1.20", "1.2.3.4")), "192.168.1.20", "снаружи заголовок не подделать");
+    assert.equal(clientIp(req("127.0.0.1")), "127.0.0.1");
+  });
+
+  test("cookie с Secure — когда сайт идёт через HTTPS", () => {
+    assert.match(cookie("s", "x", { secure: true }), /; Secure/);
+    assert.doesNotMatch(cookie("s", "x", { secure: false }), /Secure/);
+  });
+});
+

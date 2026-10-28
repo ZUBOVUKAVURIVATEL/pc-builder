@@ -63,15 +63,26 @@ export function parseCookies(req) {
   return out;
 }
 
-export function cookie(name, value, { maxAge, httpOnly = true, sameSite = "Strict", path = "/" } = {}) {
+export function cookie(name, value, { maxAge, httpOnly = true, sameSite = "Strict", path = "/", secure = process.env.PCB_PUBLIC === "1" } = {}) {
   const parts = [`${name}=${encodeURIComponent(value)}`, `Path=${path}`, `SameSite=${sameSite}`];
   if (httpOnly) parts.push("HttpOnly");
+  if (secure) parts.push("Secure"); // публичный режим идёт через HTTPS (Tailscale Funnel)
   if (maxAge !== undefined) parts.push(`Max-Age=${maxAge}`);
   return parts.join("; ");
 }
 
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
+/**
+ * Адрес посетителя для ограничений частоты. За Tailscale Funnel все запросы приходят с этого же компьютера,
+ * и без заголовка X-Forwarded-For лимит «10 заявок с адреса» стал бы общим на весь интернет.
+ * Заголовку верим, только если запрос пришёл с локального адреса: подделать его снаружи так нельзя.
+ */
 export function clientIp(req) {
-  return req.socket?.remoteAddress || "unknown";
+  const remote = req.socket?.remoteAddress || "unknown";
+  const fwd = req.headers?.["x-forwarded-for"];
+  if (fwd && LOOPBACK.has(remote)) return String(fwd).split(",")[0].trim() || remote;
+  return remote;
 }
 
 /** Маршрутизатор: router.get('/api/requests/:id', handler). */

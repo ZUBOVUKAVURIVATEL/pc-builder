@@ -18,7 +18,7 @@ export function openRequestDialog({ payload, summary }) {
   const contact = h("input", { class: "input", name: "contact", autocomplete: "tel", required: true, maxlength: 120, placeholder: "+7 900 000-00-00 или @ник в Telegram" });
   const comment = h("textarea", { class: "textarea", name: "comment", maxlength: 1000, rows: 3, placeholder: "Когда удобно забрать, что ещё важно" });
   const consent = h("input", { type: "checkbox", required: true });
-  const submit = h("button", { class: "btn btn--primary btn--lg btn--block", type: "submit" }, "Отправить заявку");
+  const submit = h("button", { class: "btn btn--primary btn--lg btn--block", type: "submit", disabled: Boolean(offline) }, "Отправить заявку");
 
   const body = h("div", { class: "dialog__body" });
   const dlg = h("dialog", { class: "dialog", "aria-labelledby": "req-title" },
@@ -72,7 +72,7 @@ export function openRequestDialog({ payload, summary }) {
     h("label", { class: "field" }, h("span", { class: "field__label" }, "Комментарий"), comment),
     h("label", { class: "check" }, consent, h("span", null, "Согласен, чтобы мои данные использовали, чтобы связаться со мной по заявке")),
     err,
-    offline ? h("p", { class: "form-error" }, "Сервер недоступен: заявку сейчас не отправить.") : null,
+    offline ? h("p", { class: "form-error" }, "Это демо-версия сайта: заявки здесь не отправляются. Список деталей со ссылками в магазин — в «Соберу сам: где купить детали».") : null,
     submit);
 
   function showDone(res) {
