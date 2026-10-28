@@ -141,8 +141,8 @@ export function estimate(cat, system, goalId) {
     const target = goal.targetFps;
     const cpuCap = geomean(games.map((g) => g.cpuFps));
     const gpuCap = geomean(games.map((g) => g.gpuFps));
-    bars.push(bar("cpu", "Процессор", cpuCap / target, `успевает на ${fmtFps(cpuCap)} кадров`));
-    bars.push(bar("gpu", "Видеокарта", gpuCap / target, system.gpu ? `рисует ${fmtFps(gpuCap)} кадров` : `встройка: ${fmtFps(gpuCap)} кадров`));
+    bars.push(bar("cpu", "Процессор", cpuCap / target, `сам по себе — до ${fmtFps(cpuCap)} кадров`));
+    bars.push(bar("gpu", "Видеокарта", gpuCap / target, system.gpu ? `сама по себе — до ${fmtFps(gpuCap)} кадров` : `встройка: ${fmtFps(gpuCap)} кадров`));
     score = geomean(games.map((g) => g.fps));
   } else if (goal.kind === "work") {
     const mt = system.cpu?.mt ?? 0;

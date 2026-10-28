@@ -282,6 +282,10 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
   }
 
   const ceiling = platformCeiling(cat, sys.cpu);
+  // Потолок сокета — это скорость процессора; сколько прибавится кадров именно у этого ПК, считаем отдельно.
+  if (ceiling && !ceiling.reached && ceiling.top && now.score > 0) {
+    ceiling.fpsGain = estimate(cat, { ...sys, cpu: ceiling.top }, goal.id).score / now.score - 1;
+  }
   return {
     goal,
     system: sys,

@@ -738,7 +738,12 @@ export function renderUpgradeResult() {
       h("p", { class: "extra__kicker" }, `Потолок платформы ${c.socket}`),
       c.reached
         ? h("h3", null, "Твой процессор уже почти самый быстрый для этого сокета")
-        : h("h3", null, `Самый быстрый для игр на ${c.socket}: ${c.top.name}, +${Math.round(c.gain * 100)}%`),
+        : h("h3", null, `Самый быстрый для игр на ${c.socket}: ${c.top.name} — процессор быстрее на ${Math.round(c.gain * 100)}%`),
+      !c.reached && c.fpsGain != null
+        ? h("p", { class: "extra__text" }, c.fpsGain < 0.05
+          ? "Тебе сейчас это почти ничего не даст: кадры упираются не в процессор."
+          : `Тебе это даст около +${Math.round(c.fpsGain * 100)}% к кадрам${c.fpsGain < c.gain * 0.6 ? ": дальше упор не в процессор" : ""}.`)
+        : null,
       h("p", { class: "extra__text" },
         r.socketNote || "",
         c.sold && !c.reached && c.sold.id !== c.top.id

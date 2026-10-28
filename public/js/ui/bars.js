@@ -22,7 +22,7 @@ export function bars(list, { bottleneck = null, title = null } = {}) {
       },
         h("span", { class: "bar__fill", style: { width: `${pct(b.ratio)}%` } }),
         h("span", { class: "bar__target", title: "столько нужно" })))),
-    h("p", { class: "bars__legend" }, h("span", { class: "bars__tick" }), "черта — столько нужно для выбранной задачи"));
+    h("p", { class: "bars__legend" }, h("span", { class: "bars__tick" }), "черта — столько нужно для задачи; «до N кадров» — потолок детали, вместе они дают меньше"));
 }
 
 /** Сравнение «было → стало» для одной величины. */
