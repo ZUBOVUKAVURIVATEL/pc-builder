@@ -142,6 +142,8 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
         }
       }
       if (g.lengthMm && g.lengthMm >= 300) notes.push({ level: "tip", text: `Карта длинная, ${g.lengthMm} мм: проверь, влезет ли в корпус.` });
+      // Решение автора 28.10: б/у — строкой-советом, без цен (цены б/у не учесть честно).
+      notes.push({ level: "tip", text: "Эту же модель можно поискать б/у — выйдет дешевле. Проверь карту под нагрузкой при покупке." });
       finish("gpu", "Новая видеокарта", items, changes, notes);
     }
   }

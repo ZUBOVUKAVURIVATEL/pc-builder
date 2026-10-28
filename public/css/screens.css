@@ -103,6 +103,11 @@
   color: var(--brand-ink);
 }
 
+.home__why {
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .home__facts {
   color: var(--ink-3);
   font-size: var(--fs-sm);

@@ -5,6 +5,7 @@ import { navigate } from "../core/router.js";
 import { mascot } from "../ui/mascot.js";
 import { icon } from "../ui/icons.js";
 import { RULES } from "../engine/rules/index.js";
+import { budgetFloor } from "../engine/autobuild.js";
 
 function illusUpgrade() {
   return svg("svg", { viewBox: "0 0 120 96", class: "choice__art", "aria-hidden": "true" },
@@ -44,6 +45,15 @@ function choice(href, art, title, text) {
     h("span", { class: "choice__go" }, icon("arrowRight", { size: 22 })));
 }
 
+/** Почему апгрейд: новая игровая сборка против одной видеокарты уровня RTX 4060 (индекс от 90) — по ценам каталога. */
+function upgradeHint(cat) {
+  const build = budgetFloor(cat, { goal: "aaa1080" }).forGoal;
+  const gpu = Math.min(...cat.parts.gpu.filter((g) => g.price && g.sold !== false && (g.perf || 0) >= 90).map((g) => g.price));
+  if (!build || !Number.isFinite(gpu)) return null;
+  const k = (x) => `${Math.round(x / 1000).toLocaleString("ru-RU")} 000 ₽`;
+  return h("p", { class: "home__why" }, `Сейчас новая игровая сборка — от ${k(build)}, а видеокарта уровня RTX 4060 в старый ПК — от ${k(gpu)}.`);
+}
+
 export function renderHome() {
   const cat = store.get("catalog");
   const gpuCount = cat.gpuModels.size;
@@ -62,6 +72,7 @@ export function renderHome() {
         h("div", { class: "home__choices" },
           choice("#/upgrade", illusUpgrade(), "Прокачать мой ПК", "Найду узкое место, остальное оставим. Сейчас это выгоднее всего"),
           choice("#/build", illusBuild(), "Собрать новый", "Соберу под задачу сам или помогу по шагам")),
+        upgradeHint(cat),
         h("p", { class: "home__facts" },
           `В справочнике ${gpuCount} видеокарт с ${oldest} года и ${cpuCount} процессоров. Совместимость проверяю по ${RULES.length} правилам.`),
         h("form", {

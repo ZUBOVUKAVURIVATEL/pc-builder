@@ -164,3 +164,21 @@ DISKS    : WDC WD10EZEX-22MFCA0 (HDD, SATA) | ADATA LEGEND 960 (SSD, NVMe) | Sam
     assert.equal(fromPowerShell("райзен 5 3600, 1660 супер"), null);
   });
 });
+
+describe("старое железо (наблюдение 28.10)", () => {
+  test("«фуфыкс 8350, 750ти, 8 гб ддр3» — FX-8350, GTX 750 Ti, DDR3", () => {
+    const r = parseHardware(cat, "фуфыкс 8350, 750ти, 8 гб ддр3, hdd, бп 500");
+    assert.equal(cat.cpu(r.cpu).name, "AMD FX-8350");
+    assert.equal(cat.gpuModel(r.gpu).name, "GeForce GTX 750 Ti");
+    assert.equal(r.ramType, "DDR3");
+    assert.deepEqual(r.unknown, []);
+  });
+
+  test("вывод команды с FX: «AMD FX(tm)-8350», SMBIOS 24 = DDR3", () => {
+    const r = parseHardware(cat, "CPU : AMD FX(tm)-8350 Eight-Core Processor\nRAM_GB : 16\nRAM_TYPE : 24\nGPU : NVIDIA GeForce GTX 750 Ti");
+    assert.equal(r.cpu, "cpu_fx_8350");
+    assert.equal(r.gpu, "gtx750ti");
+    assert.equal(r.ramType, "DDR3");
+  });
+});
+

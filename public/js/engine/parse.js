@@ -7,6 +7,7 @@ const SLANG = [
   [/ё/g, "е"],
   [/р[ао]йзен|раизен|ризен/g, "ryzen"],
   [/интел/g, "intel"],
+  [/фуфы?кс|фуфик|фх(?=[-\s]*\d)/g, "fx"],
   [/корай|кор ай/g, "core i"],
   [/(джи|ж|г)е?форс|джифорс/g, "geforce"],
   [/радеон/g, "radeon"],
@@ -51,18 +52,20 @@ function cpuKey(name) {
   if (m) return { brand: "intel", num: m[1], suffix: m[2] || "" };
   m = n.match(/i[3579][-\s]*(\d{4,5})\s*(kf|ks|k|f)?/);
   if (m) return { brand: "intel", num: m[1], suffix: m[2] || "" };
+  m = n.match(/\bfx[-\s]*(\d{4})/);
+  if (m) return { brand: "amd", num: m[1], suffix: "" };
   return null;
 }
 
 function findCpu(cat, s) {
-  const re = /(?:ryzen\s*[3579]?\s*|core\s*ultra\s*[579]?\s*|i[3579][-\s]*|\b)(\d{3,5})\s*(x3d|xt|x|g|f|kf|ks|k)?\b/g;
-  const hasCpuWord = /ryzen|intel|core|\bi[3579]\b|\bcpu\b|ultra/.test(s);
+  const re = /(?:ryzen\s*[3579]?\s*|core\s*ultra\s*[579]?\s*|i[3579][-\s]*|\bfx[-\s]*|\b)(\d{3,5})\s*(x3d|xt|x|g|f|kf|ks|k)?\b/g;
+  const hasCpuWord = /ryzen|intel|core|\bi[3579]\b|\bcpu\b|ultra|\bfx\b/.test(s);
   let best = null;
   for (const m of s.matchAll(re)) {
     const num = m[1];
     const suffix = m[2] || "";
     const ctx = m[0];
-    const explicit = /ryzen|core|i[3579]/.test(ctx);
+    const explicit = /ryzen|core|i[3579]|fx/.test(ctx);
     // Числа видеокарт (1660, 3060, 4060...) без явного слова не считаем процессором.
     if (!explicit && !hasCpuWord && !suffix) continue;
     for (const cpu of cat.cpuAll) {
@@ -73,7 +76,7 @@ function findCpu(cat, s) {
       else if (!suffix && k.suffix === "f") score += 0.5; // «12400» чаще всего 12400F
       else if (suffix && k.suffix !== suffix) score -= 1;
       if (explicit) score += 1;
-      if (/ryzen/.test(ctx) && k.brand !== "amd") score -= 3;
+      if (/ryzen|fx/.test(ctx) && k.brand !== "amd") score -= 3;
       if (/core|i[3579]/.test(ctx) && k.brand !== "intel") score -= 3;
       if (!best || score > best.score) best = { cpu, score, match: m[0] };
     }

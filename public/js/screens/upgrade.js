@@ -228,7 +228,8 @@ function stepHardware() {
     const group = choiceGroup({
       label: "Тип памяти",
       value: cur.ramType,
-      options: ["DDR4", "DDR5"].map((t) => ({ id: t, label: t, disabled: !allowed.includes(t) })),
+      // DDR3 показываем только старым платформам (AMD FX, Intel до 6-го поколения), чтобы не путать остальных.
+      options: [...(allowed.includes("DDR3") ? ["DDR3"] : []), "DDR4", "DDR5"].map((t) => ({ id: t, label: t, disabled: !allowed.includes(t) })),
       onChange: (v) => setCurrent({ ramType: v }),
     });
     const hint = b?.ddr

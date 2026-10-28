@@ -50,11 +50,12 @@ export function platformCeiling(catalog, cpu) {
   const top = simplestOfFastest(same);
   const sold = simplestOfFastest(same.filter((c) => c.sold && c.price));
   const gain = cpu.gameIndex ? top.gameIndex / cpu.gameIndex - 1 : null;
-  const deadEnd = ["AM4", "LGA1151v2", "LGA1200", "LGA1151"].includes(cpu.socket);
+  const deadEnd = ["AM3+", "AM4", "LGA1151v2", "LGA1200", "LGA1151"].includes(cpu.socket);
   return { socket: cpu.socket, top, sold, gain, deadEnd, reached: gain != null && gain < 0.08 };
 }
 
 export const SOCKET_NOTES = {
+  "AM3+": "AM3+ (AMD FX) — тупик с 2014 года: память DDR3 и PCIe 2.0. Дальше только новая платформа.",
   AM4: "AM4 больше не развивается: дальше только смена платформы.",
   LGA1151v2: "LGA1151 (8–9 поколение Intel) — тупик: новых процессоров не будет.",
   LGA1200: "LGA1200 (10–11 поколение Intel) — тупик: новых процессоров не будет.",
