@@ -4,7 +4,8 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadCatalog } from "../server/lib/catalog.js";
+import { loadCatalog, readCatalogTables } from "../server/lib/catalog.js";
+import { buildCatalog } from "../public/js/engine/catalog.js";
 import { validateBuild, rateCandidate, blockersOf } from "../public/js/engine/validate.js";
 import { estimate, systemFromCurrent } from "../public/js/engine/perf.js";
 import { adviseUpgrade, budgetLadder, bestBoardFor } from "../public/js/engine/upgrade.js";
@@ -18,6 +19,11 @@ import { getGoal } from "../public/js/engine/goals.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cat = await loadCatalog(path.join(ROOT, "public/data/pcparts.db"));
+
+// Бюджеты в тестах автосборки — от минимумов каталога, а не числами: после обновления цен
+// «офис за 60 000» может просто перестать собираться, и тест упадёт не из-за кода.
+const floorOf = (goal) => budgetFloor(cat, { goal });
+const budgetFor = (goal, k = 1) => Math.ceil((floorOf(goal).forGoal * k) / 5000) * 5000;
 
 const codes = (res) => res.issues.map((i) => i.code);
 const GOOD = {
@@ -39,8 +45,11 @@ describe("каталог", () => {
     assert.equal(cat.parts.case.length, 15, "корпуса читаются из pc_case, а не из parts.json");
   });
 
-  test("цена 0 превратилась в «неизвестно»", () => {
-    assert.equal(cat.get("gpu", "gpu_palit_rtx5080_16_gamingpro").price, null);
+  test("цена 0 превратилась в «неизвестно»", async () => {
+    const tables = await readCatalogTables(path.join(ROOT, "public/data/pcparts.db"));
+    const row = tables.gpu.find((g) => g.id === "gpu_palit_rtx5080_16_gamingpro");
+    row.price = 0;
+    assert.equal(buildCatalog(tables).get("gpu", row.id).price, null);
   });
 
   test("у кулеров есть сокеты, включая LGA1851", () => {
@@ -239,10 +248,11 @@ describe("апгрейд-советник", () => {
   const cur = { cpu: "cpu_5600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500, chipset: "B450" };
 
   test("при упоре в видеокарту первым советует видеокарту", () => {
-    const a = adviseUpgrade(cat, cur, { goal: "aaa1080", budget: 45000 });
-    assert.ok(a.picks.length >= 1);
+    const budget = budgetLadder(cat, cur, { goal: "aaa1080" }).steps[0].budget; // первая ступенька — из каталога
+    const a = adviseUpgrade(cat, cur, { goal: "aaa1080", budget });
+    assert.ok(a.picks.length >= 1, `на ${budget} нет советов`);
     assert.equal(a.picks[0].option.kind, "gpu");
-    assert.ok(a.picks.every((p) => p.option.price <= 45000));
+    assert.ok(a.picks.every((p) => p.option.price <= budget));
   });
 
   test("на B450 карта ×8 с 8 ГБ получает предупреждение про PCIe 3.0", () => {
@@ -289,8 +299,9 @@ describe("апгрейд-советник", () => {
 });
 
 describe("автосборка", () => {
-  for (const [goal, budget] of [["aaa1080", 120000], ["aaa1440", 220000], ["esports", 90000], ["office", 60000], ["work", 180000]]) {
-    test(`${goal} за ${budget}: в бюджете и без ошибок совместимости`, () => {
+  for (const [goal, k] of [["aaa1080", 1], ["aaa1440", 1.4], ["esports", 1], ["office", 1], ["work", 1.4]]) {
+    test(`${goal} за ${k === 1 ? "минимум под задачу" : `минимум × ${k}`}: в бюджете и без ошибок совместимости`, () => {
+      const budget = budgetFor(goal, k);
       const r = autoBuild(cat, { goal, budget });
       assert.ok(!r.error, r.error);
       assert.ok(r.total <= budget);
@@ -299,8 +310,8 @@ describe("автосборка", () => {
   }
 
   test("память и диск по задаче: игры — от 32 ГБ и 1 ТБ, киберспорт и офис — от 16 ГБ и 512 ГБ; блок без тиров E/F, к мощной карте — от B", () => {
-    for (const [goal, budget, ramMin, diskMin] of [["office", 60000, 16, 500], ["esports", 90000, 16, 500], ["aaa1080", 150000, 32, 1000], ["aaa1440", 250000, 32, 1000]]) {
-      const r = autoBuild(cat, { goal, budget });
+    for (const [goal, k, ramMin, diskMin] of [["office", 1, 16, 500], ["esports", 1.15, 16, 500], ["aaa1080", 1.15, 32, 1000], ["aaa1440", 1.5, 32, 1000]]) {
+      const r = autoBuild(cat, { goal, budget: budgetFor(goal, k) });
       assert.ok(!r.error, `${goal}: ${r.error}`);
       const ram = cat.get("ram", r.pick.ram);
       const disk = cat.get("storage", r.pick.storage);
@@ -312,7 +323,7 @@ describe("автосборка", () => {
       if (gpu?.tdp >= 250) assert.ok(psu.tierRank >= tierRank("B"), `${goal}: блок ${psu.tier} к карте ${gpu.tdp} Вт`);
       if (gpu) assert.notEqual(gpu.sold, false, `${goal}: ${gpu.name} снята с продажи`);
     }
-    const cheap = autoBuild(cat, { goal: "esports", budget: 70000 });
+    const cheap = autoBuild(cat, { goal: "esports", budget: budgetFor("esports") });
     assert.ok(!cheap.error, cheap.error);
     assert.equal(cat.get("ram", cheap.pick.ram).sizeGb, 16, "киберспорту хватает 16 ГБ — не переплачиваем за 32");
   });
@@ -386,7 +397,8 @@ describe("автосборка", () => {
   });
 
   test("плата B760 с процессором без K — без заметки про K-серию", () => {
-    const r = autoBuild(cat, { goal: "office", budget: 60000, platform: "intel" });
+    const r = autoBuild(cat, { goal: "office", budget: Math.ceil(budgetFloor(cat, { goal: "office", platform: "intel" }).forGoal / 5000) * 5000, platform: "intel" });
+    assert.ok(!r.error, r.error);
     const line = r.reasons.find((x) => x.startsWith("Плата"));
     if (cat.get("motherboard", r.pick.motherboard).chipsetName === "B760" && !/\d{4,5}K/.test(cat.get("cpu", r.pick.cpu).name)) {
       assert.doesNotMatch(line, /K-серии/);
@@ -418,8 +430,12 @@ describe("бюджет апгрейда", () => {
     const tier = (o) => o.items.find((i) => i.type === "motherboard")?.chipset?.tier;
     const free = adviseUpgrade(cat, old, { goal: "work", budget: 0 }).options.filter((o) => o.kind === "platform");
     assert.ok(free.length && free.every((o) => tier(o) !== "entry"), "без ограничения бюджета — только нормальные платы");
-    const tight = adviseUpgrade(cat, old, { goal: "work", budget: 40000 }).options.filter((o) => o.kind === "platform" && tier(o) === "entry");
-    assert.ok(tight.length, "в тесный бюджет переезд возможен на A620/H810");
+    // Ищем тесный бюджет по каталогу: при котором с нормальной платой не влезает, а с экономной — да.
+    let tight = [];
+    for (let budget = 20000; budget <= 200000 && !tight.length; budget += 5000) {
+      tight = adviseUpgrade(cat, old, { goal: "work", budget }).options.filter((o) => o.kind === "platform" && tier(o) === "entry");
+    }
+    assert.ok(tight.length, "в каком-то тесном бюджете переезд возможен на A620/H810");
     for (const o of tight) assert.ok(o.notes.some((n) => /экономная/.test(n.text)));
   });
 
