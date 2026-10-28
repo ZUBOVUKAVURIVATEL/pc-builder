@@ -628,3 +628,28 @@ describe("апгрейд со старого FX (ревью 28.10)", () => {
   });
 });
 
+describe("апгрейд: подача и память (ревью 28.10)", () => {
+  const FX = { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 };
+  const OLD = { cpu: "cpu_r5_2600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500, chipset: "B450" };
+
+  test("меньше 20 кадров или прирост за +300 % — экран в режиме «было → станет», иначе проценты", () => {
+    assert.equal(adviseUpgrade(cat, FX, { goal: "aaa1080", budget: 130000 }).framesMode, true);
+    assert.equal(adviseUpgrade(cat, OLD, { goal: "aaa1080", budget: 60000 }).framesMode, false);
+    assert.equal(budgetLadder(cat, FX, { goal: "aaa1080" }).framesMode, true);
+  });
+
+  test("тип памяти меняется — сразу 32 ГБ двумя планками, как в «Собрать за меня»", () => {
+    const moves = adviseUpgrade(cat, FX, { goal: "aaa1080", budget: 0 }).all.filter((o) => o.kind === "platform");
+    for (const o of moves) {
+      const kit = o.items.find((i) => i.type === "ram");
+      assert.ok(kit.sizeGb >= 32 && kit.modules === 2, `${o.items[0].name}: ${kit.name}`);
+    }
+  });
+
+  test("тот же тип памяти и её хватает — свою память не трогаем", () => {
+    const same = adviseUpgrade(cat, { ...OLD, cpu: "cpu_r5_2600" }, { goal: "aaa1080", budget: 0 }).all
+      .filter((o) => o.kind === "platform" && o.items[1]?.ddr === "DDR4");
+    for (const o of same) assert.ok(!o.items.some((i) => i.type === "ram"), o.items.map((i) => i.name).join(" + "));
+  });
+});
+

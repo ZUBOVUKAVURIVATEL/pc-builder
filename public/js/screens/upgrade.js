@@ -463,8 +463,8 @@ function stepBudget() {
   const presets = choiceGroup({
     label: "Быстрый выбор бюджета",
     value: store.get("upgradeBudget"),
-    options: [...steps.map((s) => ({ id: s.budget, label: rub(s.budget), gain: s.gain })), { id: 0, label: "Не ограничен", gain: null }],
-    render: (o) => [h("span", null, o.label), o.gain != null ? h("span", { class: "ladder__gain" }, `+${Math.round(o.gain * 100)}%`) : null],
+    options: [...steps.map((s) => ({ id: s.budget, label: rub(s.budget), gain: s.gain, fps: s.fps })), { id: 0, label: "Не ограничен", gain: null }],
+    render: (o) => [h("span", null, o.label), o.gain != null ? h("span", { class: "ladder__gain" }, ladder.framesMode ? `→ ${fps(o.fps)} к/с` : `+${Math.round(o.gain * 100)}%`) : null],
     onChange: (b) => {
       store.set({ upgradeBudget: b });
       sync();
@@ -492,7 +492,9 @@ function stepBudget() {
       range,
       h("div", { class: "budget-step__scale", "aria-hidden": "true" }, h("span", null, rub(MIN)), h("span", null, rub(MAX))),
       ladder.steps.length
-        ? h("p", { class: "budget-step__hint" }, `На кнопках — сколько прибавит лучший апгрейд в эту сумму для твоего ПК в задаче «${goal.title}».`)
+        ? h("p", { class: "budget-step__hint" }, ladder.framesMode
+          ? `На кнопках — сколько кадров будет с лучшим апгрейдом в эту сумму для твоего ПК в задаче «${goal.title}».`
+          : `На кнопках — сколько прибавит лучший апгрейд в эту сумму для твоего ПК в задаче «${goal.title}».`)
         : null,
       presets.node),
     back: "#/upgrade?step=2",
@@ -615,14 +617,14 @@ function offerCard(r, pick, { selected, onTry }) {
       h("p", { class: "offer__label" }, pick.label),
       h("p", { class: "offer__why" }, `${pick.why[0].toUpperCase()}${pick.why.slice(1)}`)),
     h("div", { class: "offer__gain" },
-      h("b", { class: "display" }, `+${Math.round(o.gain * 100)}%`),
-      h("span", null, games ? "к кадрам" : "к скорости")),
+      h("b", { class: "display" }, r.framesMode ? fps(o.est.score) : `+${Math.round(o.gain * 100)}%`),
+      h("span", null, r.framesMode ? `кадров вместо ${fps(r.now.score)}` : games ? "к кадрам" : "к скорости")),
     games
       ? compareBar({ label: "Кадры в среднем", before: r.now.score, after: o.est.score, format: (v) => fps(v) })
       : compareBar({ label: "Производительность", before: 100, after: 100 * (1 + o.gain), format: (v) => `${Math.round(v)}%` }),
     itemsList(o.items),
     h("p", { class: "offer__total" }, h("span", null, "Итого"), h("b", { class: "display" }, rub(o.price))),
-    Number.isFinite(o.perPercent) ? h("p", { class: "offer__per" }, `${rub(o.perPercent)} за каждый +1%`) : null,
+    Number.isFinite(o.perPercent) && !r.framesMode ? h("p", { class: "offer__per" }, `${rub(o.perPercent)} за каждый +1%`) : null,
     notesList(o.notes),
     h("div", { class: "offer__actions" },
       h("button", { class: "btn", type: "button", "aria-pressed": String(selected), onClick: onTry }, icon("case", { size: 18 }), selected ? "Примерено" : "Примерить"),
@@ -722,7 +724,7 @@ export function renderUpgradeResult() {
     const need = Math.ceil(n.price / 1000) * 1000;
     extras.push(h("section", { class: "panel extra extra--nearest" },
       h("p", { class: "extra__kicker" }, "Чуть дороже бюджета"),
-      h("h3", null, `${n.title}: +${Math.round(n.gain * 100)}%`),
+      h("h3", null, r.framesMode ? `${n.title}: ${gainLine(r.goal, r.now, n.est)}` : `${n.title}: +${Math.round(n.gain * 100)}%`),
       h("p", { class: "extra__text" }, `${gainLine(r.goal, r.now, n.est)} за ${rub(n.price)}. Это на ${rub(n.price - r.budget)} больше, чем ты указал.`),
       itemsList(n.items),
       h("button", {

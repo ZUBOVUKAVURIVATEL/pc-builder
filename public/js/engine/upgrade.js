@@ -15,6 +15,8 @@ const OLD_AM4_CHIPSETS = new Set(["A320", "B350", "X370", "B450", "X470"]);
 // У FX (AM3+) «8 ядер» — это 4 модуля с общими блоками: в играх он ведёт себя как четырёхъядерный.
 const coresOf = (c) => (c.socket === "AM3+" ? Math.ceil((c.cores ?? 0) / 2) : c.cores ?? 0);
 const fewerCores = (next, cur) => coresOf(next) < coresOf(cur);
+// Задачи, которым хватает 16 ГБ (решение автора 24.10, как в autobuild.js).
+const LIGHT_GOALS = new Set(["esports", "office"]);
 
 function connectorText(gpu) {
   const c = gpu.powerConnector || "none";
@@ -201,9 +203,14 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     const items = [c, mb];
     const changes = { cpu: c, board: mb, chipset: mb.chipset };
     const notes = [{ level: "info", text: `Переезд на ${c.socket}: процессор и плата ${mb.chipsetName}.` }];
-    const keepRam = mb.ddr === sys.ramType && (sys.ramGb || 0) >= ramNeed;
+    // Тип памяти меняется — старые планки всё равно уходят. Тогда, как в «Собрать за меня», сразу 32 ГБ двумя
+    // планками: 16 ГБ через год придётся продавать по низу рынка и докупать дороже. Киберспорт и офис — 16 ГБ.
+    const typeChanges = Boolean(sys.ramType) && mb.ddr !== sys.ramType;
+    const keepRam = !typeChanges && (sys.ramGb || 0) >= ramNeed;
     if (!keepRam) {
-      const kit = cheapestRam(P.ram, mb.ddr, Math.max(ramNeed, Math.min(sys.ramGb || 16, 32)), mb.ramSlots);
+      const want = typeChanges && !LIGHT_GOALS.has(goal.id) ? Math.max(32, ramNeed) : Math.max(ramNeed, Math.min(sys.ramGb || 16, 32));
+      const kit = (want >= 32 ? cheapestRam(P.ram.filter((r) => r.modules === 2), mb.ddr, want, mb.ramSlots) : null)
+        || cheapestRam(P.ram, mb.ddr, want, mb.ramSlots);
       if (!kit) return null;
       items.push(kit);
       changes.ramGb = kit.sizeGb;
@@ -225,7 +232,12 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
       items.push(psu);
       changes.psuW = psu.watts;
     }
-    return { mb, items, changes, notes, price: items.reduce((s, it) => s + (it.price || 0), 0) };
+    const price = items.reduce((s, it) => s + (it.price || 0), 0);
+    const kit = items.find((i) => i.type === "ram");
+    if (kit && kit.price > price / 3) {
+      notes.push({ level: "info", text: `Память ${kit.sizeGb} ГБ ${kit.ddr} — ${kit.price.toLocaleString("ru-RU")} ₽, больше трети переезда: память сейчас дорогая.` });
+    }
+    return { mb, items, changes, notes, price };
   };
   for (const c of P.cpu) {
     if (!c.price || c.socket === sys.cpu.socket) continue;
@@ -335,6 +347,9 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     nearest = options.filter((o) => o.gain >= 0.15).sort((a, b) => a.price - b.price)[0] || null;
   }
 
+  // Когда сейчас почти ничего нет (меньше 20 кадров) или прирост за +300 %, проценты ничего не говорят —
+  // экран показывает «было ≈6 → станет ≈70 кадров». Режим один на весь экран, чтобы варианты сравнивались.
+  const framesMode = goal.kind === "games" && now.games.length > 0 && (now.score < 20 || options.some((o) => o.price <= limit && o.gain > 3));
   const ceiling = platformCeiling(cat, sys.cpu);
   // Потолок сокета — это скорость процессора; сколько прибавится кадров именно у этого ПК, считаем отдельно.
   if (ceiling && !ceiling.reached && ceiling.top && now.score > 0) {
@@ -347,6 +362,7 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     options: frontier,
     allOptions: options.length,
     all: options, // все варианты до отбора — для тестов и отладки
+    framesMode,
     picks,
     quickFixes,
     nearest,
@@ -370,7 +386,7 @@ export function budgetLadder(cat, current, { goal = "aaa1080", count = 5 } = {})
       if (o.gain < 0.05) continue;
       // Следующая ступенька — только если она даёт хотя бы step больше предыдущей.
       if (out.length && 1 + o.gain < (1 + out[out.length - 1].gain) * step) continue;
-      out.push({ budget: Math.ceil(o.price / 1000) * 1000, gain: o.gain, kind: o.kind });
+      out.push({ budget: Math.ceil(o.price / 1000) * 1000, gain: o.gain, kind: o.kind, fps: o.est.score });
     }
     return out;
   };
@@ -381,6 +397,7 @@ export function budgetLadder(cat, current, { goal = "aaa1080", count = 5 } = {})
     steps = pick(step);
   }
   const top = r.options[r.options.length - 1].price;
-  return { steps, max: Math.max(150000, Math.ceil(top / 10000) * 10000) };
+  const framesMode = r.goal.kind === "games" && r.now.games.length > 0 && (r.now.score < 20 || steps.some((x) => x.gain > 3));
+  return { steps, max: Math.max(150000, Math.ceil(top / 10000) * 10000), framesMode };
 }
 
