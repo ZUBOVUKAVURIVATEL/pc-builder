@@ -653,3 +653,60 @@ describe("апгрейд: подача и память (ревью 28.10)", () =
   });
 });
 
+
+describe("отзыв тестера 2 (28.10)", () => {
+  const strong = { cpu: "cpu_13600k", gpu: "rtx4080s", ramGb: 32, ramType: "DDR4", storage: "nvme", psuW: 850 };
+
+  test("гибридный Intel: ядра считаются по P-ядрам, 8-ядерные X3D не отсеиваются", () => {
+    const r = adviseUpgrade(cat, strong, { goal: "aaa1440", budget: 0 });
+    assert.ok(r.all.some((o) => o.kind === "platform" && o.items[0].id.includes("9800x3d")), "нет 9800X3D среди вариантов");
+  });
+
+  test("ПК тянет задачу с запасом — «апгрейд не нужен», и нет «лучшего за деньги» дороже новой сборки", () => {
+    const r = adviseUpgrade(cat, strong, { goal: "aaa1440", budget: 0 });
+    assert.equal(r.enough, true);
+    assert.ok(r.newBuild > 0);
+    const value = r.picks.find((p) => p.label === "Лучшее за свои деньги");
+    if (value) assert.ok(value.option.price <= r.newBuild && value.option.gain >= 0.15);
+    // Новая сборка за 151 тысячу медленнее этого ПК — сравнивать с ней нечестно, заметки нет.
+    assert.ok(!r.options.some((o) => o.notes.some((n) => n.code === "NEW_BUILD")));
+  });
+
+  test("апгрейд дороже новой сборки и не быстрее её — заметка «выгоднее собрать новый»", () => {
+    const r = adviseUpgrade(cat, { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 }, { goal: "esports", budget: 0 });
+    const flagged = r.options.filter((o) => o.notes.some((n) => n.code === "NEW_BUILD"));
+    assert.ok(flagged.length > 0);
+    for (const o of flagged) assert.ok(o.price > r.newBuild);
+    const value = r.picks.find((p) => p.label === "Лучшее за свои деньги");
+    assert.ok(value && !flagged.includes(value.option));
+  });
+
+  test("слабый ПК — апгрейд нужен, совет на месте", () => {
+    const r = adviseUpgrade(cat, { cpu: "cpu_5600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "nvme", psuW: 550 }, { goal: "aaa1080", budget: 60000 });
+    assert.equal(r.enough, false);
+    assert.equal(r.picks[0].label, "Лучшее за свои деньги");
+  });
+
+  test("тупик LGA1700 + DDR4: память гаснет с причиной, пока в каталоге нет таких плат", () => {
+    const ddr4 = cat.parts.ram.find((x) => x.ddr === "DDR4" && x.price);
+    const noBoards = !cat.parts.motherboard.some((b) => b.socket === "LGA1700" && b.ddr === "DDR4");
+    const res = validateBuild(cat, { cpu: "cpu_14600kf", ram: ddr4.id }, { goal: "aaa1080" });
+    assert.equal(res.issues.some((i) => i.code === "RAM_NO_BOARDS"), noBoards);
+    const am4 = validateBuild(cat, { cpu: "cpu_5600", ram: ddr4.id }, { goal: "aaa1080" });
+    assert.ok(!am4.issues.some((i) => i.code === "RAM_NO_BOARDS"));
+  });
+
+  test("автосборка: другая платформа за те же деньги заметно быстрее — сказано в «почему так»", () => {
+    const intel = autoBuild(cat, { goal: "aaa1440", budget: 180000, platform: "intel" });
+    const amd = autoBuild(cat, { goal: "aaa1440", budget: 180000, platform: "amd" });
+    const line = intel.reasons.find((x) => x.startsWith("С AMD"));
+    assert.equal(Boolean(line), amd.estimate.score > intel.estimate.score * 1.1);
+  });
+
+  test("память: две планки, если дороже четырёх не больше чем на 5 %", () => {
+    const b = autoBuild(cat, { goal: "aaa1440", budget: 180000, platform: "amd" });
+    const ram = cat.parts.ram.find((x) => x.id === b.pick.ram);
+    const four = cat.parts.ram.filter((x) => x.price && x.ddr === ram.ddr && x.sizeGb >= ram.sizeGb && x.modules === 4).sort((a, c) => a.price - c.price)[0];
+    if (four && four.price * 1.05 >= ram.price) assert.equal(ram.modules, 2);
+  });
+});

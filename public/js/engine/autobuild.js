@@ -133,7 +133,7 @@ const roundUp = (x, step = 5000) => Math.ceil(x / step) * step;
 
 /** Минимальные бюджеты под задачу: { min, forGoal, suggest } — для бюджета по умолчанию. */
 export function budgetFloor(cat, { goal = "aaa1080", platform = "any" } = {}) {
-  const r = autoBuild(cat, { goal, budget: 1, platform });
+  const r = autoBuild(cat, { goal, budget: 1, platform, compare: false });
   return { min: r.floor?.min ?? null, forGoal: r.floor?.forGoal ?? null, suggest: r.suggest ?? null };
 }
 
@@ -141,7 +141,7 @@ export function budgetFloor(cat, { goal = "aaa1080", platform = "any" } = {}) {
  * opts: { goal, budget, platform: 'any'|'amd'|'intel' }
  * Возвращает { pick, total, estimate, check, reasons } или { error }.
  */
-export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform = "any" } = {}) {
+export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform = "any", compare = true } = {}) {
   const goal = getGoal(goalId);
   const P = cat.parts;
   const limit = budget > 0 ? budget : Infinity;
@@ -271,6 +271,26 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
   }
   reasons.push(`Блок ${sel.psu.watts} Вт${sel.psu.tier ? `, тир ${sel.psu.tier.replace(/\*+$/, "")}` : ""}: пик сборки ~${best.est.power.peak} Вт, запас есть.`);
   if (Number.isFinite(limit)) reasons.push(`Осталось ${Math.max(0, limit - best.total).toLocaleString("ru-RU")} ₽ от бюджета.`);
+
+  // Выбрана платформа, а другая за те же деньги даёт заметно больше кадров — говорим (отзыв тестера 28.10:
+  // Intel за 180 тысяч — ≈69 кадров, AMD — ≈91: под LGA1700 в каталоге только платы DDR5, а она дороже).
+  if (compare && platform !== "any" && Number.isFinite(limit) && goal.kind === "games" && best.est.games?.length) {
+    const otherId = platform === "intel" ? "amd" : "intel";
+    const other = autoBuild(cat, { goal: goal.id, budget, platform: otherId, compare: false });
+    if (!other.error && other.estimate?.score > best.est.score * 1.1) {
+      const name = { amd: "AMD", intel: "Intel" };
+      const oRam = P.ram.find((r) => r.id === other.pick.ram);
+      const cpu = sel.cpu;
+      const ddr = sel.ram.ddr;
+      const otherDdr = oRam?.ddr;
+      let why = "";
+      if (oRam && otherDdr !== ddr && sel.ram.price - oRam.price >= 3000) {
+        const onlyThis = otherDdr && cpu.memTypes.includes(otherDdr) && !P.motherboard.some((b) => b.socket === cpu.socket && b.ddr === otherDdr);
+        why = `${onlyThis ? `: под ${name[platform]} в каталоге сейчас только платы ${ddr}, а` : ":"} память ${ddr} дороже на ${rubText(sel.ram.price - oRam.price)}`;
+      }
+      reasons.push(`С ${name[otherId]} за те же деньги — ≈${Math.round(other.estimate.score)} к/с вместо ≈${Math.round(best.est.score)}${why}.`);
+    }
+  }
 
   // Не дотягивает до цели — честно говорим, сколько нужно, чтобы дотянуть.
   let floor = null;

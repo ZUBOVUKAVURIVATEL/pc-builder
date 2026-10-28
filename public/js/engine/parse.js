@@ -263,7 +263,8 @@ const cleanBoard = (s) => BOARD_VENDOR.reduce((acc, [re, to]) => acc.replace(re,
 /** Если это вывод нашей команды — превращаем его в обычный текст «процессор, карта, память…». */
 export function fromPowerShell(text) {
   const src = String(text || "");
-  if (!/^\s*CPU\s*:/m.test(src) || !/^\s*(GPU|RAM_GB)\s*:/m.test(src)) return null;
+  // Нужны ключи, которых нет у fastfetch и neofetch: там тоже строки «CPU:» и «GPU:», но объём памяти — в «Memory:».
+  if (!/^\s*CPU\s*:/m.test(src) || !/^\s*(RAM_GB|BOARD|DISKS)\s*:/m.test(src)) return null;
   const fields = {};
   let last = null;
   for (const line of src.split(/\r?\n/)) {
@@ -292,6 +293,9 @@ export function fromPowerShell(text) {
   if (fields.BOARD) parts.push(cleanBoard(clean(fields.BOARD)));
   return parts.join(", ");
 }
+
+// Строки fastfetch / neofetch, которые к железу для апгрейда не относятся: система, оболочка, диск «/», IP и т. п.
+const FETCH_NOISE = /^(?:(?:os|host|kernel|uptime|packages|shell|display|de|wm|wm theme|theme|icons|font|cursor|terminal|terminal font|swap|disk|local ip|battery|power adapter|locale|resolution|memory|mem)\b[^:\n]*:|[\w.-]+@[\w.-]+$|-{3,}$)/i;
 
 /**
  * Возвращает { cpu, gpu, ramGb, ramType, storage, psuW, chipset, found: [...], unknown: [...] }.
@@ -325,7 +329,15 @@ export function parseHardware(cat, text) {
   const rest = gpu?.match ? s.replace(gpu.match, " ") : s;
   const ddr = rest.match(/(?<!g)ddr\s*([345])/);
   if (ddr) out.ramType = `DDR${ddr[1]}`;
-  let ram = s.match(/(?<!\d)([1-4])x(\d{1,2})(?![\w])/);
+  // fastfetch / neofetch в Linux: «Memory: 9.1 GiB / 31.3 GiB» или «Memory: 9318MiB / 32045MiB» — после «/» весь объём,
+  // система показывает его чуть меньше настоящего (часть забирает встройка и ядро), поэтому округляем вверх.
+  const total = s.match(/(?:memory|mem)\s*:?\s*[\d.,]+\s*([gm])i?b\s*\/\s*([\d.,]+)\s*([gm])i?b/);
+  if (total) {
+    const gb = Number(total[2].replace(",", ".")) / (total[3] === "m" ? 1024 : 1);
+    const size = [4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128].find((x) => x >= gb * 0.98);
+    if (size && gb >= 2) out.ramGb = size;
+  }
+  let ram = out.ramGb ? null : s.match(/(?<!\d)([1-4])x(\d{1,2})(?![\w])/);
   if (ram && Number(ram[1]) <= 4) out.ramGb = Number(ram[1]) * Number(ram[2]);
   if (!out.ramGb) {
     // «16 gb ram», «ram 16», «16gb ddr4».
@@ -367,6 +379,7 @@ export function parseHardware(cat, text) {
 
   // Что не распознали — покажем пользователю, чтобы он поправил руками.
   for (const part of String(text || "").split(/[,;\n+]+/).map((x) => x.trim()).filter(Boolean)) {
+    if (FETCH_NOISE.test(part)) continue;
     const n = normalizeText(part);
     const known = (cpu && n.includes(cpu.match.trim())) || (gpu?.match && n.includes(gpu.match.trim().split(" ")[0]))
       || /\d+\s*gb|ddr|ssd|hdd|nvme|\d{3,4}\s*w|ram|psu|igpu/.test(n) || CHIPSETS.some((c) => n.includes(c))

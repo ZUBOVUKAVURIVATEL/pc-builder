@@ -112,6 +112,7 @@ function normCpu(r) {
     vendor,
     socket: toStr(r.socket),
     cores: toNum(r.cores),
+    pCores: toNum(r.pCores), // производительные ядра; у гибридных Intel без E-ядер
     threads: toNum(r.threads),
     boostGhz: toNum(r.boostGhz),
     tdp,

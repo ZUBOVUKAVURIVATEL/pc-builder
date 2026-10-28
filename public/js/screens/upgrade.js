@@ -563,7 +563,13 @@ function catVerdict(r) {
   else if (now.imbalance) lines.push(now.imbalance.text);
   const best = r.picks[0]?.option;
   let mood = "think";
-  if (best) {
+  if (r.enough) {
+    // Отзыв тестера 28.10: с 4080 Super сайт советовал апгрейд за 320 тысяч ради +20 %. Честный ответ — «не нужно».
+    mood = "wow";
+    lines.push(r.picks.length
+      ? "Тратиться не нужно: апгрейд сейчас не окупается. Если всё же хочется прибавить — варианты ниже."
+      : "Тратиться не нужно: компьютер и так справляется с запасом.");
+  } else if (best) {
     mood = best.gain >= 0.5 ? "wow" : "happy";
     const what = best.kind === "combo" && !best.items.some((i) => i.type === "motherboard") ? "новую видеокарту и процессор" : KIND_WHAT[best.kind] || "апгрейд";
     lines.push(`Лучше всего вложиться в ${what}: ${gainLine(goal, now, best.est)} за ${rub(best.price)}.`);
@@ -780,7 +786,11 @@ export function renderUpgradeResult() {
       ? h("section", { class: "result__offers", "aria-labelledby": "offers-title" },
         h("h2", { id: "offers-title" }, `Варианты ${budgetText}`),
         h("p", { class: "muted" }, `Перебрал ${r.allOptions} ${plural(r.allOptions, ["вариант", "варианта", "вариантов"])} и оставил лучшие: дороже — только если заметно сильнее. Всё, что не меняем, остаётся твоим.`),
-        offersBox)
+        r.enough
+          ? h("details", { class: "offers-more" },
+            h("summary", { class: "btn btn--sm" }, `Если всё же хочется прибавить — ${r.picks.length} ${plural(r.picks.length, ["вариант", "варианта", "вариантов"])}`),
+            offersBox)
+          : offersBox)
       : null,
     extras.length ? h("div", { class: "extras" }, extras) : null);
 }

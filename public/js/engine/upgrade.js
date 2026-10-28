@@ -4,6 +4,25 @@ import { estimate, systemFromCurrent } from "./perf.js";
 import { estimatePower, gpuConnectors } from "./power.js";
 import { gpuLink, platformCeiling, vramSince, SOCKET_NOTES } from "./platform.js";
 import { psuAllowed, bestPsu } from "./psuTier.js";
+import { autoBuild, budgetFloor } from "./autobuild.js";
+
+// Самая дешёвая новая сборка, которая тянет задачу: { price, score }. Апгрейд дороже неё и не быстрее неё
+// не бывает «лучшим за деньги». Считается перебором, поэтому запоминаем на каталог и задачу.
+const floorMemo = new WeakMap();
+function newBuildFor(cat, goalId) {
+  if (!floorMemo.has(cat)) floorMemo.set(cat, new Map());
+  const m = floorMemo.get(cat);
+  if (!m.has(goalId)) {
+    let v = null;
+    try {
+      const price = budgetFloor(cat, { goal: goalId }).forGoal;
+      const b = price ? autoBuild(cat, { goal: goalId, budget: price, compare: false }) : null;
+      if (b && !b.error) v = { price: b.total, score: b.estimate.score, verdict: b.estimate.verdict };
+    } catch { v = null; }
+    m.set(goalId, v);
+  }
+  return m.get(goalId);
+}
 
 // Старый кулер встанет на новый сокет?
 const COOLER_COMPAT = new Set(["AM4>AM5", "AM5>AM4", "LGA1700>LGA1851", "LGA1851>LGA1700"]);
@@ -13,7 +32,9 @@ const OLD_AM4_CHIPSETS = new Set(["A320", "B350", "X370", "B450", "X470"]);
 // Процессор с меньшим числом ядер, чем стоит сейчас, не советуем, даже если однопоток у него выше:
 // i3 вместо i5-12400F или Ryzen 5 5600 вместо 5800X3D — это шаг назад.
 // У FX (AM3+) «8 ядер» — это 4 модуля с общими блоками: в играх он ведёт себя как четырёхъядерный.
-const coresOf = (c) => (c.socket === "AM3+" ? Math.ceil((c.cores ?? 0) / 2) : c.cores ?? 0);
+// У гибридных Intel считаем только P-ядра: E-ядра в играх почти не работают, и с ними у 13600K выходило 14 «ядер» —
+// правило отсеивало все 8-ядерные X3D и оставляло 9950X3D (отзыв тестера 28.10).
+const coresOf = (c) => (c.socket === "AM3+" ? Math.ceil((c.cores ?? 0) / 2) : c.pCores ?? c.cores ?? 0);
 const fewerCores = (next, cur) => coresOf(next) < coresOf(cur);
 // Задачи, которым хватает 16 ГБ (решение автора 24.10, как в autobuild.js).
 const LIGHT_GOALS = new Set(["esports", "office"]);
@@ -30,11 +51,18 @@ export function cheapestPsu(psus, watts, gpu) {
   return bestPsu(psus.filter((p) => p.price && p.watts >= watts && p.formFactor === "ATX" && (!gpu || gpuConnectors(gpu, p).ok) && psuAllowed(p, gpu)));
 }
 
-/** Самый дешёвый комплект нужного объёма. Одну планку не берём: одноканальный режим режет кадры. */
+/**
+ * Самый дешёвый комплект нужного объёма. Одну планку не берём: одноканальный режим режет кадры.
+ * Две планки лучше четырёх, если дороже не больше чем на 5 %: свободные слоты оставляют место для расширения,
+ * а четыре планки тяжелее для контроллера памяти (правило автора; отзыв 28.10 — 4×8 ради 700 ₽).
+ */
 export function cheapestRam(rams, ddr, sizeGb, slots = 4) {
-  return rams
+  const fit = rams
     .filter((r) => r.price && r.ddr === ddr && r.sizeGb >= sizeGb && r.modules <= slots && r.modules >= 2)
-    .sort((a, b) => a.price - b.price || a.modules - b.modules)[0] || null;
+    .sort((a, b) => a.price - b.price || a.modules - b.modules);
+  if (!fit.length) return null;
+  const pair = fit.find((r) => r.modules === 2);
+  return pair && pair.price <= fit[0].price * 1.05 ? pair : fit[0];
 }
 
 export function cheapestCooler(coolers, cpu) {
@@ -335,8 +363,20 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
   const add = (o, label, why) => {
     if (o && !picks.some((p) => p.option.id === o.id)) picks.push({ label, why, option: o });
   };
-  const meaningful = frontier.filter((o) => o.gain >= 0.15);
-  const value = (meaningful.length ? meaningful : frontier).reduce((best, o) => (!best || o.gain / o.price > best.gain / best.price ? o : best), null);
+  // ПК уже тянет задачу с запасом — честно говорим, что апгрейд не нужен; варианты экран прячет под «если всё же хочется».
+  const enough = goal.kind === "games" && now.games.length > 0 ? now.score >= goal.targetFps * 1.3 : now.verdict === "great";
+  // Апгрейд дороже новой сборки под задачу, а результат того же класса, что у неё (она тянет задачу впритык или чуть
+  // лучше), — выгоднее собрать новый ПК. Если апгрейд даёт намного больше, чем минимальная новая сборка, сравнивать нечестно.
+  const fresh = newBuildFor(cat, goal.id);
+  const newBuild = fresh?.price ?? null;
+  // «Не быстрее»: кадры не больше чем на 10 % выше, чем у новой сборки (в задачах без кадров — по оценке).
+  const sameClass = (o) => (o.est.games.length && fresh.score ? o.est.score <= fresh.score * 1.1 : o.est.verdict === fresh.verdict);
+  const pricier = (o) => Boolean(fresh) && o.price > newBuild && sameClass(o);
+  const affordable = frontier.filter((o) => !pricier(o));
+  const meaningful = affordable.filter((o) => o.gain >= 0.15);
+  // Метку «лучшее за деньги» не даём, когда ПК и так тянет задачу (тогда это не совет, а «если хочется»),
+  // и когда заметного (от +15 %) варианта нет: «лучшее» среди слабых выходило с +5 %.
+  const value = (enough ? [] : meaningful.length ? meaningful : affordable).reduce((best, o) => (!best || o.gain / o.price > best.gain / best.price ? o : best), null);
   add(value, "Лучшее за свои деньги", "самый большой прирост на каждый рубль");
   add(frontier[frontier.length - 1], "Максимум в бюджет", "самый сильный апгрейд, который влезает в сумму");
   add(frontier.find((o) => o.gain >= 0.1), "Если хочется подешевле", "самый недорогой заметный апгрейд");
@@ -355,10 +395,17 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
   if (ceiling && !ceiling.reached && ceiling.top && now.score > 0) {
     ceiling.fpsGain = estimate(cat, { ...sys, cpu: ceiling.top }, goal.id).score / now.score - 1;
   }
+  for (const o of frontier) {
+    if (pricier(o) && !o.notes.some((n) => n.code === "NEW_BUILD")) {
+      o.notes.unshift({ level: "warn", code: "NEW_BUILD", text: `Это дороже новой сборки под «${goal.title}» (от ${newBuild.toLocaleString("ru-RU")} ₽), ${o.est.games.length ? `а кадров она даёт почти столько же — ≈${Math.round(fresh.score)}` : "а справляется она не хуже"}. Выгоднее собрать новый ПК, а старый продать.` });
+    }
+  }
   return {
     goal,
     system: sys,
     now,
+    enough,
+    newBuild,
     options: frontier,
     allOptions: options.length,
     all: options, // все варианты до отбора — для тестов и отладки

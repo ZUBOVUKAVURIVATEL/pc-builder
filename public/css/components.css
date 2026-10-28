@@ -877,6 +877,17 @@ button.pcard:hover {
   padding: 0.5rem 0 0.25rem;
 }
 
+/* Апгрейд не нужен: варианты свёрнуты под одну кнопку. */
+.offers-more > summary {
+  list-style: none;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.25rem 0 1rem;
+  cursor: pointer;
+}
+.offers-more > summary::-webkit-details-marker { display: none; }
+.offers-more[open] > summary { margin-bottom: 1.25rem; }
+
 .sheet__empty {
   grid-column: 1 / -1;
   display: grid;

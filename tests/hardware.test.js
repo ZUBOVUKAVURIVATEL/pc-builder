@@ -182,3 +182,23 @@ describe("старое железо (наблюдение 28.10)", () => {
   });
 });
 
+describe("вывод fastfetch из Linux (отзыв 28.10)", () => {
+  const text = "user@pc\n-------\nOS: Arch Linux x86_64\nCPU: AMD Ryzen 5 5600 (12) @ 4.47 GHz\nGPU: NVIDIA GeForce RTX 4080 SUPER [Discrete]\nMemory: 9.10 GiB / 31.30 GiB (29%)\nSwap: 2.10 GiB / 12.30 GiB (17%)\nDisk (/): 81.09 GiB / 220.63 GiB (37%) - ext4\nLocal IP (eno1): 10.17.117.115/24\nLocale: ru_RU.UTF-8";
+
+  test("это не вывод нашей команды PowerShell", () => {
+    assert.equal(fromPowerShell(text), null);
+  });
+
+  test("процессор, карта и объём памяти; служебные строки не просят поправить", () => {
+    const r = parseHardware(cat, text);
+    assert.equal(r.cpu, "cpu_5600");
+    assert.equal(r.gpu, "rtx4080s");
+    assert.equal(r.ramGb, 32);
+    assert.deepEqual(r.unknown, []);
+  });
+
+  test("память в MiB, как у neofetch", () => {
+    assert.equal(parseHardware(cat, "CPU: Intel i5-12400F (12) @ 4.40GHz\nMemory: 3200MiB / 15890MiB").ramGb, 16);
+  });
+});
+

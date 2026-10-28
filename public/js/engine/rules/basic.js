@@ -23,12 +23,21 @@ export function ramType({ sel, add }) {
  * плат с DDR4 не бывает — значит, DDR4 к такому процессору не подойдёт ни на какой плате.
  * Без этой проверки конструктор заводил в тупик: DDR4 + 8400F, и ни одна плата не подходит.
  */
-export function ramCpuType({ sel, add }) {
+export function ramCpuType({ cat, sel, add }) {
   const { ram, cpu, motherboard: mb } = sel;
-  if (!ram || !cpu || mb || !ram.ddr || !cpu.memTypes?.length) return;
-  if (!cpu.memTypes.includes(ram.ddr)) {
+  if (!ram || !cpu || mb || !ram.ddr) return;
+  if (cpu.memTypes?.length && !cpu.memTypes.includes(ram.ddr)) {
     add("error", "RAM_CPU_TYPE", ["ram", "cpu"], "Память не подходит к процессору",
       `${cpu.name} работает только с ${cpu.memTypes.join(" и ")}, а эта память ${ram.ddr}: плат под такую связку не бывает.`, "ram");
+    return;
+  }
+  // Процессор память поддерживает, но плат под эту связку нет в каталоге (отзыв тестера 28.10: 14600KF + DDR4 —
+  // в каталоге LGA1700 только DDR5). Иначе тупик: виноватыми выглядят и процессор, и память, хотя дело в каталоге.
+  const onSocket = (cat?.parts?.motherboard || []).filter((b) => b.socket === cpu.socket);
+  if (onSocket.length && !onSocket.some((b) => b.ddr === ram.ddr)) {
+    const have = [...new Set(onSocket.map((b) => b.ddr).filter(Boolean))].join(" и ");
+    add("error", "RAM_NO_BOARDS", ["ram", "cpu"], "Под эту связку в каталоге нет плат",
+      `${cpu.name} работает и с ${ram.ddr}, но в каталоге сейчас только платы ${cpu.socket} под ${have}. Возьми память ${have}.`, "ram");
   }
 }
 
