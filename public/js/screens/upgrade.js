@@ -30,7 +30,7 @@ const STORAGE_SHORT = { hdd: "Жёсткий диск", sata: "SSD SATA", nvme: 
 const EXAMPLE = "райзен 5 3600, 1660 супер, 16 гигов ддр4, ссд, бп 500, b450";
 const BUDGETS = [15000, 25000, 40000, 60000, 100000];
 const NOTE_ICON = { warn: "warn", tip: "info", info: "info" };
-const KIND_WHAT = { gpu: "новую видеокарту", cpu: "новый процессор", platform: "новую платформу", ram: "память" };
+const KIND_WHAT = { gpu: "новую видеокарту", cpu: "новый процессор", platform: "новую платформу", combo: "новую видеокарту и платформу", ram: "память" };
 const byName = (a, b) => a.name.localeCompare(b.name, "ru", { numeric: true });
 
 const current = () => store.get("current");

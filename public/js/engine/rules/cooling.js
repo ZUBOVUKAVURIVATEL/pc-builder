@@ -45,5 +45,8 @@ export function coolerCapacity({ sel, add }) {
   } else if (ratio < 0.9) {
     add("tip", "COOLER_EDGE", ["cooler"], "Кулер на пределе",
       `Процессор до ${cpu.tdpMax} Вт, кулер — ${cooler.tdp} Вт. В играх хватит, в рендере будет шумно.`, "cooler");
+  } else if (cpu.cores >= 12 && cpu.tdpMax >= 150 && cooler.kind === "air" && ratio < 1.4) {
+    add("tip", "COOLER_RENDER", ["cooler"], "Под долгую нагрузку — кулер мощнее",
+      `${cpu.name} в рендере часами держит до ${cpu.tdpMax} Вт. Для этого лучше двухбашенный кулер или водянка 360–420 мм: этот справится, но будет шумно и жарко.`, "cooler");
   }
 }

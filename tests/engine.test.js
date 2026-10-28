@@ -280,7 +280,7 @@ describe("апгрейд-советник", () => {
 
   test("к новой карте, которую процессор не раскроет, — предупреждение", () => {
     const a = adviseUpgrade(cat, { cpu: "cpu_r5_2600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 750, chipset: "B450" }, { goal: "aaa1080", budget: 120000 });
-    const strong = a.options.find((o) => o.kind === "gpu" && o.items[0].perf >= 180);
+    const strong = a.all.find((o) => o.kind === "gpu" && o.items[0].perf >= 180);
     assert.ok(strong, "есть вариант с мощной картой");
     assert.ok(strong.notes.some((n) => /раскроется/.test(n.text)));
   });
@@ -579,3 +579,27 @@ describe("сортировки в каталоге", () => {
     }
   });
 });
+
+describe("апгрейд: карта вместе с процессором (наблюдение 28.10)", () => {
+  const OLD = { cpu: "cpu_r5_2600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500, chipset: "B450" };
+
+  test("когда денег хватает, советует не только карту", () => {
+    const a = adviseUpgrade(cat, OLD, { goal: "aaa1080", budget: 130000 });
+    assert.ok(a.picks.some((p) => p.option.kind === "combo"), a.picks.map((p) => p.option.title).join(", "));
+    const combo = a.all.find((o) => o.kind === "combo");
+    assert.ok(combo.items.some((i) => i.type === "gpu") && combo.items.some((i) => i.type === "cpu"));
+  });
+
+  test("при переезде кулер в комплекте всегда", () => {
+    const a = adviseUpgrade(cat, OLD, { goal: "aaa1080", budget: 0 });
+    const move = a.all.filter((o) => o.kind === "platform");
+    assert.ok(move.length && move.every((o) => o.items.some((i) => i.type === "cooler")));
+  });
+
+  test("свой блок подходит по ваттам — всё равно совет про возраст блока с примером", () => {
+    const a = adviseUpgrade(cat, { ...OLD, psuW: 750 }, { goal: "aaa1080", budget: 60000 });
+    const gpu = a.all.find((o) => o.kind === "gpu" && !o.items.some((i) => i.type === "psu"));
+    assert.ok(gpu.notes.some((n) => /5–7 лет/.test(n.text)));
+  });
+});
+

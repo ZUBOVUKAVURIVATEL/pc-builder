@@ -70,6 +70,11 @@ export function bestBoardFor(boards, cpu, { preferDdr = null, allowEntry = false
  * opts:    { goal, budget }
  */
 export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget = 0 } = {}) {
+  // Свой блок подходит по ваттам — но старый или безымянный блок под новую карту лучше сменить. Даём пример из каталога.
+  const psuAgeTip = (notes, watts, gpu) => {
+    const fresh = cheapestPsu(cat.parts.psu, watts, gpu);
+    notes.push({ level: "tip", text: `Если блоку больше 5–7 лет или он без известного имени, меняй его вместе с картой${fresh ? `: например, ${fresh.name} за ${fresh.price.toLocaleString("ru-RU")} ₽` : ""}.` });
+  };
   const goal = getGoal(goalId);
   const sys = systemFromCurrent(cat, current);
   if (!sys.cpu) return { error: "Нужен процессор: без него не посчитать." };
@@ -125,6 +130,7 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
           notes.push({ level: "info", text: `Старый блок на ${sys.psuW} Вт не потянет пик ~${power.peak} Вт, поэтому в комплекте новый.` });
         } else if (g.powerConnector !== "none") {
           notes.push({ level: "tip", text: `Проверь кабели блока питания: карте нужно ${connectorText(g)}.` });
+          psuAgeTip(notes, power.recommended, g);
         }
       } else {
         notes.push({ level: "warn", text: `Нужен блок питания от ${power.recommended} Вт с кабелями ${connectorText(g)}.` });
@@ -141,6 +147,8 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
           notes.push({ level: "tip", text: `${g.vram} ГБ видеопамяти — столько же было у ${since.name} в ${since.year} году. Чип быстрее, а объём не вырос.` });
         }
       }
+      // Старые корпуса часто с блоком сверху: он дышит горячим воздухом от процессора и карты.
+      if ((sys.cpu.year ?? 2020) <= 2016) notes.push({ level: "tip", text: "Если в корпусе блок питания стоит сверху, он дышит горячим воздухом от процессора и карты. С новой картой лучше сменить и корпус — на такой, где блок внизу." });
       if (g.lengthMm && g.lengthMm >= 300) notes.push({ level: "tip", text: `Карта длинная, ${g.lengthMm} мм: проверь, влезет ли в корпус.` });
       // Решение автора 28.10: б/у — строкой-советом, без цен (цены б/у не учесть честно).
       notes.push({ level: "tip", text: "Эту же модель можно поискать б/у — выйдет дешевле. Проверь карту под нагрузкой при покупке." });
@@ -196,12 +204,13 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
       changes.ramType = kit.ddr;
       if (mb.ddr !== sys.ramType && sys.ramType) notes.push({ level: "info", text: `Память ${sys.ramType} к новой плате не подойдёт, нужна ${mb.ddr}.` });
     }
-    if (!coolerFits(sys.cpu.socket, c.socket)) {
-      const cooler = cheapestCooler(P.cooler, c);
-      if (cooler) {
-        items.push(cooler);
-        notes.push({ level: "info", text: `Старый кулер не встанет на ${c.socket}, поэтому в комплекте новый.` });
-      }
+    // Кулер при переезде берём новый всегда: старый чаще всего боксовый или слабая башня, а свежая — тише и холоднее.
+    const cooler = cheapestCooler(P.cooler, c);
+    if (cooler) {
+      items.push(cooler);
+      notes.push({ level: "info", text: coolerFits(sys.cpu.socket, c.socket)
+        ? "Кулер в комплекте новый: старый можно оставить, но свежая башня за пару тысяч тише и холоднее."
+        : `Старый кулер не встанет на ${c.socket}, поэтому в комплекте новый.` });
     }
     const power = estimatePower(c, sys.gpu);
     if (sys.psuW && sys.psuW < power.peak * 1.15) {
@@ -231,7 +240,36 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     if (opt) finish("platform", "Новая платформа", opt.items, opt.changes, opt.notes);
   }
 
-  // 4. Память, если её меньше нужного
+  // 4. Видеокарта и платформа вместе: когда денег хватает, одной картой старый процессор не спасти.
+  const pareto = (list) => {
+    const out = [];
+    for (const o of [...list].sort((a, b) => a.price - b.price)) if (!out.length || o.gain > out[out.length - 1].gain + 0.02) out.push(o);
+    return out;
+  };
+  // Процессор на том же сокете (2600 → 5600) или переезд — вместе с картой.
+  const plats = [...pareto(options.filter((o) => o.kind === "cpu")).slice(0, 4), ...pareto(options.filter((o) => o.kind === "platform")).slice(0, 6)];
+  const cards = pareto(options.filter((o) => o.kind === "gpu")).slice(-8);
+  for (const p of plats) {
+    for (const g of cards) {
+      const gpu = g.changes.gpu;
+      const cpu = p.changes.cpu;
+      const items = [...p.items.filter((i) => i.type !== "psu"), gpu];
+      const changes = { ...p.changes, gpu };
+      delete changes.psuW;
+      const notes = [...p.notes.filter((n) => !/^Блок/.test(n.text)), ...g.notes.filter((n) => n.level === "warn" && !/процессор/.test(n.text))];
+      const power = estimatePower(cpu, gpu);
+      if (!sys.psuW || sys.psuW < power.peak * 1.15 || (gpu.psuRecommendedW && sys.psuW < gpu.psuRecommendedW * 0.9)) {
+        const psu = cheapestPsu(P.psu, power.recommended, gpu);
+        if (!psu) continue;
+        items.push(psu);
+        changes.psuW = psu.watts;
+        notes.push({ level: "info", text: `Блок питания в комплекте новый: пик сборки ~${power.peak} Вт.` });
+      }
+      finish("combo", p.kind === "cpu" ? "Видеокарта и процессор" : "Видеокарта и платформа", items, changes, notes);
+    }
+  }
+
+  // 5. Память, если её меньше нужного
   if (sys.ramGb && sys.ramType && sys.ramGb < ramNeed) {
     const kit = cheapestRam(P.ram, sys.ramType, ramNeed);
     if (kit) {
@@ -294,6 +332,7 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     now,
     options: frontier,
     allOptions: options.length,
+    all: options, // все варианты до отбора — для тестов и отладки
     picks,
     quickFixes,
     nearest,
