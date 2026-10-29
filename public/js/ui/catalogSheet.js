@@ -49,12 +49,12 @@ const FILTERS = {
   ],
   psu: [
     { id: "atx", label: "ATX", test: (x) => x.formFactor === "ATX" },
-    { id: "sfx", label: "SFX", test: (x) => x.formFactor.startsWith("SFX") },
-    { id: "gold", label: "Gold и выше", test: (x) => /gold|platinum|titanium/i.test(x.efficiency) },
-    { id: "hpwr", label: "С 12V-2x6", test: (x) => x.hpwr > 0 },
+    { id: "sfx", label: "SFX", test: (x) => Boolean(x.formFactor?.startsWith("SFX")) },
+    { id: "gold", label: "Gold и выше", test: (x) => /gold|platinum|titanium/i.test(x.efficiency || "") },
+    { id: "hpwr", label: "С 12V-2x6", test: (x) => (x.hpwr || 0) > 0 },
   ],
   case: [
-    { id: "atx", label: "Под ATX", test: (x) => x.supportedFF.includes("ATX") },
+    { id: "atx", label: "Под ATX", test: (x) => Boolean(x.supportedFF?.includes("ATX")) },
     { id: "matx", label: "Средние, mATX", test: (x) => x.sizeClass === "mATX" },
     { id: "itx", label: "Компактные, ITX", test: (x) => x.sizeClass === "ITX" },
   ],

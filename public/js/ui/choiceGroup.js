@@ -10,7 +10,7 @@ const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
  * render(option) — своё содержимое кнопки вместо «иконка + подпись».
  * Возвращает { node, set(id), get() }; set не вызывает onChange.
  */
-export function choiceGroup({ options, value = null, onChange, label, className = "chips", itemClass = "chip", render = null }) {
+export function choiceGroup({ options, value = null, onChange, label, className = "chips", itemClass = "chip", render = null, allowDeselect = false }) {
   let current = value;
   const buttons = options.map((o) => h("button", {
     type: "button",
@@ -25,7 +25,7 @@ export function choiceGroup({ options, value = null, onChange, label, className 
   function sync() {
     let focusable = false;
     buttons.forEach((b, i) => {
-      const on = String(options[i].id) === String(current);
+      const on = current !== null && current !== undefined && current !== "" && String(options[i].id) === String(current);
       b.setAttribute("aria-checked", String(on));
       b.tabIndex = on ? 0 : -1;
       focusable ||= on;
@@ -34,10 +34,11 @@ export function choiceGroup({ options, value = null, onChange, label, className 
   }
 
   function select(id, fire) {
-    const changed = String(id) !== String(current);
-    current = id;
+    const next = (allowDeselect && String(id) === String(current)) ? null : id;
+    const changed = String(next) !== String(current);
+    current = next;
     sync();
-    if (fire && changed) onChange?.(id);
+    if (fire && changed) onChange?.(next);
   }
 
   function onKey(e) {

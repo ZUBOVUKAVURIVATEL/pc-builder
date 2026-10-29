@@ -40,9 +40,8 @@ function slotNode(slot, interactive) {
 export function caseView({ slots, status = "incomplete", interactive = true, celebrate = false, label = "Корпус компьютера" }) {
   const s = (t) => (slots[t] ? slotNode({ type: t, ...slots[t] }, interactive) : null);
   return h("div", { class: ["pccase", `pccase--${status}`, celebrate && "is-celebrate"], role: "group", "aria-label": label },
-    slots.case ? h("div", { class: "pccase__top" }, s("case")) : null,
     h("div", { class: "pccase__frame" },
-      h("div", { class: "pccase__fans", "aria-hidden": "true" }, h("span"), h("span"), h("span")),
+      slots.case ? h("div", { class: "pccase__case-slot" }, s("case")) : null,
       h("div", { class: "pccase__board" },
         s("cpu"),
         s("cooler"),
@@ -51,7 +50,5 @@ export function caseView({ slots, status = "incomplete", interactive = true, cel
         s("motherboard")),
       h("div", { class: "pccase__basement" },
         s("psu"),
-        s("storage")),
-      h("div", { class: "pccase__glass", "aria-hidden": "true" })),
-    h("div", { class: "pccase__feet", "aria-hidden": "true" }, h("span"), h("span")));
+        s("storage"))));
 }

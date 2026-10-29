@@ -118,7 +118,7 @@ function catSays(res, est, sel, goal) {
 
 // ---------------------------------------------------------------- боковые панели
 
-function goalPanel() {
+function goalPanel({ onAutoBuild } = {}) {
   const goals = choiceGroup({
     label: "Для чего компьютер",
     value: store.get("goal"),
@@ -140,7 +140,13 @@ function goalPanel() {
   });
   const noGpu = h("input", { type: "checkbox", onChange: (e) => store.set({ allowNoGpu: e.target.checked }) });
   const noGpuRow = h("label", { class: "check" }, noGpu,
-    h("span", null, "Пока без видеокарты: картинку даст встроенная графика процессора, а карту можно докупить потом"));
+    h("span", null, "Пока без видеокарты: картинку даст встроенная графика процессора"));
+
+  const autoBtn = h("button", {
+    class: "btn btn--primary btn--block",
+    type: "button",
+    onClick: onAutoBuild,
+  }, icon("sparkle", { size: 18 }), "Собрать под эту задачу");
 
   const node = h("section", { class: "panel goal-panel", "aria-labelledby": "goal-title" },
     h("h2", { class: "panel__title", id: "goal-title" }, "Для чего компьютер"),
@@ -150,7 +156,8 @@ function goalPanel() {
       h("label", { class: "field__label", for: "build-budget" }, "Бюджет, ₽"),
       budget,
       h("span", { class: "field__hint", id: "build-budget-hint" }, "Оставь пустым, если бюджет не важен")),
-    noGpuRow);
+    noGpuRow,
+    autoBtn);
 
   function sync() {
     const goal = getGoal(store.get("goal"));
@@ -210,11 +217,7 @@ function pricePanel(res) {
 }
 
 function forecastPanel(res, est, sel, goal) {
-  if (!est) {
-    return h("section", { class: "panel forecast" },
-      h("h2", { class: "panel__title" }, "Прогноз"),
-      h("p", { class: "muted" }, "Выбери процессор или видеокарту, и я покажу, насколько их хватит для задачи."));
-  }
+  if (!est) return null;
   const pair = sel.cpu && (sel.gpu || store.get("allowNoGpu"));
   // Нагрузка на блок — по прогнозу: если карта упирается в процессор, она ест меньше.
   const load = sel.psu?.watts && pair ? est.power.gaming / sel.psu.watts : res.psuLoad;
@@ -456,7 +459,22 @@ export function renderBuilder() {
   // Пришли со стороны (или обновили страницу): корпус пустой, прошлая сборка — по кнопке.
   if (previousRoute()?.path !== "/build") archiveBuild();
 
-  const goalBox = goalPanel();
+  function handleAutoBuild() {
+    const cat = store.get("catalog");
+    const goal = store.get("goal");
+    const currentBudget = store.get("budget");
+    const floor = budgetFloor(cat, { goal }).forGoal || 70000;
+    const targetBudget = currentBudget > 0 ? currentBudget : floor;
+    const res = autoBuild(cat, { goal, budget: targetBudget, platform: "any" });
+    if (res.pick) {
+      store.set({ pick: res.pick, budget: targetBudget });
+      toast(`Собрал конфигурацию под задачу «${getGoal(goal).title}» на ${rub(res.total)}`);
+    } else {
+      openAutoBuild();
+    }
+  }
+
+  const goalBox = goalPanel({ onAutoBuild: handleAutoBuild });
   const speechBox = h("div", { class: "builder__speech" });
   const status = h("p", { class: "visually-hidden", role: "status" });
   const caseBox = h("div", { class: "builder__case" });
@@ -468,23 +486,20 @@ export function renderBuilder() {
   let lastLine = "";
 
   const resetBtn = h("button", {
-    class: "btn btn--ghost",
+    class: "btn btn--sm btn--ghost",
     type: "button",
+    title: "Очистить все выбранные детали",
     onClick: () => {
-      const before = archiveBuild();
-      if (!before) return;
-      toast("Корпус пуст", { action: { label: "Вернуть", onClick: () => store.set({ pick: before }) } });
-      lastBtn.focus();
+      archiveBuild();
     },
-  }, icon("reset", { size: 18 }), "Начать заново");
+  }, icon("reset", { size: 16 }), "Очистить");
   const lastBtn = h("button", {
-    class: "btn btn--ghost",
+    class: "btn btn--sm btn--ghost",
     type: "button",
     onClick: () => {
       restoreBuild();
-      resetBtn.focus();
     },
-  }, icon("clock", { size: 18 }), "Прошлая сборка");
+  }, icon("clock", { size: 16 }), "Вернуть прошлую");
 
   function rerender() {
     const cat = store.get("catalog");
@@ -537,17 +552,15 @@ export function renderBuilder() {
   const root = h("section", { class: "builder" },
     h("header", { class: "screen-head" },
       h("div", { class: "screen-head__text" },
-        h("a", { class: "back-link", href: "#/" }, icon("arrowLeft", { size: 18 }), "На главную"),
         h("h1", null, "Собираем новый компьютер")),
       h("div", { class: "row" },
-        h("button", { class: "btn", type: "button", onClick: openAutoBuild }, icon("sparkle", { size: 20 }), "Собрать за меня"),
         resetBtn,
         lastBtn)),
     h("div", { class: "builder__layout" },
       h("div", { class: "builder__stage" }, speechBox, caseBox),
       h("aside", { class: "builder__side", "aria-label": "Итог и проверка" },
-        priceBox,
         goalBox.node,
+        priceBox,
         forecastBox,
         issuesBox,
         ctaBox)),

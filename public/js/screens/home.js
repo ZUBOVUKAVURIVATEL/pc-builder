@@ -4,8 +4,7 @@ import { store } from "../core/store.js";
 import { navigate } from "../core/router.js";
 import { mascot } from "../ui/mascot.js";
 import { icon } from "../ui/icons.js";
-import { RULES } from "../engine/rules/index.js";
-import { budgetFloor } from "../engine/autobuild.js";
+import { normalizeTrackCode } from "./track.js";
 
 function illusUpgrade() {
   return svg("svg", { viewBox: "0 0 120 96", class: "choice__art", "aria-hidden": "true" },
@@ -45,25 +44,27 @@ function choice(href, art, title, text) {
     h("span", { class: "choice__go" }, icon("arrowRight", { size: 22 })));
 }
 
-/** Почему апгрейд: новая игровая сборка против одной видеокарты уровня RTX 4060 (индекс от 90; Arc не берём — старым ПК без Resizable BAR он не подходит) — по ценам каталога. */
-function upgradeHint(cat) {
-  const build = budgetFloor(cat, { goal: "aaa1080" }).forGoal;
-  const gpu = Math.min(...cat.parts.gpu.filter((g) => g.price && g.sold !== false && (g.perf || 0) >= 90 && g.vendor !== "intel").map((g) => g.price));
-  if (!build || !Number.isFinite(gpu)) return null;
-  const k = (x) => `${Math.ceil(x / 1000).toLocaleString("ru-RU")} 000 ₽`; // «от» — значит не меньше: округляем вверх
-  return h("p", { class: "home__why" }, `Сейчас новая игровая сборка — от ${k(build)}, а видеокарта уровня RTX 4060 в старый ПК — от ${k(gpu)}.`);
-}
-
 export function renderHome() {
-  const cat = store.get("catalog");
-  const gpuCount = cat.gpuModels.size;
-  const cpuCount = cat.cpuAll.length;
-  const oldest = Math.min(...cat.gpuModelList.map((m) => m.year || 9999));
   const code = h("input", { class: "input", name: "code", placeholder: "PCB-XXXXX", autocomplete: "off", "aria-label": "Номер заявки", maxlength: 12 });
+
+  const trackForm = h("form", {
+    class: "home__track",
+    onSubmit: (e) => {
+      e.preventDefault();
+      const v = normalizeTrackCode(code.value);
+      if (v) navigate(`/track/${encodeURIComponent(v)}`);
+    },
+  },
+    h("label", { class: "home__track-label", for: "track-code" }, "Статус заявки"),
+    h("div", { class: "home__track-row" },
+      Object.assign(code, { id: "track-code" }),
+      h("button", { class: "btn btn--sm", type: "submit" }, "Найти")));
 
   return h("section", { class: "home" },
     h("div", { class: "home__stage" },
-      h("div", { class: "home__cat" }, mascot({ mood: "hi", size: 320 })),
+      h("div", { class: "home__cat" },
+        mascot({ mood: "hi", size: 260 }),
+        trackForm),
       h("div", { class: "home__talk" },
         h("p", { class: "speech__name" }, "Шуруп, кот-помощник"),
         h("div", { class: "speech__bubble home__bubble" },
@@ -71,22 +72,7 @@ export function renderHome() {
           h("p", null, "Расскажи, что у тебя стоит, и я покажу, что даст больше всего кадров за свои деньги, а что можно оставить. Или соберём новый: несовместимое я просто не дам поставить.")),
         h("div", { class: "home__choices" },
           choice("#/upgrade", illusUpgrade(), "Прокачать мой ПК", "Найду узкое место, остальное оставим. Сейчас это выгоднее всего"),
-          choice("#/build", illusBuild(), "Собрать новый", "Соберу под задачу сам или помогу по шагам")),
-        upgradeHint(cat),
-        h("p", { class: "home__facts" },
-          `В справочнике ${gpuCount} видеокарт с ${oldest} года и ${cpuCount} процессоров. Совместимость проверяю по ${RULES.length} правилам.`),
-        h("form", {
-          class: "home__track",
-          onSubmit: (e) => {
-            e.preventDefault();
-            const v = code.value.trim().toUpperCase();
-            if (v) navigate(`/track/${encodeURIComponent(v.startsWith("PCB-") ? v : `PCB-${v}`)}`);
-          },
-        },
-          h("label", { class: "home__track-label", for: "track-code" }, "Уже оставлял заявку? Проверь, на каком она этапе."),
-          h("div", { class: "home__track-row" },
-            Object.assign(code, { id: "track-code" }),
-            h("button", { class: "btn", type: "submit" }, "Проверить"))))),
+          choice("#/build", illusBuild(), "Собрать новый", "Соберу под задачу сам или помогу по шагам")))),
     servicesBlock());
 }
 
@@ -94,7 +80,7 @@ export function renderHome() {
 const SERVICES = [
   { icon: "list", title: "Подбор на бумаге", price: "от 1 000 ₽", text: "Смотрю, что у тебя уже есть, и пишу список: что купить и почему именно это. Покупаешь сам, где удобно." },
   { icon: "wrench", title: "Сборка", price: "от 1 000 ₽", text: "Собираю как себе: кабели аккуратно, разъёмы не путаю, слоты не ломаю. Помогу и с б/у железом." },
-  { icon: "shield", title: "За что отвечаю", price: null, text: "За свои руки — да: если ошибся при сборке, исправлю. За сами детали — нет: гарантия на них у продавца." },
+  { icon: "shield", title: "Гарантия", price: null, text: "На работу — моя: если накосячил при сборке, исправлю бесплатно. На само железо действует официальная гарантия магазинов, где покупали." },
 ];
 
 function servicesBlock() {
@@ -104,6 +90,5 @@ function servicesBlock() {
       h("span", { class: "services__icon", "aria-hidden": "true" }, icon(x.icon, { size: 22 })),
       h("div", null,
         h("p", { class: "services__name" }, x.title, x.price ? h("span", { class: "services__price" }, x.price) : null),
-        h("p", { class: "services__text" }, x.text))))),
-    h("p", { class: "services__how" }, "Как связаться: собери сборку или посмотри апгрейд и нажми «Хочу этот вариант» — заявка придёт мне."));
+        h("p", { class: "services__text" }, x.text))))));
 }

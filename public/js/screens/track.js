@@ -25,10 +25,11 @@ const SAY = {
   cancelled: { mood: "sad", line: "Заявка отменена. Если это ошибка, напиши мне." },
 };
 
-function normalize(code) {
+export function normalizeTrackCode(code) {
   const v = String(code || "").trim().toUpperCase().replace(/\s+/g, "");
   if (!v) return "";
-  return v.startsWith("PCB-") ? v : `PCB-${v.replace(/^PCB/, "")}`;
+  const cleaned = v.replace(/^PCB-?/, "");
+  return `PCB-${cleaned}`;
 }
 
 function timeline(t) {
@@ -43,7 +44,7 @@ function timeline(t) {
 }
 
 export function renderTrack(route) {
-  const code = normalize(route?.params?.code || "");
+  const code = normalizeTrackCode(route?.params?.code || "");
   const out = h("div", { class: "track__out", "aria-live": "polite" });
   const input = h("input", { class: "input", id: "track-input", name: "code", placeholder: "PCB-XXXXX", autocomplete: "off", maxlength: 12, value: code });
   let timer = null;
@@ -81,13 +82,12 @@ export function renderTrack(route) {
   const root = h("section", { class: "track" },
     h("header", { class: "screen-head" },
       h("div", { class: "screen-head__text" },
-        h("a", { class: "back-link", href: "#/" }, icon("arrowLeft", { size: 18 }), "На главную"),
         h("h1", null, "Моя заявка"))),
     h("form", {
       class: "track__form",
       onSubmit: (e) => {
         e.preventDefault();
-        const v = normalize(input.value);
+        const v = normalizeTrackCode(input.value);
         if (v) navigate(`/track/${encodeURIComponent(v)}`);
       },
     },
