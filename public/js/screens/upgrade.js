@@ -16,6 +16,7 @@ import { bars, compareBar, fpsExtras } from "../ui/bars.js";
 import { icon, GOAL_ICON, PART_ICON } from "../ui/icons.js";
 import { combo } from "../ui/combo.js";
 import { choiceGroup } from "../ui/choiceGroup.js";
+import { steppedSlider } from "../ui/steppedSlider.js";
 import { shortName } from "../ui/partInfo.js";
 import { openRequestDialog } from "../ui/requestDialog.js";
 import { toast } from "../ui/toast.js";
@@ -78,8 +79,8 @@ function restoreUpgrade() {
 /** Можно ли считать: нужен процессор и понятная графика. */
 function hardwareProblem(cat, cur) {
   const cpu = cat.cpu(cur.cpu);
-  if (!cpu) return "Выбери процессор: без него не посчитать.";
-  if (!cur.gpu) return "Выбери видеокарту или «Встроенная графика».";
+  if (!cpu) return "Укажи процессор для расчёта.";
+  if (!cur.gpu) return "Укажи видеокарту или выбери «Встроенная графика».";
   if (cur.gpu === "igpu" && !cpu.igpu) return `У ${cpu.name} нет встроенной графики: выбери видеокарту.`;
   return null;
 }
@@ -101,7 +102,6 @@ function wizardFrame(step, { mood, lines, body, next, back }) {
   return h("section", { class: "wizard" },
     h("header", { class: "screen-head wizard__head" },
       h("div", { class: "screen-head__text" },
-        h("a", { class: "back-link", href: "#/" }, icon("arrowLeft", { size: 18 }), "На главную"),
         h("h1", null, "Прокачаем твой компьютер")),
       stepper(step)),
     h("div", { class: "wizard__talk" }, speech({ mood, lines, compact: true })),
@@ -124,11 +124,31 @@ function stepHardware() {
     { id: "igpu", label: "Встроенная графика", hint: "без отдельной видеокарты" },
     ...[...cat.gpuModelList].sort(byName).map((m) => ({ id: m.id, label: m.name, hint: `${m.vram} ГБ, ${m.year}` })),
   ];
-  // Платы из справочника — только под сокет процессора, если он уже выбран.
-  const boardItems = (socket) => cat.boardModelList
-    .filter((b) => !socket || b.socket === socket)
-    .map((b) => ({ id: b.id, label: `${b.vendor} ${b.name}${b.revision ? ` (${b.revision})` : ""}`, hint: [b.chipset, b.ddr, b.formFactor].filter(Boolean).join(", ") }))
-    .sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
+  // Платы и чипсеты из справочника — под сокет процессора, если он уже выбран.
+  const boardAndChipsetItems = (socket) => {
+    const list = [];
+    if (socket) {
+      const socketChipsets = [...cat.chipsets.values()]
+        .filter((ch) => ch.socket === socket)
+        .sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true }));
+      for (const ch of socketChipsets) {
+        list.push({
+          id: `chipset:${ch.name}`,
+          label: `Чипсет ${ch.name}`,
+          hint: `${ch.socket}, базовый профиль`,
+        });
+      }
+    }
+    const boards = cat.boardModelList
+      .filter((b) => !socket || b.socket === socket)
+      .map((b) => ({
+        id: b.id,
+        label: `${b.vendor} ${b.name}${b.revision ? ` (${b.revision})` : ""}`,
+        hint: [b.chipset, b.ddr, b.formFactor].filter(Boolean).join(", "),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
+    return [...list, ...boards];
+  };
 
   const recognized = h("div", { class: "parsed", "aria-live": "polite" });
   const lastPc = store.get("lastUpgrade");
@@ -150,7 +170,7 @@ function stepHardware() {
     value: current().cpu || null,
     label: "Процессор",
     id: "upg-cpu",
-    placeholder: "Например, 3600 или 10400",
+    placeholder: "Например, Core i5-12400 или Ryzen 5 5600",
     onChange: (id) => {
       const c = cat.cpu(id);
       const ch = cat.chipset(current().chipset);
@@ -170,7 +190,7 @@ function stepHardware() {
     value: current().gpu || null,
     label: "Видеокарта",
     id: "upg-gpu",
-    placeholder: "Например, 1660 super или rx 580",
+    placeholder: "Например, RTX 3060 или RX 6700 XT",
     onChange: (id) => {
       setCurrent({ gpu: id });
       sync();
@@ -178,15 +198,26 @@ function stepHardware() {
   });
 
   const board = combo({
-    items: boardItems(cat.cpu(current().cpu)?.socket),
-    value: current().board || null,
-    label: "Материнская плата",
+    items: boardAndChipsetItems(cat.cpu(current().cpu)?.socket),
+    value: current().board || (current().chipset ? `chipset:${current().chipset}` : null),
+    label: "Материнская плата или чипсет",
     id: "upg-board",
-    placeholder: "Например, b550m aorus elite",
+    placeholder: "Например, B550 или B550M Aorus Elite",
     limit: 60,
     clearable: true,
-    emptyText: "Такой платы нет в справочнике. Тогда укажи чипсет ниже — этого хватит.",
+    emptyText: "Не найдено в базе. Введите модель платы или чипсет вручную.",
     onChange: (id) => {
+      if (!id) {
+        setCurrent({ board: null, chipset: null });
+        sync();
+        return;
+      }
+      if (id.startsWith("chipset:")) {
+        const chName = id.slice(8);
+        setCurrent({ board: null, chipset: chName });
+        sync();
+        return;
+      }
       const b = cat.boardModel(id);
       const c = cat.cpu(current().cpu);
       setCurrent({
@@ -198,94 +229,78 @@ function stepHardware() {
     },
   });
 
-  const ramBox = h("div");
-  const ramTypeBox = h("div");
-  const psuBox = h("div");
-  const storage = choiceGroup({
-    label: "Системный диск",
-    value: current().storage || "",
-    options: [...STORAGE, { id: "", label: "Не знаю" }],
-    onChange: (v) => setCurrent({ storage: v || null }),
-  });
-  const chipset = h("select", {
-    class: "select",
-    id: "upg-chipset",
-    onChange: (e) => {
-      const b = cat.boardModel(current().board);
-      // Другой чипсет — значит, плата из справочника не та.
-      setCurrent({ chipset: e.target.value || null, board: b && b.chipset === e.target.value ? b.id : null });
+  const ramSlider = steppedSlider({
+    label: "Объём памяти",
+    unit: "ГБ",
+    values: [8, 16, 24, 32, 48, 64, 96, 128],
+    value: current().ramGb,
+    majorTicks: [8, 16, 24, 32, 48, 64, 96, 128],
+    onChange: (v) => {
+      setCurrent({ ramGb: v || null });
       sync();
     },
   });
+  const ramTypeBox = h("div");
+  const psuSlider = steppedSlider({
+    label: "Мощность блока питания",
+    unit: "Вт",
+    values: [350, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200],
+    value: current().psuW,
+    majorTicks: [350, 500, 650, 750, 1000, 1200],
+    onChange: (v) => {
+      setCurrent({ psuW: v || null });
+      sync();
+    },
+  });
+  const storage = choiceGroup({
+    label: "Системный накопитель",
+    value: current().storage || "",
+    options: STORAGE,
+    allowDeselect: true,
+    onChange: (v) => setCurrent({ storage: v || null }),
+  });
 
-  // Тип памяти ставится сам: у AM4 — DDR4, у AM5 — DDR5, на LGA1700 — по плате.
-  // Выбирать руками нужно, только если процессор умеет оба типа, а плата неизвестна.
+  // Тип памяти: фиксируем автоматически, если выбор однозначен (AM4 — DDR4, AM5 — DDR5).
+  // Выбор показываем только для гибридных сокетов (LGA1700), пока плата не выбрана.
   function drawRamType() {
     const cur = current();
     const c = cat.cpu(cur.cpu);
     const b = cat.boardModel(cur.board);
-    const allowed = b?.ddr ? [b.ddr] : c?.memTypes?.length ? c.memTypes : ["DDR4", "DDR5"];
-    const group = choiceGroup({
-      label: "Тип памяти",
-      value: cur.ramType,
-      // DDR3 показываем только старым платформам (AMD FX, Intel до 6-го поколения), чтобы не путать остальных.
-      options: [...(allowed.includes("DDR3") ? ["DDR3"] : []), "DDR4", "DDR5"].map((t) => ({ id: t, label: t, disabled: !allowed.includes(t) })),
-      onChange: (v) => setCurrent({ ramType: v }),
-    });
-    const hint = b?.ddr
-      ? `По плате ${b.name}: ${b.ddr}.`
-      : c?.memTypes?.length === 1
-        ? `У ${c.name} бывает только ${c.memTypes[0]}.`
-        : c ? "На этом сокете бывают платы и с DDR4, и с DDR5: выбери тип или укажи модель платы." : "";
-    mount(ramTypeBox, group.node, hint ? h("span", { class: "field__hint" }, hint) : null);
-  }
 
-  function drawRam() {
-    const v = current().ramGb;
-    const sizes = [...new Set([8, 16, 24, 32, 48, 64, 96, v].filter(Boolean))].sort((a, b) => a - b);
-    mount(ramBox, choiceGroup({
-      label: "Объём памяти",
-      value: v || "",
-      options: [...sizes.map((x) => ({ id: x, label: `${x} ГБ` })), { id: "", label: "Не знаю" }],
-      onChange: (x) => setCurrent({ ramGb: x || null }),
-    }).node);
-  }
+    if (b?.ddr || c?.memTypes?.length === 1) {
+      const fixedType = b?.ddr || c.memTypes[0];
+      if (cur.ramType !== fixedType) setCurrent({ ramType: fixedType });
+      mount(ramTypeBox, h("span", { class: "field__hint" }, `Тип памяти: ${fixedType} (определено автоматически)`));
+      return;
+    }
 
-  function drawPsu() {
-    const v = current().psuW;
-    const watts = [...new Set([400, 500, 600, 650, 750, 850, 1000, v].filter(Boolean))].sort((a, b) => a - b);
-    mount(psuBox, choiceGroup({
-      label: "Мощность блока питания",
-      value: v || "",
-      options: [...watts.map((x) => ({ id: x, label: `${x} Вт` })), { id: "", label: "Не знаю" }],
-      onChange: (x) => setCurrent({ psuW: x || null }),
-    }).node);
-  }
+    if (c?.memTypes?.length > 1) {
+      const group = choiceGroup({
+        label: "Тип памяти",
+        value: cur.ramType,
+        options: c.memTypes.map((t) => ({ id: t, label: t })),
+        allowDeselect: true,
+        onChange: (v) => setCurrent({ ramType: v }),
+      });
+      mount(ramTypeBox,
+        group.node,
+        h("span", { class: "field__hint" }, `Сокет ${c.socket} поддерживает DDR4 и DDR5 — укажи тип`));
+      return;
+    }
 
-  function drawChipsets() {
-    const c = cat.cpu(current().cpu);
-    const list = c ? [...cat.chipsets.values()].filter((x) => x.socket === c.socket) : [];
-    mount(chipset,
-      h("option", { value: "" }, c ? "Не знаю" : "Сначала выбери процессор"),
-      list.map((x) => h("option", { value: x.name }, x.name)));
-    chipset.value = current().chipset || "";
-    chipset.disabled = !c;
+    mount(ramTypeBox);
   }
 
   function sync() {
     const cur = current();
     cpu.set(cur.cpu || null);
     gpu.set(cur.gpu || null);
-    board.setItems(boardItems(cat.cpu(cur.cpu)?.socket));
-    board.input.placeholder = cat.cpu(cur.cpu) && !boardItems(cat.cpu(cur.cpu).socket).length
-      ? `Для ${cat.cpu(cur.cpu).socket} плат в справочнике нет — можно пропустить`
-      : "Например, b550m aorus elite";
-    board.set(cur.board || null);
+    board.setItems(boardAndChipsetItems(cat.cpu(cur.cpu)?.socket));
+    board.set(cur.board || (cur.chipset ? `chipset:${cur.chipset}` : null));
     storage.set(cur.storage || "");
+    ramSlider.set(cur.ramGb || null);
+    psuSlider.set(cur.psuW || null);
     drawRamType();
-    drawRam();
-    drawPsu();
-    drawChipsets();
     const p = hardwareProblem(cat, cur);
     problem.textContent = p || "";
     nextBtn.disabled = Boolean(p);
@@ -295,7 +310,7 @@ function stepHardware() {
   const text = h("textarea", {
     class: "textarea wizard__text",
     id: "upg-text",
-    rows: 3,
+    rows: 2,
     maxlength: 1500,
     placeholder: `Например: ${EXAMPLE}`,
     "aria-describedby": "upg-text-hint",
@@ -318,19 +333,18 @@ function stepHardware() {
     if (p.fromCommand) showCommand(false);
     mount(recognized,
       p.found.length
-        ? h("div", { class: "parsed__row" }, h("span", { class: "parsed__label" }, p.fromCommand ? "Понял из команды:" : "Понял:"), p.found.map((f) => h("span", { class: "tag tag--ok" }, icon("check", { size: 14 }), f.label)))
+        ? h("div", { class: "parsed__row" }, h("span", { class: "parsed__label" }, p.fromCommand ? "Распознано из команды:" : "Распознано:"), p.found.map((f) => h("span", { class: "tag tag--ok" }, icon("check", { size: 14 }), f.label)))
         : null,
       p.ramTypeFixed
-        ? h("p", { class: "parsed__hint" }, `У ${p.ramTypeFixed.cpu} бывает только ${p.ramTypeFixed.to}, поэтому поставил ${p.ramTypeFixed.to} вместо ${p.ramTypeFixed.from}.`)
+        ? h("p", { class: "parsed__hint" }, `Для ${p.ramTypeFixed.cpu} зафиксирован тип памяти ${p.ramTypeFixed.to}.`)
         : null,
       p.unknown.length
-        ? h("div", { class: "parsed__row" }, h("span", { class: "parsed__label" }, "Не понял:"), p.unknown.map((u) => h("span", { class: "tag tag--warn" }, u)),
-          h("span", { class: "parsed__hint" }, "Выбери это ниже вручную."))
+        ? h("div", { class: "parsed__row" }, h("span", { class: "parsed__label" }, "Не распознано:"), p.unknown.map((u) => h("span", { class: "tag tag--warn" }, u)))
         : null);
   }
   text.addEventListener("input", debounce(parseNow, 350));
 
-  // Самый точный способ: одна команда в PowerShell. Результат она сама кладёт в буфер обмена.
+  // Команда для PowerShell
   const copyLabel = h("span", null, "Скопировать команду");
   const copyBtn = h("button", {
     class: "btn btn--primary btn--sm",
@@ -338,20 +352,20 @@ function stepHardware() {
     onClick: () => copyText(HARDWARE_COMMAND).then(
       () => {
         copyLabel.textContent = "Скопировано";
-        toast("Команда скопирована. Теперь открой терминал и вставь её.");
+        toast("Команда скопирована в буфер.");
       },
-      () => toast("Не получилось скопировать: выдели команду мышкой и нажми Ctrl + C.", { tone: "bad" })),
+      () => toast("Не удалось скопировать: выделите текст команды и нажмите Ctrl + C.", { tone: "bad" })),
   }, icon("copy", { size: 18 }), copyLabel);
   const cmdBox = h("div", { class: "pscmd", id: "upg-cmd", hidden: true },
     h("ol", { class: "pscmd__steps" },
       h("li", null, "Скопируй команду кнопкой ниже."),
-      h("li", null, "Нажми Win + X и открой «Терминал» (на Windows 10 — «Windows PowerShell»)."),
+      h("li", null, "Нажми Win + X и открой «Терминал» (PowerShell)."),
       h("li", null, "Вставь команду (Ctrl + V) и нажми Enter."),
-      h("li", null, "Результат команда скопирует сама: вернись сюда и вставь его в поле выше.")),
+      h("li", null, "Результат скопируется сам — вернись сюда и вставь его в поле выше.")),
     h("pre", { class: "pscmd__code", tabindex: "0", "aria-label": "Команда для PowerShell" }, h("code", null, HARDWARE_COMMAND)),
     h("div", { class: "row pscmd__actions" },
       copyBtn,
-      h("span", { class: "field__hint" }, "Команда только читает названия деталей: ничего не меняет и никуда не отправляет.")));
+      h("span", { class: "field__hint" }, "Команда только опрашивает имена установленных компонентов.")));
   const cmdToggle = h("button", {
     class: "btn btn--sm",
     type: "button",
@@ -367,7 +381,7 @@ function stepHardware() {
   const body = h("div", { class: "hw" },
     h("div", { class: "panel hw__text" },
       h("div", { class: "hw__text-head" },
-        h("label", { class: "field__label", for: "upg-text" }, "Опиши своими словами"),
+        h("label", { class: "field__label", for: "upg-text" }, "Быстрый ввод или распознавание"),
         restoreBtn),
       text,
       h("div", { class: "row hw__text-actions" },
@@ -379,29 +393,17 @@ function stepHardware() {
             text.value = EXAMPLE;
             parseNow();
           },
-        }, "Подставить пример"),
-        h("span", { class: "field__hint", id: "upg-text-hint" }, "Можно по-русски и с ошибками: «райзен», «гигов», «бп 500».")),
+        }, "Пример")),
       cmdBox,
       recognized),
     h("div", { class: "panel hw__fields" },
       h("div", { class: "hw__grid" },
         h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-cpu" }, "Процессор"), cpu.node),
         h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-gpu" }, "Видеокарта"), gpu.node),
-        h("div", { class: "field" }, h("span", { class: "field__label" }, "Оперативная память"), ramBox, ramTypeBox),
-        h("div", { class: "field" }, h("span", { class: "field__label" }, "Системный диск"), storage.node),
-        h("div", { class: "field" }, h("span", { class: "field__label" }, "Блок питания"), psuBox,
-          h("span", { class: "field__hint" }, "Мощность написана на наклейке сбоку блока, рядом с буквой W.")),
-        h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-board" }, "Материнская плата"), board.node,
-          h("span", { class: "field__hint" }, "Необязательно. По модели пойму чипсет и тип памяти. Название — на самой плате или в «Сведениях о системе».")),
-        h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-chipset" }, "Чипсет платы"), chipset,
-          h("span", { class: "field__hint" }, "Если модель платы не знаешь. Помогает точнее посчитать шину видеокарты и предупредить про BIOS."))),
-      h("details", { class: "hw__help" },
-        h("summary", null, "Не знаешь, что внутри?"),
-        h("ul", null,
-          h("li", null, "Проще всего — кнопка «Узнать командой» вверху: команда соберёт всё сама, вместе с платой."),
-          h("li", null, "Нажми Ctrl + Shift + Esc, вкладка «Производительность»: там процессор, память, диск и видеокарта."),
-          h("li", null, "Или Win + R, набери dxdiag: процессор и память на первой вкладке, видеокарта на вкладке «Экран»."),
-          h("li", null, "Блок питания можно не указывать: я предупрежу, если для апгрейда понадобится новый.")))));
+        h("div", { class: "field" }, ramSlider.node, ramTypeBox),
+        h("div", { class: "field" }, h("span", { class: "field__label" }, "Системный накопитель"), storage.node),
+        h("div", { class: "field" }, psuSlider.node),
+        h("div", { class: "field" }, h("label", { class: "field__label", for: "upg-board" }, "Материнская плата или чипсет"), board.node))));
 
   sync();
   if (text.value.trim()) parseNow();
@@ -512,8 +514,6 @@ function stepBudget() {
 
 export function renderUpgrade(route) {
   const step = Number(route?.query?.get("step")) || 1;
-  // Пришли со стороны (или обновили страницу на первом шаге): начинаем с чистого листа.
-  if (step === 1 && !previousRoute()?.path.startsWith("/upgrade")) archiveUpgrade();
   if (step === 2) return stepGoal();
   if (step === 3) return stepBudget();
   return stepHardware();

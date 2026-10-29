@@ -40,12 +40,13 @@ export function systemFromCurrent(cat, current) {
   const cpu = cat.cpu(current.cpu);
   const gpu = current.gpu && current.gpu !== "igpu" ? cat.gpuModel(current.gpu) : null;
   const boardModel = cat.boardModel?.(current.board) || null;
+  const chipset = cat.chipset(current.chipset) || cat.chipset(boardModel?.chipset);
   return {
     cpu,
     gpu,
-    board: null,
+    board: boardModel ? { ...boardModel, pcie: chipset?.pcieGpu ?? 4 } : null,
     boardModel,
-    chipset: cat.chipset(current.chipset) || cat.chipset(boardModel?.chipset),
+    chipset,
     ramGb: Number(current.ramGb) || null,
     ramType: current.ramType || cpu?.memTypes?.[0] || null,
     storage: current.storage || null,

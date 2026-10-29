@@ -1,6 +1,7 @@
 // Блок питания: мощность, разъёмы видеокарты и процессора.
 import { gpuConnectors, epsCheck, psuLoad } from "../power.js";
 import { RANK_B, strongGpu, tierRank } from "../psuTier.js";
+import { plural } from "../format.js";
 
 export function psuWattage({ sel, add, power }) {
   const { psu, cpu, gpu } = sel;
@@ -46,12 +47,15 @@ export function psuCpuConnectors({ sel, add }) {
   if (c.missingAll) {
     add("error", "PSU_EPS_NONE", ["psu", "motherboard"], "Нечем запитать процессор",
       "У блока нет кабеля питания процессора (EPS 4+4 pin).", "psu");
-  } else if (cpu && cpu.tdpMax >= 200) {
-    add("warn", "PSU_EPS_HUNGRY", ["psu", "motherboard"], "Не хватит второго кабеля питания процессора",
-      `Плата просит ${c.need} разъёма EPS, у блока ${c.have}. Для процессора до ${cpu.tdpMax} Вт это риск перегрева разъёма.`, "psu");
   } else {
-    add("tip", "PSU_EPS_SECOND", ["psu", "motherboard"], "Второй разъём питания процессора останется пустым",
-      `Плата просит ${c.need} разъёма EPS, у блока ${c.have}. Для этого процессора не критично.`, "psu");
+    const needText = `${c.need} ${plural(c.need, ["разъём", "разъёма", "разъёмов"])} EPS`;
+    if (cpu && cpu.tdpMax >= 200) {
+      add("warn", "PSU_EPS_HUNGRY", ["psu", "motherboard"], "Не хватит второго кабеля питания процессора",
+        `Плата просит ${needText}, у блока ${c.have}. Для процессора до ${cpu.tdpMax} Вт это риск перегрева разъёма.`, "psu");
+    } else {
+      add("tip", "PSU_EPS_SECOND", ["psu", "motherboard"], "Второй разъём питания процессора останется пустым",
+        `Плата просит ${needText}, у блока ${c.have}. Для этого процессора не критично.`, "psu");
+    }
   }
 }
 
