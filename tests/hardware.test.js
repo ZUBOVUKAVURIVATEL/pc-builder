@@ -165,39 +165,29 @@ DISKS    : WDC WD10EZEX-22MFCA0 (HDD, SATA) | ADATA LEGEND 960 (SSD, NVMe) | Sam
   });
 });
 
-describe("старое железо (наблюдение 28.10)", () => {
-  test("«фуфыкс 8350, 750ти, 8 гб ддр3» — FX-8350, GTX 750 Ti, DDR3", () => {
+describe("разбор нестандартных конфигураций и fastfetch Linux", () => {
+  test("старое железо: FX-8350, GTX 750 Ti, DDR3 в тексте и выводе команды", () => {
     const r = parseHardware(cat, "фуфыкс 8350, 750ти, 8 гб ддр3, hdd, бп 500");
     assert.equal(cat.cpu(r.cpu).name, "AMD FX-8350");
     assert.equal(cat.gpuModel(r.gpu).name, "GeForce GTX 750 Ti");
     assert.equal(r.ramType, "DDR3");
     assert.deepEqual(r.unknown, []);
+
+    const cmd = parseHardware(cat, "CPU : AMD FX(tm)-8350 Eight-Core Processor\nRAM_GB : 16\nRAM_TYPE : 24\nGPU : NVIDIA GeForce GTX 750 Ti");
+    assert.equal(cmd.cpu, "cpu_fx_8350");
+    assert.equal(cmd.gpu, "gtx750ti");
+    assert.equal(cmd.ramType, "DDR3");
   });
 
-  test("вывод команды с FX: «AMD FX(tm)-8350», SMBIOS 24 = DDR3", () => {
-    const r = parseHardware(cat, "CPU : AMD FX(tm)-8350 Eight-Core Processor\nRAM_GB : 16\nRAM_TYPE : 24\nGPU : NVIDIA GeForce GTX 750 Ti");
-    assert.equal(r.cpu, "cpu_fx_8350");
-    assert.equal(r.gpu, "gtx750ti");
-    assert.equal(r.ramType, "DDR3");
-  });
-});
-
-describe("вывод fastfetch из Linux (отзыв 28.10)", () => {
-  const text = "user@pc\n-------\nOS: Arch Linux x86_64\nCPU: AMD Ryzen 5 5600 (12) @ 4.47 GHz\nGPU: NVIDIA GeForce RTX 4080 SUPER [Discrete]\nMemory: 9.10 GiB / 31.30 GiB (29%)\nSwap: 2.10 GiB / 12.30 GiB (17%)\nDisk (/): 81.09 GiB / 220.63 GiB (37%) - ext4\nLocal IP (eno1): 10.17.117.115/24\nLocale: ru_RU.UTF-8";
-
-  test("это не вывод нашей команды PowerShell", () => {
+  test("вывод fastfetch из Linux: процессор, карта, объём памяти в GiB и MiB", () => {
+    const text = "user@pc\n-------\nOS: Arch Linux x86_64\nCPU: AMD Ryzen 5 5600 (12) @ 4.47 GHz\nGPU: NVIDIA GeForce RTX 4080 SUPER [Discrete]\nMemory: 9.10 GiB / 31.30 GiB (29%)\nSwap: 2.10 GiB / 12.30 GiB (17%)\nDisk (/): 81.09 GiB / 220.63 GiB (37%) - ext4\nLocal IP (eno1): 10.17.117.115/24\nLocale: ru_RU.UTF-8";
     assert.equal(fromPowerShell(text), null);
-  });
-
-  test("процессор, карта и объём памяти; служебные строки не просят поправить", () => {
     const r = parseHardware(cat, text);
     assert.equal(r.cpu, "cpu_5600");
     assert.equal(r.gpu, "rtx4080s");
     assert.equal(r.ramGb, 32);
     assert.deepEqual(r.unknown, []);
-  });
 
-  test("память в MiB, как у neofetch", () => {
     assert.equal(parseHardware(cat, "CPU: Intel i5-12400F (12) @ 4.40GHz\nMemory: 3200MiB / 15890MiB").ramGb, 16);
   });
 });

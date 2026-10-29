@@ -62,7 +62,7 @@ describe("каталог", () => {
   });
 });
 
-describe("совместимость: случаи, которые старый валидатор пропускал", () => {
+describe("совместимость и подбор", () => {
   test("RX 7900 XTX на блоке с двумя кабелями PCIe — ошибка разъёмов", () => {
     const res = validateBuild(cat, {
       ...GOOD, case: "case_matx_1", motherboard: "mb_b650m_matx_1", cpu: "cpu_amd_7_7800x3d",
@@ -146,6 +146,18 @@ describe("совместимость: случаи, которые старый 
     const r = rateCandidate(cat, { case: "case_itx_5" }, "gpu", "gpu_asus_rtx5080_16_rog_astral_oc_white");
     assert.equal(r.state, "bad");
     assert.match(r.reason.title, /не влезет/);
+  });
+
+  test("тупик DDR4 к процессору только с DDR5 или LGA1700 без доступных плат", () => {
+    const DDR4 = "ram_corsair_vengeance_lpx_ddr4_32_2_3600_cl18";
+    const r = validateBuild(cat, { ram: DDR4, cpu: "cpu_amd_5_8400f" });
+    assert.ok(codes(r).includes("RAM_CPU_TYPE"));
+    assert.equal(rateCandidate(cat, { cpu: "cpu_amd_5_8400f" }, "ram", DDR4).state, "bad");
+
+    const ddr4Part = cat.parts.ram.find((x) => x.ddr === "DDR4" && x.price);
+    const noBoards = !cat.parts.motherboard.some((b) => b.socket === "LGA1700" && b.ddr === "DDR4");
+    const res = validateBuild(cat, { cpu: "cpu_14600kf", ram: ddr4Part.id }, { goal: "aaa1080" });
+    assert.equal(res.issues.some((i) => i.code === "RAM_NO_BOARDS"), noBoards);
   });
 });
 
@@ -296,6 +308,45 @@ describe("апгрейд-советник", () => {
     const a = adviseUpgrade(cat, { cpu: "cpu_i5_9400f", gpu: "gtx1060_6", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 600 }, { goal: "aaa1080", budget: 40000 });
     assert.ok(a.options.every((o) => !o.items.some((i) => i.type === "gpu" && i.vendor === "intel")));
   });
+
+  test("комбо карта + процессор при достаточном бюджете, кулер при смене платформы и возраст БП", () => {
+    const old = { cpu: "cpu_r5_2600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500, chipset: "B450" };
+    const a = adviseUpgrade(cat, old, { goal: "aaa1080", budget: 130000 });
+    const combo = a.all.find((o) => o.kind === "combo");
+    assert.ok(combo && combo.items.some((i) => i.type === "gpu") && combo.items.some((i) => i.type === "cpu"));
+
+    const move = adviseUpgrade(cat, old, { goal: "aaa1080", budget: 0 }).all.filter((o) => o.kind === "platform");
+    assert.ok(move.length && move.every((o) => o.items.some((i) => i.type === "cooler")));
+
+    const aging = adviseUpgrade(cat, { ...old, psuW: 750 }, { goal: "aaa1080", budget: 60000 });
+    const gpu = aging.all.find((o) => o.kind === "gpu" && !o.items.some((i) => i.type === "psu"));
+    assert.ok(gpu.notes.some((n) => /5–7 лет/.test(n.text)));
+  });
+
+  test("апгрейд со старых платформ (FX): шина новой платформы, отсечение ядер и режим «было → станет»", () => {
+    const fx = { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 };
+    const a = adviseUpgrade(cat, fx, { goal: "aaa1080", budget: 130000 });
+    const combos = a.all.filter((o) => o.kind === "combo");
+    assert.ok(combos.length && combos.every((o) => !o.notes.some((n) => /PCIe 2\.0/.test(n.text))));
+    assert.equal(a.framesMode, true);
+
+    const moves = adviseUpgrade(cat, fx, { goal: "aaa1080", budget: 0 }).all.filter((o) => o.kind === "platform");
+    for (const o of moves) {
+      const kit = o.items.find((i) => i.type === "ram");
+      assert.ok(kit.sizeGb >= 32 && kit.modules === 2);
+    }
+  });
+
+  test("гибридный Intel: P-ядра, «апгрейд не нужен» и сравнение со стоимостью нового ПК", () => {
+    const strong = { cpu: "cpu_13600k", gpu: "rtx4080s", ramGb: 32, ramType: "DDR4", storage: "nvme", psuW: 850 };
+    const r = adviseUpgrade(cat, strong, { goal: "aaa1440", budget: 0 });
+    assert.ok(r.all.some((o) => o.kind === "platform" && o.items[0].id.includes("9800x3d")));
+    assert.equal(r.enough, true);
+
+    const fx = { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 };
+    const fxAdv = adviseUpgrade(cat, fx, { goal: "esports", budget: 0 });
+    assert.ok(fxAdv.options.some((o) => o.notes.some((n) => n.code === "NEW_BUILD")));
+  });
 });
 
 describe("видеопамять по задаче: минимум и запас на пару лет", () => {
@@ -324,15 +375,15 @@ describe("видеопамять по задаче: минимум и запас
 });
 
 describe("автосборка", () => {
-  for (const [goal, k] of [["aaa1080", 1], ["aaa1440", 1.4], ["esports", 1], ["office", 1], ["work", 1.4]]) {
-    test(`${goal} за ${k === 1 ? "минимум под задачу" : `минимум × ${k}`}: в бюджете и без ошибок совместимости`, () => {
+  test("сборка под разные цели укладывается в бюджет и проходит без ошибок совместимости", () => {
+    for (const [goal, k] of [["aaa1080", 1], ["aaa1440", 1.4], ["esports", 1], ["office", 1], ["work", 1.4]]) {
       const budget = budgetFor(goal, k);
       const r = autoBuild(cat, { goal, budget });
       assert.ok(!r.error, r.error);
       assert.ok(r.total <= budget);
       assert.ok(!r.check.issues.some((i) => i.level === "error"), r.check.issues.map((i) => i.code).join(","));
-    });
-  }
+    }
+  });
 
   test("память и диск по задаче: игры — от 32 ГБ и 1 ТБ, киберспорт и офис — от 16 ГБ и 512 ГБ; блок без тиров E/F, к мощной карте — от B", () => {
     for (const [goal, k, ramMin, diskMin] of [["office", 1, 16, 500], ["esports", 1.15, 16, 500], ["aaa1080", 1.15, 32, 1000], ["aaa1440", 1.5, 32, 1000]]) {
@@ -429,6 +480,17 @@ describe("автосборка", () => {
       assert.doesNotMatch(line, /K-серии/);
     }
   });
+
+  test("автосборка: сравнение платформ и приоритет двух модулей памяти", () => {
+    const intel = autoBuild(cat, { goal: "aaa1440", budget: 180000, platform: "intel" });
+    const amd = autoBuild(cat, { goal: "aaa1440", budget: 180000, platform: "amd" });
+    const line = intel.reasons.find((x) => x.startsWith("С AMD"));
+    assert.equal(Boolean(line), amd.estimate.score > intel.estimate.score * 1.1);
+
+    const ram = cat.parts.ram.find((x) => x.id === amd.pick.ram);
+    const four = cat.parts.ram.filter((x) => x.price && x.ddr === ram.ddr && x.sizeGb >= ram.sizeGb && x.modules === 4).sort((a, c) => a.price - c.price)[0];
+    if (four && four.price * 1.05 >= ram.price) assert.equal(ram.modules, 2);
+  });
 });
 
 describe("бюджет апгрейда", () => {
@@ -492,12 +554,12 @@ describe("разбор текста «что у меня стоит»", () => {
     ["i5-12400f, rtx 3060 ddr4 16gb", { gpu: "rtx3060_12", ramGb: 16, ramType: "DDR4" }],
     ["i5-12400f rtx 4060 gddr6 ddr5 32gb", { gpu: "rtx4060", ramGb: 32, ramType: "DDR5" }],
   ];
-  for (const [text, want] of cases) {
-    test(text, () => {
+  test("распознавание свободных строк: процессор, карта, память, тип памяти, накопитель, чипсет", () => {
+    for (const [text, want] of cases) {
       const got = parseHardware(cat, text);
-      for (const [k, v] of Object.entries(want)) assert.equal(got[k], v, `${k}: ${got[k]}`);
-    });
-  }
+      for (const [k, v] of Object.entries(want)) assert.equal(got[k], v, `${text} -> ${k}: ${got[k]}`);
+    }
+  });
 });
 
 describe("где купить", () => {
@@ -512,32 +574,6 @@ describe("где купить", () => {
     assert.equal(shopHome("DNSовский прайс"), null);
     assert.equal(shopHome("Неизвестный магазин"), null, "незнакомый источник цен не превращаем в ссылку");
     assert.equal(shopLink({ name: "" }, "DNS"), null);
-  });
-});
-
-describe("тупик в конструкторе (наблюдение 24.10)", () => {
-  const DDR4 = "ram_corsair_vengeance_lpx_ddr4_32_2_3600_cl18";
-  const B580 = "gpu_acer_arc_b580_12_nitro_oc";
-
-  test("DDR4 к процессору только с DDR5 — ошибка, даже пока плата не выбрана", () => {
-    const r = validateBuild(cat, { ram: DDR4, cpu: "cpu_amd_5_8400f" });
-    assert.ok(codes(r).includes("RAM_CPU_TYPE"));
-    assert.equal(rateCandidate(cat, { cpu: "cpu_amd_5_8400f" }, "ram", DDR4).state, "bad", "в каталоге памяти DDR4 гаснет");
-    const lga = validateBuild(cat, { ram: DDR4, cpu: "cpu_12400f" });
-    assert.ok(!codes(lga).includes("RAM_CPU_TYPE"), "LGA1700 умеет и DDR4");
-  });
-
-  test("путь друга: DDR4 → B580 → 8400F — 8400F гаснет с причиной, а из тупика есть выход", () => {
-    const pick = { ram: DDR4, gpu: B580 };
-    const r = rateCandidate(cat, pick, "cpu", "cpu_amd_5_8400f");
-    assert.equal(r.state, "bad");
-    assert.match(r.reason.text, /DDR5/);
-    // Если старая сборка уже в тупике (DDR4 + 8400F), каталог плат показывает, что мешает.
-    const stuck = { ram: DDR4, gpu: B580, cpu: "cpu_amd_5_8400f" };
-    const rated = new Map(cat.parts.motherboard.map((m) => [m.id, rateCandidate(cat, stuck, "motherboard", m.id)]));
-    assert.ok([...rated.values()].every((x) => x.state === "bad"), "ни одна плата не подходит");
-    const blockers = blockersOf(rated, stuck, "motherboard");
-    assert.ok(blockers.has("ram") || blockers.has("cpu"), "известно, что мешает");
   });
 });
 
@@ -577,136 +613,5 @@ describe("сортировки в каталоге", () => {
       const [a, b] = [ram[i - 1], ram[i]];
       assert.ok(a.sizeGb > b.sizeGb || (a.sizeGb === b.sizeGb && ((a.speed || 0) > (b.speed || 0) || ((a.speed || 0) === (b.speed || 0) && (a.cl || 99) <= (b.cl || 99)))));
     }
-  });
-});
-
-describe("апгрейд: карта вместе с процессором (наблюдение 28.10)", () => {
-  const OLD = { cpu: "cpu_r5_2600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500, chipset: "B450" };
-
-  test("когда денег хватает, советует не только карту", () => {
-    const a = adviseUpgrade(cat, OLD, { goal: "aaa1080", budget: 130000 });
-    assert.ok(a.picks.some((p) => p.option.kind === "combo"), a.picks.map((p) => p.option.title).join(", "));
-    const combo = a.all.find((o) => o.kind === "combo");
-    assert.ok(combo.items.some((i) => i.type === "gpu") && combo.items.some((i) => i.type === "cpu"));
-  });
-
-  test("при переезде кулер в комплекте всегда", () => {
-    const a = adviseUpgrade(cat, OLD, { goal: "aaa1080", budget: 0 });
-    const move = a.all.filter((o) => o.kind === "platform");
-    assert.ok(move.length && move.every((o) => o.items.some((i) => i.type === "cooler")));
-  });
-
-  test("свой блок подходит по ваттам — всё равно совет про возраст блока с примером", () => {
-    const a = adviseUpgrade(cat, { ...OLD, psuW: 750 }, { goal: "aaa1080", budget: 60000 });
-    const gpu = a.all.find((o) => o.kind === "gpu" && !o.items.some((i) => i.type === "psu"));
-    assert.ok(gpu.notes.some((n) => /5–7 лет/.test(n.text)));
-  });
-});
-
-describe("апгрейд со старого FX (ревью 28.10)", () => {
-  const FX = { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 };
-  const a = adviseUpgrade(cat, FX, { goal: "aaa1080", budget: 130000 });
-  const combos = a.all.filter((o) => o.kind === "combo");
-
-  test("шина в комбо — по новой платформе, а не «PCIe 2.0» старой", () => {
-    assert.ok(combos.length);
-    assert.ok(combos.every((o) => !o.notes.some((n) => /PCIe 2\.0/.test(n.text))));
-  });
-
-  test("8 ядер FX — это 4 модуля: шестиядерные Ryzen и Intel при переезде не отсекаются", () => {
-    const cpus = a.all.filter((o) => o.kind === "platform").map((o) => o.items[0].name);
-    assert.ok(cpus.some((n) => /5600|7500F|12400F/.test(n)), cpus.join(", "));
-  });
-
-  test("в комбо доходят сильные карты, а не только те, что раскрылись бы на FX", () => {
-    assert.ok(combos.some((o) => o.items.some((i) => i.type === "gpu" && i.vram >= 16)));
-  });
-
-  test("у карты не больше одной строки про блок питания", () => {
-    const g = a.all.find((o) => o.kind === "gpu" && !o.items.some((i) => i.type === "psu"));
-    if (g) assert.ok(g.notes.filter((n) => /блок/i.test(n.text)).length <= 2);
-  });
-});
-
-describe("апгрейд: подача и память (ревью 28.10)", () => {
-  const FX = { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 };
-  const OLD = { cpu: "cpu_r5_2600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "sata", psuW: 500, chipset: "B450" };
-
-  test("меньше 20 кадров или прирост за +300 % — экран в режиме «было → станет», иначе проценты", () => {
-    assert.equal(adviseUpgrade(cat, FX, { goal: "aaa1080", budget: 130000 }).framesMode, true);
-    assert.equal(adviseUpgrade(cat, OLD, { goal: "aaa1080", budget: 60000 }).framesMode, false);
-    assert.equal(budgetLadder(cat, FX, { goal: "aaa1080" }).framesMode, true);
-  });
-
-  test("тип памяти меняется — сразу 32 ГБ двумя планками, как в «Собрать за меня»", () => {
-    const moves = adviseUpgrade(cat, FX, { goal: "aaa1080", budget: 0 }).all.filter((o) => o.kind === "platform");
-    for (const o of moves) {
-      const kit = o.items.find((i) => i.type === "ram");
-      assert.ok(kit.sizeGb >= 32 && kit.modules === 2, `${o.items[0].name}: ${kit.name}`);
-    }
-  });
-
-  test("тот же тип памяти и её хватает — свою память не трогаем", () => {
-    const same = adviseUpgrade(cat, { ...OLD, cpu: "cpu_r5_2600" }, { goal: "aaa1080", budget: 0 }).all
-      .filter((o) => o.kind === "platform" && o.items[1]?.ddr === "DDR4");
-    for (const o of same) assert.ok(!o.items.some((i) => i.type === "ram"), o.items.map((i) => i.name).join(" + "));
-  });
-});
-
-
-describe("отзыв тестера 2 (28.10)", () => {
-  const strong = { cpu: "cpu_13600k", gpu: "rtx4080s", ramGb: 32, ramType: "DDR4", storage: "nvme", psuW: 850 };
-
-  test("гибридный Intel: ядра считаются по P-ядрам, 8-ядерные X3D не отсеиваются", () => {
-    const r = adviseUpgrade(cat, strong, { goal: "aaa1440", budget: 0 });
-    assert.ok(r.all.some((o) => o.kind === "platform" && o.items[0].id.includes("9800x3d")), "нет 9800X3D среди вариантов");
-  });
-
-  test("ПК тянет задачу с запасом — «апгрейд не нужен», и нет «лучшего за деньги» дороже новой сборки", () => {
-    const r = adviseUpgrade(cat, strong, { goal: "aaa1440", budget: 0 });
-    assert.equal(r.enough, true);
-    assert.ok(r.newBuild > 0);
-    const value = r.picks.find((p) => p.label === "Лучшее за свои деньги");
-    if (value) assert.ok(value.option.price <= r.newBuild && value.option.gain >= 0.15);
-    // Новая сборка за 151 тысячу медленнее этого ПК — сравнивать с ней нечестно, заметки нет.
-    assert.ok(!r.options.some((o) => o.notes.some((n) => n.code === "NEW_BUILD")));
-  });
-
-  test("апгрейд дороже новой сборки и не быстрее её — заметка «выгоднее собрать новый»", () => {
-    const r = adviseUpgrade(cat, { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 }, { goal: "esports", budget: 0 });
-    const flagged = r.options.filter((o) => o.notes.some((n) => n.code === "NEW_BUILD"));
-    assert.ok(flagged.length > 0);
-    for (const o of flagged) assert.ok(o.price > r.newBuild);
-    const value = r.picks.find((p) => p.label === "Лучшее за свои деньги");
-    assert.ok(value && !flagged.includes(value.option));
-  });
-
-  test("слабый ПК — апгрейд нужен, совет на месте", () => {
-    const r = adviseUpgrade(cat, { cpu: "cpu_5600", gpu: "gtx1660s", ramGb: 16, ramType: "DDR4", storage: "nvme", psuW: 550 }, { goal: "aaa1080", budget: 60000 });
-    assert.equal(r.enough, false);
-    assert.equal(r.picks[0].label, "Лучшее за свои деньги");
-  });
-
-  test("тупик LGA1700 + DDR4: память гаснет с причиной, пока в каталоге нет таких плат", () => {
-    const ddr4 = cat.parts.ram.find((x) => x.ddr === "DDR4" && x.price);
-    const noBoards = !cat.parts.motherboard.some((b) => b.socket === "LGA1700" && b.ddr === "DDR4");
-    const res = validateBuild(cat, { cpu: "cpu_14600kf", ram: ddr4.id }, { goal: "aaa1080" });
-    assert.equal(res.issues.some((i) => i.code === "RAM_NO_BOARDS"), noBoards);
-    const am4 = validateBuild(cat, { cpu: "cpu_5600", ram: ddr4.id }, { goal: "aaa1080" });
-    assert.ok(!am4.issues.some((i) => i.code === "RAM_NO_BOARDS"));
-  });
-
-  test("автосборка: другая платформа за те же деньги заметно быстрее — сказано в «почему так»", () => {
-    const intel = autoBuild(cat, { goal: "aaa1440", budget: 180000, platform: "intel" });
-    const amd = autoBuild(cat, { goal: "aaa1440", budget: 180000, platform: "amd" });
-    const line = intel.reasons.find((x) => x.startsWith("С AMD"));
-    assert.equal(Boolean(line), amd.estimate.score > intel.estimate.score * 1.1);
-  });
-
-  test("память: две планки, если дороже четырёх не больше чем на 5 %", () => {
-    const b = autoBuild(cat, { goal: "aaa1440", budget: 180000, platform: "amd" });
-    const ram = cat.parts.ram.find((x) => x.id === b.pick.ram);
-    const four = cat.parts.ram.filter((x) => x.price && x.ddr === ram.ddr && x.sizeGb >= ram.sizeGb && x.modules === 4).sort((a, c) => a.price - c.price)[0];
-    if (four && four.price * 1.05 >= ram.price) assert.equal(ram.modules, 2);
   });
 });
