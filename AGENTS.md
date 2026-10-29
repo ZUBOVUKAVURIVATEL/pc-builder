@@ -1,49 +1,35 @@
-# Engineering Rules & Guidelines (AGENTS.md)
+# Правила для тех, кто правит проект (люди и ИИ-агенты)
 
-This document establishes the development standards for the PC Builder codebase for developers and AI agents.
+PC Builder — учебный проект для демо-экзамена (сдача — середина ноября 2026). Решения о продукте принимает автор. Здесь — что можно делать без спроса, а что нельзя.
 
----
+## Рамки до сдачи
 
-## 1. Ponytail Mode (Minimal Sufficient Code)
+- Чиним только логические ошибки и то, о чём попросил автор. Новых разделов, категорий железа и функций не добавляем: «вширь не растём».
+- Цены в каталоге — DNS на 27–28.10.2026, финальные. Не трогаем.
+- Данные в справочнике — только из источника: тест, таблица автора, официальная спецификация. Источник пишем в комментарии миграции. Оценку без источника помечаем `verify = 1`. Сгенерированные или «по памяти» данные не вносим.
 
-*"The best code is the code never written."*
+## Что не удалять без согласия автора
 
-- **Smallest Complete Diff**: Choose the simplest solution that fully solves the problem. No wrappers, factories of factories, speculative "for later" abstractions, or gratuitous indirection layers.
-- **YAGNI**: Never add features, options, or configuration parameters nobody asked for.
-- **Deletion Beats Addition**: If an entity, helper, or duplicate check can be removed or merged without loss of intent, delete it.
-- **Reuse Built-ins & Surrounding Code**: Use existing project utilities (DOM helper `h()`, store subscriptions, tokens, components like `steppedSlider`, `combo`, `choiceGroup`) or native platform capabilities (Node.js built-ins, standard DOM APIs) before inventing bicycles or adding third-party dependencies.
-- **Awareness**: Always clearly understand boundaries, known limits, and potential risks when editing or proposing code.
+- **Тесты.** Тест удаляется только вместе с поведением, которое он проверяет. Тесты можно переименовать, сгруппировать по смыслу и склеить, но каждая проверка (`assert`) должна остаться. Число тестов после правки не меньше, чем до.
+- **Тексты интерфейса.** Голос сайта — решение автора: кот-помощник говорит на «ты», от первого лица, простыми словами. Сайт — личная страничка сборщика, а не магазин, поэтому цены — «ориентир, проверь у продавца». Не переписываем в казённый тон и не смешиваем «ты» и «вы».
+- **Подсказки, которые объясняют безопасность и доверие.** Например: «команда только читает названия деталей, ничего не меняет и никуда не отправляет».
+- **Галочку согласия на обработку персональных данных** в заявке.
+- **Решения автора, записанные в коде комментарием** («решение автора 28.10: …»). Поменять их можно, только спросив автора.
 
----
+## Как писать код
 
-## 2. Architecture & Codebase Principles
+- Самый маленький diff, который решает задачу целиком. Без абстракций «на будущее».
+- Ванильный JS и модули ES, без зависимостей и сборщиков. Сервер — Node.js без пакетов.
+- Используем то, что уже есть: `h()`, `store`, компоненты из `public/js/ui`, токены из `tokens.css` (цвета — только переменными).
+- Справочник и ассортимент меняются новой миграцией в `db/migrations` (номер — следующий по порядку), затем `npm run db:migrate`. Готовые строки не переписываем через `INSERT OR REPLACE` молча: если меняем значение, пишем в миграции, откуда новое.
 
-- **Mechanical Sympathy**: Flat, readable, honest code. No blind allocations, redundant DOM redraws, or excessive object copying.
-- **Pure Vanilla JS & DOM**: Lightweight reactive flow backed by a flat store (`store.js`) and declarative DOM helper `h()`. No heavy client-side frameworks.
-- **Component Isolation**: Each UI component encapsulates its own state, returning `{ node, set, get }`. Components must not cause implicit global side-effects (e.g. unsolicited toast notifications on routine actions, unintended focus shifting, or forced defaults).
-- **Design System & Tokens**:
-  - All colors, fonts, radii, and spacings must strictly reference CSS variables from `tokens.css`.
-  - No random hardcoded `#hex` values in component or screen stylesheets.
-  - Strict binary theme model (`light` ⇄ `dark`), inheriting from the OS preference by default and togglable by the user.
+## Проверка
 
----
+- `npm test` — все тесты зелёные.
+- Поменял экран — открой его в браузере в светлой и тёмной теме, на широком экране и на телефоне.
+- Поменял цифры, которые есть в `docs/demo-script.md`, — поправь сценарий показа.
 
-## 3. Testing Hygiene
+## Коммиты
 
-- The project uses the native Node.js test runner (`node --test`).
-- **Domain-Oriented Grouping**: Tests are organized strictly by domain (catalog, compatibility, power, performance, autobuild, upgrade advisor, pricing, API), never by dates, personal reviewer names, or diary-style logs.
-- **No Artificially Inflated Counts**: Parameterized datasets must be verified inside concise, clear assertions without spawning dozens of identical test cases just for number vanity.
-- **100% Green Status**: Every change must pass `npm test` without failures.
-
----
-
-## 4. Git Commit Standards
-
-- Clean, concise Conventional Commits:
-  - `feat: <summary>` — new feature or capability.
-  - `fix: <summary>` — bug fix.
-  - `refactor: <summary>` — structure/cleanup without behavioral regression.
-  - `style: <summary>` — visual or formatting adjustments.
-  - `test: <summary>` — test suite cleanup or updates.
-  - `docs: <summary>` — documentation changes.
-- Short single-line messages describing the exact change. No essays or rambling commit bodies.
+- Сообщение по-русски: что поменялось и зачем, понятно автору без чтения кода. Первая строка — коротко, ниже — подробности списком, если правок несколько.
+- Отзыв, по которому сделана правка, упоминаем в сообщении («по отзыву тестера 2»), чтобы автор мог найти связь.

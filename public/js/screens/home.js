@@ -5,6 +5,7 @@ import { navigate } from "../core/router.js";
 import { mascot } from "../ui/mascot.js";
 import { icon } from "../ui/icons.js";
 import { normalizeTrackCode } from "./track.js";
+import { budgetFloor } from "../engine/autobuild.js";
 
 function illusUpgrade() {
   return svg("svg", { viewBox: "0 0 120 96", class: "choice__art", "aria-hidden": "true" },
@@ -33,6 +34,16 @@ function illusBuild() {
       svg("rect", { x: 4, y: 62, width: 46, height: 15, rx: 3, fill: "var(--brand)" }),
       svg("circle", { cx: 17, cy: 69.5, r: 5, fill: "none", stroke: "#fff", "stroke-width": 1.6 }),
       svg("circle", { cx: 34, cy: 69.5, r: 5, fill: "none", stroke: "#fff", "stroke-width": 1.6 })));
+}
+
+/** Почему апгрейд: новая игровая сборка против одной видеокарты уровня RTX 4060 (индекс от 90; Arc не берём — старым ПК без Resizable BAR он не подходит) — по ценам каталога. */
+function upgradeHint(cat) {
+  if (!cat) return null;
+  const build = budgetFloor(cat, { goal: "aaa1080" }).forGoal;
+  const gpu = Math.min(...cat.parts.gpu.filter((g) => g.price && g.sold !== false && (g.perf || 0) >= 90 && g.vendor !== "intel").map((g) => g.price));
+  if (!build || !Number.isFinite(gpu)) return null;
+  const k = (x) => `${Math.ceil(x / 1000).toLocaleString("ru-RU")} 000 ₽`; // «от» — значит не меньше: округляем вверх
+  return h("p", { class: "home__why" }, `Сейчас новая игровая сборка — от ${k(build)}, а видеокарта уровня RTX 4060 в старый ПК — от ${k(gpu)}.`);
 }
 
 function choice(href, art, title, text) {
@@ -72,7 +83,8 @@ export function renderHome() {
           h("p", null, "Расскажи, что у тебя стоит, и я покажу, что даст больше всего кадров за свои деньги, а что можно оставить. Или соберём новый: несовместимое я просто не дам поставить.")),
         h("div", { class: "home__choices" },
           choice("#/upgrade", illusUpgrade(), "Прокачать мой ПК", "Найду узкое место, остальное оставим. Сейчас это выгоднее всего"),
-          choice("#/build", illusBuild(), "Собрать новый", "Соберу под задачу сам или помогу по шагам")))),
+          choice("#/build", illusBuild(), "Собрать новый", "Соберу под задачу сам или помогу по шагам")),
+        upgradeHint(store.get("catalog")))),
     servicesBlock());
 }
 

@@ -29,12 +29,49 @@ if (!login || !["manager", "admin"].includes(role)) {
   process.exit(1);
 }
 
+// Пароль при вводе не показываем: терминал переводим в «сырой» режим и читаем символы сами,
+// ничего не печатая. Иначе пароль остаётся на экране и в логе консоли.
+let pipedLines = null;
+async function askHidden(question) {
+  if (!input.isTTY) {
+    // Ввод из файла или трубы: экрана нет, показывать нечего. Строки читаем одним потоком на оба вопроса.
+    pipedLines ??= readline.createInterface({ input, terminal: false })[Symbol.asyncIterator]();
+    const { value } = await pipedLines.next();
+    return value ?? "";
+  }
+  output.write(question);
+  input.setRawMode(true);
+  input.resume();
+  input.setEncoding("utf8");
+  return new Promise((resolve) => {
+    let value = "";
+    const onData = (chunk) => {
+      for (const ch of chunk) {
+        if (ch === "\r" || ch === "\n") {
+          input.setRawMode(false);
+          input.pause();
+          input.off("data", onData);
+          output.write("\n");
+          resolve(value);
+          return;
+        }
+        if (ch === "\u0003") { // Ctrl+C
+          input.setRawMode(false);
+          output.write("\n");
+          process.exit(130);
+        }
+        if (ch === "\u007f" || ch === "\b") value = value.slice(0, -1); // Backspace
+        else if (ch >= " ") value += ch;
+      }
+    };
+    input.on("data", onData);
+  });
+}
+
 let password = process.env.PCB_PASSWORD;
 if (!password) {
-  const rl = readline.createInterface({ input, output });
-  password = await rl.question("Пароль (от 8 символов): ");
-  const again = await rl.question("Ещё раз: ");
-  rl.close();
+  password = await askHidden("Пароль (от 8 символов, при вводе не виден): ");
+  const again = await askHidden("Ещё раз: ");
   if (password !== again) {
     console.log("Пароли не совпали.");
     process.exit(1);
