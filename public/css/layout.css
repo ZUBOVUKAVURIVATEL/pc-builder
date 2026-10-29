@@ -55,44 +55,30 @@
   letter-spacing: -0.01em;
 }
 
-.brand__store {
-  padding: 0.25rem 0.75rem;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 220px;
-}
-
 .topnav {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.35rem;
   margin-left: auto;
 }
 
 .topnav__link {
-  padding: 0.55rem 0.9rem;
-  border-radius: var(--r-pill);
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--r-control);
   color: var(--ink-2);
   font-weight: 600;
   font-size: var(--fs-sm);
   text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .topnav__link:hover {
-  background: var(--surface-3);
+  background: var(--surface-2);
   color: var(--ink);
 }
 
 .topnav__link[aria-current="page"] {
-  background: var(--surface);
+  background: var(--surface-3);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 
 .topbar__tools {
@@ -194,9 +180,6 @@ body[data-area="staff"] .topnav {
   }
   .topbar__tools {
     margin-left: auto;
-  }
-  .brand__store {
-    display: none;
   }
 }
 
