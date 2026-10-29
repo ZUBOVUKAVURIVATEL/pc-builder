@@ -16,7 +16,7 @@ export async function api(method, url, body) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, "Нет связи с сервером. Проверьте, что он запущен.");
+    throw new ApiError(0, "Нет связи с сервером. Проверь, что он запущен.");
   }
   let data = null;
   try {

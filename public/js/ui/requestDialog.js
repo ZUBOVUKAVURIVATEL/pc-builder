@@ -17,6 +17,7 @@ export function openRequestDialog({ payload, summary }) {
   const name = h("input", { class: "input", name: "name", autocomplete: "name", required: true, maxlength: 80, placeholder: "Как к тебе обращаться" });
   const contact = h("input", { class: "input", name: "contact", autocomplete: "tel", required: true, maxlength: 120, placeholder: "+7 900 000-00-00 или @ник в Telegram" });
   const comment = h("textarea", { class: "textarea", name: "comment", maxlength: 1000, rows: 3, placeholder: "Когда удобно забрать, что ещё важно" });
+  const consent = h("input", { type: "checkbox", required: true });
   const submit = h("button", { class: "btn btn--primary btn--lg btn--block", type: "submit", disabled: Boolean(offline) }, "Отправить заявку");
 
   const body = h("div", { class: "dialog__body" });
@@ -32,6 +33,7 @@ export function openRequestDialog({ payload, summary }) {
   const problem = () => {
     if (name.value.trim().length < 2) return [name, "Укажи имя, чтобы я знал, как к тебе обращаться."];
     if (contact.value.trim().length < 5) return [contact, "Укажи телефон, почту или ник в Telegram: иначе я не смогу с тобой связаться."];
+    if (!consent.checked) return [consent, "Поставь галочку согласия: без неё я не могу использовать контакт."];
     return null;
   };
 
@@ -41,7 +43,7 @@ export function openRequestDialog({ payload, summary }) {
     onSubmit: async (e) => {
       e.preventDefault();
       err.textContent = "";
-      for (const el of [name, contact]) el.removeAttribute("aria-invalid");
+      for (const el of [name, contact, consent]) el.removeAttribute("aria-invalid");
       const bad = problem();
       if (bad) {
         bad[0].setAttribute("aria-invalid", "true");
@@ -68,7 +70,7 @@ export function openRequestDialog({ payload, summary }) {
     h("label", { class: "field" }, h("span", { class: "field__label" }, "Имя"), name),
     h("label", { class: "field" }, h("span", { class: "field__label" }, "Телефон, Telegram или почта"), contact),
     h("label", { class: "field" }, h("span", { class: "field__label" }, "Комментарий"), comment),
-    h("p", { class: "field__hint muted", style: "text-align: center; margin: 0.25rem 0;" }, "Отправляя заявку, даёшь согласие на связь по указанным контактам."),
+    h("label", { class: "check" }, consent, h("span", null, "Согласен, чтобы мои данные использовали, чтобы связаться со мной по заявке")),
     err,
     offline ? h("p", { class: "form-error" }, "Это демо-версия сайта: заявки здесь не отправляются. Список деталей со ссылками в магазин — в «Соберу сам: где купить детали».") : null,
     submit);
@@ -89,7 +91,7 @@ export function openRequestDialog({ payload, summary }) {
                 await navigator.clipboard.writeText(res.code);
                 toast("Номер скопирован");
               } catch {
-                toast("Не удалось скопировать — перепишите номер", { tone: "warn" });
+                toast("Не получилось скопировать — перепиши номер", { tone: "warn" });
               }
             },
           }, icon("copy", { size: 18 }), "Скопировать номер"),

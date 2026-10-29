@@ -7,7 +7,7 @@ export function unknownPrices({ sel, add }) {
   if (!unknown.length) return;
   const names = unknown.map(([type]) => PART_SHORT[type].toLowerCase()).join(", ");
   add("warn", "PRICE_UNKNOWN", unknown.map(([type]) => type), "Не у всех деталей есть цена",
-    `Цену уточняйте: ${names}. Итог посчитан без них.`);
+    `Цену уточни у продавца: ${names}. Итог посчитан без них.`);
 }
 
 export function budget({ add, budget, total }) {

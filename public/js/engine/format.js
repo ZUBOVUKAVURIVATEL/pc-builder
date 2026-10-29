@@ -3,7 +3,7 @@
 const nf = new Intl.NumberFormat("ru-RU");
 
 export function rub(value) {
-  if (value == null || !Number.isFinite(Number(value))) return "цену уточняйте";
+  if (value == null || !Number.isFinite(Number(value))) return "цену уточни";
   return `${nf.format(Math.round(Number(value)))} ₽`;
 }
 

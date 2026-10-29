@@ -49,7 +49,7 @@ export function renderTopbar() {
 export function priceNote(meta) {
   const src = meta?.pricesSource ? ` ${meta.pricesSource}` : "";
   const when = meta?.pricesAsOf ? ` на ${date(meta.pricesAsOf)}` : "";
-  return `Цены по каталогу${src}${when}`;
+  return `Цены по каталогу${src}${when}. Перед покупкой проверь цену у продавца.`;
 }
 
 /** То же, но название магазина-источника — ссылка на его сайт. */
@@ -60,7 +60,7 @@ function priceNoteNode(meta) {
   return [
     "Цены по каталогу ",
     h("a", { href: home.url, target: "_blank", rel: "noopener noreferrer" }, home.shop),
-    when,
+    `${when}. Перед покупкой проверь цену у продавца.`,
   ];
 }
 

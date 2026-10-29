@@ -205,7 +205,7 @@ function stepHardware() {
     placeholder: "Например, B550 или B550M Aorus Elite",
     limit: 60,
     clearable: true,
-    emptyText: "Не найдено в базе. Введите модель платы или чипсет вручную.",
+    emptyText: "Такой платы нет в справочнике. Напиши хотя бы чипсет, например B550 — этого хватит.",
     onChange: (id) => {
       if (!id) {
         setCurrent({ board: null, chipset: null });
@@ -354,7 +354,7 @@ function stepHardware() {
         copyLabel.textContent = "Скопировано";
         toast("Команда скопирована в буфер.");
       },
-      () => toast("Не удалось скопировать: выделите текст команды и нажмите Ctrl + C.", { tone: "bad" })),
+      () => toast("Не получилось скопировать: выдели команду мышкой и нажми Ctrl + C.", { tone: "bad" })),
   }, icon("copy", { size: 18 }), copyLabel);
   const cmdBox = h("div", { class: "pscmd", id: "upg-cmd", hidden: true },
     h("ol", { class: "pscmd__steps" },

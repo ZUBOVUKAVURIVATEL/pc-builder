@@ -280,7 +280,7 @@ export function renderPrices({ container, user }) {
       h("div", { class: "prices__toolbar" }, tabs, search),
       h("div", { class: "prices__bar" },
         editable
-          ? h("p", { class: "prices__hint" }, "Измените цену и нажмите Enter: она сразу появится на сайте. Пустое поле — «цену уточняйте». Много цен разом удобнее поменять в таблице: скачайте её, поправьте в Excel и загрузите обратно (CSV или xlsx).")
+          ? h("p", { class: "prices__hint" }, "Измените цену и нажмите Enter: она сразу появится на сайте. Пустое поле — «цену уточни». Много цен разом удобнее поменять в таблице: скачайте её, поправьте в Excel и загрузите обратно (CSV или xlsx).")
           : h("p", { class: "prices__hint" }, "Менять цены может администратор."),
         actions),
       importBox,

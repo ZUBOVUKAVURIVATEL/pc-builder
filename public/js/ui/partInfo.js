@@ -1,5 +1,5 @@
 // Короткие человеческие описания деталей: одна строка характеристик вместо таблицы.
-import { gb, num } from "../engine/format.js";
+import { gb, num, plural } from "../engine/format.js";
 
 export function specsLine(item) {
   if (!item) return "";
@@ -9,7 +9,10 @@ export function specsLine(item) {
     case "gpu":
       return [`${item.vram} ГБ ${item.vramType}`.trim(), item.lengthMm ? `${item.lengthMm} мм` : null, item.tdp ? `${item.tdp} Вт` : null].filter(Boolean).join(", ");
     case "motherboard":
-      return [item.socket, item.chipsetName, item.formFactor, item.ddr, item.wifi ? "Wi-Fi" : null].filter(Boolean).join(", ");
+      return [item.socket, item.chipsetName, item.formFactor, item.ddr,
+        item.ramSlots ? `${item.ramSlots} ${plural(item.ramSlots, ["слот", "слота", "слотов"])} памяти${item.maxRamGb ? ` до ${item.maxRamGb} ГБ` : ""}` : null,
+        item.m2Slots ? `M.2 × ${item.m2Slots}` : null,
+        item.wifi ? "Wi-Fi" : null].filter(Boolean).join(", ");
     case "ram":
       return [`${item.sizeGb} ГБ (${item.modules}×${Math.round(item.sizeGb / item.modules)})`, item.speed ? `${item.ddr}-${item.speed}` : item.ddr, item.cl ? `CL${item.cl}` : null].filter(Boolean).join(", ");
     case "storage":

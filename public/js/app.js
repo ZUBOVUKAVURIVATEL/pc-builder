@@ -32,7 +32,7 @@ async function start() {
     mount(app, h("div", { class: "boot boot--error" },
       mascot({ mood: "worry", size: 160 }),
       h("h1", null, "Каталог не загрузился"),
-      h("p", null, "Проверьте, что сервер запущен командой npm start и открыт адрес из его сообщения. Подробности в консоли браузера (F12)."),
+      h("p", null, "Проверь, что сервер запущен командой npm start и открыт адрес из его сообщения. Подробности в консоли браузера (F12)."),
       h("button", { class: "btn btn--primary", type: "button", onClick: () => location.reload() }, "Попробовать снова")));
     return;
   }
