@@ -1,0 +1,69 @@
+// Данные модели кадров из таблицы автора → проверка, индексы видеокарт по разрешениям, честная проверка.
+//
+//   node tools/perf-data.js [файл.xlsx]     по умолчанию docs/sources/perf-data.xlsx
+//
+// Пишет отчёт docs/sources/perf-data-report.md. Справочник и модель сайта не меняет:
+// перенос индексов в миграцию — отдельный шаг, после решения автора.
+import fs from "node:fs";
+import path from "node:path";
+import { PROJECT_ROOT } from "../server/lib/sqlite.js";
+import { loadCatalog } from "../server/lib/catalog.js";
+import { readXlsxSheets } from "../public/js/engine/xlsx.js";
+import { checkBook, gpuIndices, holdoutCheck, rowsOf } from "./perfdata/fit.js";
+
+const file = process.argv[2] || path.join(PROJECT_ROOT, "docs/sources/perf-data.xlsx");
+const out = path.join(PROJECT_ROOT, "docs/sources/perf-data-report.md");
+const pct = (x, d = 1) => (x == null ? "—" : `${(x * 100).toFixed(d).replace(".", ",")} %`);
+const signed = (x) => (x == null ? "—" : `${x > 0 ? "+" : ""}${Math.round(x * 100)} %`);
+
+const book = await readXlsxSheets(fs.readFileSync(file));
+const cat = await loadCatalog(path.join(PROJECT_ROOT, "public/data/pcparts.db"));
+const known = { gpu: new Set(cat.gpuModelList.map((m) => m.name)), cpu: new Set([...cat.cpuAll].map((c) => c.name)) };
+const current = new Map(cat.gpuModelList.map((m) => [m.name, m.perf]));
+
+const check = checkBook(book, known);
+const idx = gpuIndices(book);
+const sources = rowsOf(book["Источники"]).filter((r) => r["Код"]);
+const gpuSources = [...new Set(rowsOf(book["Пары"]).filter((r) => r["Что сравниваем"] === "видеокарты").map((r) => r["Источник"]))]
+  .filter((s) => idx.charts && s !== "S10");
+const hold = gpuSources.map((s) => ({ s, name: sources.find((x) => x["Код"] === s)?.["Название обзора"] ?? s, ...holdoutCheck(book, [s]) })).filter((h) => h.pairs);
+
+const L = [];
+L.push(`# Данные модели кадров: отчёт`, "");
+L.push(`Собрано командой \`node tools/perf-data.js\` из \`${path.relative(PROJECT_ROOT, file)}\`. Справочник сайта этот отчёт не меняет.`, "");
+L.push(`## Проверка таблицы`, "");
+L.push(`- Источников: ${sources.length}. Графиков видеокарт восстановлено из пар: ${idx.charts}.`);
+L.push(`- Ошибок: ${check.errors.length}. Предупреждений: ${check.warnings.length}.`);
+if (check.unknownModels.length) L.push(`- Нет в справочнике (нужны характеристики): ${check.unknownModels.map(([m, n]) => `${m} (${n})`).join(", ")}.`);
+for (const e of check.errors.slice(0, 30)) L.push(`  - ошибка, лист «${e.sheet}», строка ${e.line}: ${e.text}`);
+for (const w of check.warnings.slice(0, 30)) L.push(`  - лист «${w.sheet}», строка ${w.line}: ${w.text}`);
+L.push("");
+L.push(`## Индексы видеокарт по разрешениям (RTX 4060 = 100)`, "");
+L.push(`Одна общая подгонка на разрешение: log(кадры) = сила карты + масштаб графика. Растр без апскейла; без пар с упором в процессор, полос короче 10 кадров и сравнений «8 против 16 ГБ».`);
+L.push(`Средняя ошибка подгонки (на своих же данных, это не точность прогноза): 1080p ${pct(idx["1080p"].error)}, 1440p ${pct(idx["1440p"].error)}, 4K ${pct(idx["2160p"].error)}, RT ${pct(idx.rt.error)}.`, "");
+L.push(`| Видеокарта | 1080p | 1440p | 4K | RT | Сейчас в модели | 1440p к модели | Замеров 1440p | Игр | Разброс |`);
+L.push(`|---|---|---|---|---|---|---|---|---|---|`);
+const names = [...new Set(["1080p", "1440p", "2160p"].flatMap((r) => [...idx[r].index.keys()]))];
+names.sort((a, b) => (idx["1440p"].index.get(b)?.value ?? 0) - (idx["1440p"].index.get(a)?.value ?? 0));
+for (const n of names) {
+  const v = (r) => idx[r].index.get(n);
+  const r1440 = v("1440p");
+  const cur = current.get(n);
+  L.push(`| ${n} | ${v("1080p") ? Math.round(v("1080p").value) : "—"} | ${r1440 ? Math.round(r1440.value) : "—"} | ${v("2160p") ? Math.round(v("2160p").value) : "—"} | ${idx.rt.index.get(n) ? Math.round(idx.rt.index.get(n).value) : "—"} | ${cur ?? "—"} | ${r1440 && cur ? signed(r1440.value / cur - 1) : "—"} | ${r1440?.n ?? "—"} | ${r1440?.games ?? "—"} | ${r1440?.spread != null ? pct(r1440.spread, 0) : "—"} |`);
+}
+L.push("");
+L.push(`## Честная проверка: игра, которую подгонка не видела`, "");
+L.push(`По очереди убираем один обзор (одну игру) целиком, подгоняем индексы на остальных и предсказываем соотношения карт в убранной: индекс A / индекс B против кадров A / кадров B на каждом её графике.`, "");
+L.push(`| Отложено | Пар карт | Средняя ошибка | Медиана | В пределах 15 % |`);
+L.push(`|---|---|---|---|---|`);
+for (const h of hold) L.push(`| ${h.s} — ${h.name} | ${h.pairs} | ${pct(h.error)} | ${pct(h.median)} | ${pct(h.within15, 0)} |`);
+const all = hold.flatMap((h) => Array(h.pairs).fill(h.error));
+if (all.length) L.push("", `Среднее по всем отложенным играм: **${pct(all.reduce((s, e) => s + e, 0) / all.length)}**. Это ошибка только индекса видеокарт; процессор и калибровка сцен добавят свою.`);
+L.push("");
+fs.writeFileSync(out, L.join("\n"));
+
+console.log(`Отчёт: ${path.relative(PROJECT_ROOT, out)}`);
+console.log(`Ошибок: ${check.errors.length}, предупреждений: ${check.warnings.length}, нет в справочнике: ${check.unknownModels.length}.`);
+console.log(`Индексов: 1080p ${idx["1080p"].index.size}, 1440p ${idx["1440p"].index.size}, 4K ${idx["2160p"].index.size}, RT ${idx.rt.index.size}.`);
+if (all.length) console.log(`Ошибка на отложенной игре: ${hold.map((h) => `${h.s} ${pct(h.error)}`).join(", ")}.`);
+process.exitCode = check.errors.length ? 1 : 0;

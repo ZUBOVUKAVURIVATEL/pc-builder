@@ -104,6 +104,38 @@ function firstSheetPath(workbook, rels) {
   return "xl/worksheets/sheet1.xml";
 }
 
+/** Все листы книги: [{ name, path }] в порядке вкладок. */
+function sheetList(workbook, rels) {
+  const targets = new Map();
+  for (const m of (rels ?? "").matchAll(/<Relationship\b([^>]*?)\/?>/g)) {
+    const target = attr(m[1], "Target") ?? "";
+    targets.set(attr(m[1], "Id"), target.startsWith("/") ? target.slice(1) : `xl/${target.replace(/^\.\//, "")}`);
+  }
+  return [...(workbook ?? "").matchAll(/<sheet\b([^>]*?)\/?>/g)].map((m) => {
+    const rid = /\s(?:\w+:)?id="([^"]+)"/.exec(m[1])?.[1];
+    return { name: unxml(attr(m[1], "name") ?? ""), path: targets.get(rid) };
+  }).filter((s) => s.path);
+}
+
+/** Строки всех листов: { «Имя листа»: [{ line, cells }] }. Нужно для книг из нескольких листов (данные модели). */
+export async function readXlsxSheets(bytes) {
+  const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (!isZip(buf)) throw new XlsxError("Это не файл xlsx.");
+  const entries = zipEntries(buf);
+  const [workbook, rels, shared] = await Promise.all([
+    readEntry(buf, entries, "xl/workbook.xml"),
+    readEntry(buf, entries, "xl/_rels/workbook.xml.rels"),
+    readEntry(buf, entries, "xl/sharedStrings.xml"),
+  ]);
+  const strings = shared ? [...shared.matchAll(/<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g)].map((m) => runsText(m[1] ?? "")) : [];
+  const out = {};
+  for (const s of sheetList(workbook, rels)) {
+    const xml = await readEntry(buf, entries, s.path);
+    if (xml) out[s.name] = sheetRows(xml, strings);
+  }
+  return out;
+}
+
 /** Строки первого листа: [{ line, cells }], line — номер строки в Excel. */
 export async function readXlsx(bytes) {
   const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
