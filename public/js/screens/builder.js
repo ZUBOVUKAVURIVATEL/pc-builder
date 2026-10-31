@@ -8,7 +8,7 @@ import { estimate, systemFromBuild, VERDICT_TEXT } from "../engine/perf.js";
 import { loadZone } from "../engine/power.js";
 import { GOAL_LIST, getGoal } from "../engine/goals.js";
 import { autoBuild, budgetFloor } from "../engine/autobuild.js";
-import { rub, fps, plural, date } from "../engine/format.js";
+import { rub, fps, plural, date, forecastNote } from "../engine/format.js";
 import { shopLink } from "../engine/shops.js";
 import { caseView } from "../ui/caseView.js";
 import { openCatalog } from "../ui/catalogSheet.js";
@@ -244,7 +244,7 @@ function forecastPanel(res, est, sel, goal) {
           h("span", { class: "psu-meter__mark", style: { left: `${Math.min(100, load * 100)}%` } })),
         h("p", { class: "psu-meter__text" }, ZONE_TEXT[zone]))
       : null,
-    h("p", { class: "forecast__note" }, "Это прогноз по модели, а не замер: в отдельной игре реальные кадры могут отличаться примерно на 30%."));
+    h("p", { class: "forecast__note" }, forecastNote(store.get("catalog")?.meta)));
 }
 
 // «Соберу сам»: список покупок со ссылками в магазин. Состояние «открыт/закрыт» переживает перерисовку.

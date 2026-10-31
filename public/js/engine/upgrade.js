@@ -408,6 +408,8 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
     now,
     enough,
     newBuild,
+    newBuildScore: fresh?.score ?? null,
+    newBuildVerdict: fresh?.verdict ?? null,
     options: frontier,
     allOptions: options.length,
     all: options, // все варианты до отбора — для тестов и отладки

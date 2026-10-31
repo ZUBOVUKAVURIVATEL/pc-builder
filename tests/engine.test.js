@@ -673,12 +673,20 @@ describe("отзыв тестера 2 (28.10)", () => {
   });
 
   test("апгрейд дороже новой сборки и не быстрее её — заметка «выгоднее собрать новый»", () => {
-    const r = adviseUpgrade(cat, { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 }, { goal: "esports", budget: 0 });
-    const flagged = r.options.filter((o) => o.notes.some((n) => n.code === "NEW_BUILD"));
-    assert.ok(flagged.length > 0);
-    for (const o of flagged) assert.ok(o.price > r.newBuild);
-    const value = r.picks.find((p) => p.label === "Лучшее за свои деньги");
-    assert.ok(value && !flagged.includes(value.option));
+    // Правило проверяем в обе стороны, а не на одном случае: какие варианты попадут под него, зависит от цен и индексов.
+    let seen = 0;
+    for (const goal of ["esports", "aaa1080", "aaa1440", "work"]) {
+      const r = adviseUpgrade(cat, { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 }, { goal, budget: 0 });
+      for (const o of r.options) {
+        const flagged = o.notes.some((n) => n.code === "NEW_BUILD");
+        const should = o.price > r.newBuild && (o.est.games.length ? o.est.score <= r.newBuildScore * 1.1 : o.est.verdict === r.newBuildVerdict);
+        assert.equal(flagged, should, `${goal}: ${o.title} за ${o.price}`);
+        if (flagged) seen++;
+      }
+      const value = r.picks.find((p) => p.label === "Лучшее за свои деньги");
+      if (value) assert.ok(!value.option.notes.some((n) => n.code === "NEW_BUILD"), goal);
+    }
+    assert.ok(seen > 0, "хотя бы в одной задаче есть апгрейд дороже новой сборки и не быстрее её");
   });
 
   test("слабый ПК — апгрейд нужен, совет на месте", () => {

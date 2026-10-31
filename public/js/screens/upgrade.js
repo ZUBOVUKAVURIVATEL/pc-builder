@@ -8,7 +8,7 @@ import { adviseUpgrade, budgetLadder } from "../engine/upgrade.js";
 import { VERDICT_TEXT } from "../engine/perf.js";
 import { GOAL_LIST, getGoal } from "../engine/goals.js";
 import { PART_TITLES } from "../engine/constants.js";
-import { rub, fps, plural } from "../engine/format.js";
+import { rub, fps, plural, forecastNote } from "../engine/format.js";
 import { shopLink } from "../engine/shops.js";
 import { speech } from "../ui/speech.js";
 import { caseView } from "../ui/caseView.js";
@@ -658,7 +658,7 @@ function perfPanel(r, view) {
       : h("p", { class: "verdict-chip" }, VERDICT_TEXT[est.verdict]),
     games ? fpsExtras(est, view.option ? r.now : null) : null,
     bars(est.bars, { bottleneck: est.bottleneck?.key }),
-    h("p", { class: "forecast__note" }, "Это прогноз по модели, а не замер: в отдельной игре реальные кадры могут отличаться примерно на 30%."));
+    h("p", { class: "forecast__note" }, forecastNote(store.get("catalog")?.meta)));
 }
 
 export function renderUpgradeResult() {

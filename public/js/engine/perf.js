@@ -54,8 +54,12 @@ export function systemFromCurrent(cat, current) {
   };
 }
 
-export function effectiveGpuPerf(system) {
-  if (system.gpu) return system.gpu.perf || 0;
+/**
+ * Сила видеокарты для сцены. Есть индекс под разрешение сцены (1080p, 1440p) — берём его;
+ * для 4K и для карт без замеров — общий индекс (для карт с замерами это 1440p).
+ */
+export function effectiveGpuPerf(system, resolution = null) {
+  if (system.gpu) return (resolution && system.gpu.perfByRes?.[resolution]) || system.gpu.perf || 0;
   if (system.cpu?.igpu) return igpuPerf(system.cpu.igpuName);
   return 0;
 }
@@ -69,7 +73,7 @@ function cacheAdj(cpu, game) {
 }
 
 function gameFps(system, game, link) {
-  const G = effectiveGpuPerf(system);
+  const G = effectiveGpuPerf(system, game.resolution);
   const C = (system.cpu?.gameIndex ?? 50) * cacheAdj(system.cpu, game);
   const gpuFps = (game.gpuRef * G) / 100;
   const cpuFps = (game.cpuRef * C) / 100;

@@ -1,9 +1,10 @@
 // Данные модели кадров из таблицы автора → проверка, индексы видеокарт по разрешениям, честная проверка.
 //
-//   node tools/perf-data.js [файл.xlsx]     по умолчанию docs/sources/perf-data.xlsx
+//   node tools/perf-data.js [файл.xlsx]               отчёт docs/sources/perf-data-report.md
+//   node tools/perf-data.js [файл.xlsx] --migration   ещё и миграция индексов видеокарт по разрешениям
 //
-// Пишет отчёт docs/sources/perf-data-report.md. Справочник и модель сайта не меняет:
-// перенос индексов в миграцию — отдельный шаг, после решения автора.
+// По умолчанию файл — docs/sources/perf-data.xlsx. Справочник меняет только миграция
+// (после неё — npm run db:migrate), сам отчёт ничего не трогает.
 import fs from "node:fs";
 import path from "node:path";
 import { PROJECT_ROOT } from "../server/lib/sqlite.js";
@@ -11,7 +12,13 @@ import { loadCatalog } from "../server/lib/catalog.js";
 import { readXlsxSheets } from "../public/js/engine/xlsx.js";
 import { checkBook, gpuIndices, holdoutCheck, rowsOf } from "./perfdata/fit.js";
 
-const file = process.argv[2] || path.join(PROJECT_ROOT, "docs/sources/perf-data.xlsx");
+const args = process.argv.slice(2);
+const file = args.find((a) => !a.startsWith("--")) || path.join(PROJECT_ROOT, "docs/sources/perf-data.xlsx");
+const wantMigration = args.includes("--migration");
+const MIGRATION = path.join(PROJECT_ROOT, "db/migrations/014_gpu_perf_by_resolution.sql");
+// В справочник идут только индексы с опорой на несколько замеров и игр; остальные карты остаются на старом индексе.
+const MIN_N = 4;
+const MIN_GAMES = 2;
 const out = path.join(PROJECT_ROOT, "docs/sources/perf-data-report.md");
 const pct = (x, d = 1) => (x == null ? "—" : `${(x * 100).toFixed(d).replace(".", ",")} %`);
 const signed = (x) => (x == null ? "—" : `${x > 0 ? "+" : ""}${Math.round(x * 100)} %`);
@@ -61,6 +68,48 @@ const all = hold.flatMap((h) => Array(h.pairs).fill(h.error));
 if (all.length) L.push("", `Среднее по всем отложенным играм: **${pct(all.reduce((s, e) => s + e, 0) / all.length)}**. Это ошибка только индекса видеокарт; процессор и калибровка сцен добавят свою.`);
 L.push("");
 fs.writeFileSync(out, L.join("\n"));
+
+if (wantMigration) {
+  const byName = new Map(cat.gpuModelList.map((m) => [m.name, m]));
+  const usable = (r, n) => {
+    const v = idx[r].index.get(n);
+    return v && v.n >= MIN_N && v.games >= MIN_GAMES ? Math.round(v.value * 10) / 10 : null;
+  };
+  const rows = [];
+  for (const [name, m] of byName) {
+    const v1080 = usable("1080p", name);
+    const v1440 = usable("1440p", name);
+    if (v1080 != null || v1440 != null) rows.push({ id: m.id, name, v1080, v1440 });
+  }
+  rows.sort((a, b) => (b.v1440 ?? b.v1080) - (a.v1440 ?? a.v1080));
+  const meanHold = all.length ? all.reduce((s, e) => s + e, 0) / all.length : null;
+  const srcList = sources.filter((s) => gpuSources.includes(s["Код"])).map((s) => `--   ${s["Код"]} ${s["Название обзора"]} — ${s["Ссылка"]}`);
+  const sql = [
+    "-- 014_gpu_perf_by_resolution.sql",
+    "-- Индекс видеокарты отдельно для 1080p и 1440p вместо одного числа на все разрешения (план наполнения данных, шаг 3).",
+    "-- Сгенерировано командой: node tools/perf-data.js --migration — из таблицы автора docs/sources/perf-data.xlsx.",
+    "-- Метод: из пар восстановлены графики обзоров, на каждое разрешение одна подгонка log(кадры) = сила карты + масштаб графика,",
+    "--   RTX 4060 = 100; растр без апскейла, без пар с упором в процессор и полос короче 10 кадров.",
+    `-- В справочник идут индексы, у которых не меньше ${MIN_N} замеров из ${MIN_GAMES}+ игр; у остальных карт остаётся perf_index.`,
+    "-- 4K не переносим: опорная RTX 4060 (8 ГБ) в 4K упирается в видеопамять и завышает индексы остальных.",
+    `-- Проверка на отложенной игре (обзор убран целиком из подгонки): средняя ошибка ${meanHold == null ? "—" : (meanHold * 100).toFixed(1).replace(".", ",")} %.`,
+    "-- perf_index (общий: сортировка, «быстрее ли карта») — теперь 1440p там, где он есть.",
+    "-- Источники:",
+    ...srcList,
+    "",
+    "ALTER TABLE gpu_model ADD COLUMN perf_1080 REAL;",
+    "ALTER TABLE gpu_model ADD COLUMN perf_1440 REAL;",
+    "",
+    ...rows.map((r) => `UPDATE gpu_model SET perf_1080 = ${r.v1080 ?? "NULL"}, perf_1440 = ${r.v1440 ?? "NULL"}${r.v1440 != null ? `, perf_index = ${r.v1440}` : ""}, verify = 0 WHERE id = '${r.id}'; -- ${r.name}`),
+    "",
+    `INSERT OR REPLACE INTO meta (key, value) VALUES ('gpu_perf_source', 'Обзоры видеокарт в играх (${gpuSources.length} источников, docs/sources/perf-data.xlsx), RTX 4060 = 100, отдельно 1080p и 1440p');`,
+    "INSERT OR REPLACE INTO meta (key, value) VALUES ('gpu_perf_as_of', '" + new Date().toISOString().slice(0, 10) + "');",
+    meanHold == null ? "" : `INSERT OR REPLACE INTO meta (key, value) VALUES ('gpu_perf_holdout_error', '${meanHold.toFixed(3)}');`,
+    "",
+  ].join("\n");
+  fs.writeFileSync(MIGRATION, sql);
+  console.log(`Миграция: ${path.relative(PROJECT_ROOT, MIGRATION)} — ${rows.length} карт. Применить: npm run db:migrate`);
+}
 
 console.log(`Отчёт: ${path.relative(PROJECT_ROOT, out)}`);
 console.log(`Ошибок: ${check.errors.length}, предупреждений: ${check.warnings.length}, нет в справочнике: ${check.unknownModels.length}.`);

@@ -156,6 +156,8 @@ function normGpuModel(r) {
     powerConnector: toStr(r.power_connector) || "none",
     powerConnectorCount: toNum(r.power_connector_count) ?? 0,
     perf: toNum(r.perf_index) ?? 0,
+    // Индекс по разрешениям (миграция 014, из обзоров автора). Нет числа — модель берёт общий perf.
+    perfByRes: { "1080p": toNum(r.perf_1080), "1440p": toNum(r.perf_1440) },
     msrpUsd: toNum(r.msrp_usd),
     verify: toBool(r.verify),
   };
@@ -182,6 +184,7 @@ function normGpu(r, models) {
     pcie: pcieGen(r.pcieVersion) ?? model?.pcie ?? 4,
     lanes: toNum(r.pcieLanes) ?? model?.lanes ?? 16,
     perf: model?.perf ?? 0,
+    perfByRes: model?.perfByRes ?? {},
     msrpUsd: model?.msrpUsd ?? null,
     color: toStr(r.color),
   };
@@ -396,6 +399,7 @@ export function buildCatalog(tables) {
       vat: toNum(meta.vat) ?? 0.22,
       storeName: meta.store_name || null,
       pricesSource: meta.prices_source || null,
+      gpuHoldoutError: toNum(meta.gpu_perf_holdout_error),
     },
     /** Деталь магазина по категории и id. */
     get(type, id) {
