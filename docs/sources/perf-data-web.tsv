@@ -86,3 +86,401 @@ Ryzen 5 7500F	Core i5-13600K	процессоры	Starfield	1080p	69,1	88,3		RTX
 Ryzen 5 7500F	Core i3-13100F	процессоры	Starfield	1080p	69,1	55,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
 Ryzen 5 7500F	Core i5-14600KF	процессоры	Starfield	1080p	69,1	90,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
 Ryzen 5 7500F	Core i9-14900K	процессоры	Starfield	1080p	69,1	103,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	Baldur's Gate 3	720p	136	138,5			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	Baldur's Gate 3	720p	136	118,3			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	Baldur's Gate 3	720p	136	106,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	Baldur's Gate 3	720p	136	104			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	Baldur's Gate 3	720p	136	101,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	Baldur's Gate 3	720p	136	101			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	Baldur's Gate 3	720p	136	100,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	Baldur's Gate 3	720p	136	94,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	Baldur's Gate 3	720p	136	96,3			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	Baldur's Gate 3	720p	136	88,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	Cities: Skylines II	720p	39,9	39,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	Cities: Skylines II	720p	39,9	45,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	Cities: Skylines II	720p	39,9	42,3			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	Cities: Skylines II	720p	39,9	44,5			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	Cities: Skylines II	720p	39,9	44,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	Cities: Skylines II	720p	39,9	40,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	Cities: Skylines II	720p	39,9	44			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	Cities: Skylines II	720p	39,9	41,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	Cities: Skylines II	720p	39,9	43			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	Cities: Skylines II	720p	39,9	40,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	Counter-Strike 2	720p	583,2	601,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	Counter-Strike 2	720p	583,2	478,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	Counter-Strike 2	720p	583,2	411,1			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	Counter-Strike 2	720p	583,2	550,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	Counter-Strike 2	720p	583,2	513,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	Counter-Strike 2	720p	583,2	433,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	Counter-Strike 2	720p	583,2	497,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	Counter-Strike 2	720p	583,2	504,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	Counter-Strike 2	720p	583,2	486,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	Counter-Strike 2	720p	583,2	471,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	Cyberpunk 2077	720p	166,6	158,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	Cyberpunk 2077	720p	166,6	146,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	Cyberpunk 2077	720p	166,6	144,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	Cyberpunk 2077	720p	166,6	132,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	Cyberpunk 2077	720p	166,6	131,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	Cyberpunk 2077	720p	166,6	132,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	Cyberpunk 2077	720p	166,6	126,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	Cyberpunk 2077	720p	166,6	135			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	Cyberpunk 2077	720p	166,6	129,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	Cyberpunk 2077	720p	166,6	128,5			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	Dragon's Dogma 2	720p	82,6	83,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	Dragon's Dogma 2	720p	82,6	89			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	Dragon's Dogma 2	720p	82,6	80,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	Dragon's Dogma 2	720p	82,6	76,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	Dragon's Dogma 2	720p	82,6	73,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	Dragon's Dogma 2	720p	82,6	72,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	Dragon's Dogma 2	720p	82,6	70,3			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	Dragon's Dogma 2	720p	82,6	70,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	Dragon's Dogma 2	720p	82,6	70,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	Dragon's Dogma 2	720p	82,6	68,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	F1 24	720p	382,1	376,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	F1 24	720p	382,1	327,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	F1 24	720p	382,1	278,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	F1 24	720p	382,1	304,5			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	F1 24	720p	382,1	297			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	F1 24	720p	382,1	270,1			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	F1 24	720p	382,1	289,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	F1 24	720p	382,1	283,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	F1 24	720p	382,1	292,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	F1 24	720p	382,1	268,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	Hogwarts Legacy	720p	124,9	125,1			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	Hogwarts Legacy	720p	124,9	113,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	Hogwarts Legacy	720p	124,9	111,1			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	Hogwarts Legacy	720p	124,9	108,7			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	Hogwarts Legacy	720p	124,9	107,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	Hogwarts Legacy	720p	124,9	102,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	Hogwarts Legacy	720p	124,9	104,1			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	Hogwarts Legacy	720p	124,9	100,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	Hogwarts Legacy	720p	124,9	102,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	Hogwarts Legacy	720p	124,9	94,5			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	Outcast: A New Beginning	720p	110,5	116,5			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	Outcast: A New Beginning	720p	110,5	101,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	Outcast: A New Beginning	720p	110,5	89,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	Outcast: A New Beginning	720p	110,5	84,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	Outcast: A New Beginning	720p	110,5	85			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	Outcast: A New Beginning	720p	110,5	77			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	Outcast: A New Beginning	720p	110,5	83,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	Outcast: A New Beginning	720p	110,5	75			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	Outcast: A New Beginning	720p	110,5	83,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	Outcast: A New Beginning	720p	110,5	73,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X3D	процессоры	Starfield	720p	98,1	92,2			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i9-14900K	процессоры	Starfield	720p	98,1	101,3			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Core i5-14600KF	процессоры	Starfield	720p	98,1	93,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9950X	процессоры	Starfield	720p	98,1	82,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 9700X	процессоры	Starfield	720p	98,1	81,1			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 7950X	процессоры	Starfield	720p	98,1	79,4			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 9 9900X	процессоры	Starfield	720p	98,1	68,6			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 7 7700X	процессоры	Starfield	720p	98,1	80,8			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 9600X	процессоры	Starfield	720p	98,1	69			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5600; название игры — по порядку графиков
+Ryzen 7 7800X3D	Ryzen 5 7600X	процессоры	Starfield	720p	98,1	67,9			W2	в калибровку	CPU-Limit 720p, CB 2024; A: DDR5-5200; B: DDR5-5200; название игры — по порядку графиков
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Anno 1800	720p	136	113,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Anno 1800	720p	136	97,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Anno 1800	720p	136	94,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Anno 1800	720p	136	90,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Anno 1800	720p	136	81,3			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Anno 1800	720p	136	78,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Anno 1800	720p	136	75,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Anno 1800	720p	136	79,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Anno 1800	720p	136	75,6			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Anno 1800	720p	136	77,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Anno 1800	720p	136	76,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Anno 1800	720p	136	83,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Baldur's Gate 3	720p	255,7	206,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Baldur's Gate 3	720p	255,7	164,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Baldur's Gate 3	720p	255,7	160,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Baldur's Gate 3	720p	255,7	139,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Baldur's Gate 3	720p	255,7	153,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Baldur's Gate 3	720p	255,7	145,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Baldur's Gate 3	720p	255,7	140,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Baldur's Gate 3	720p	255,7	161			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Baldur's Gate 3	720p	255,7	147,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Baldur's Gate 3	720p	255,7	159,5			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Baldur's Gate 3	720p	255,7	152			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Baldur's Gate 3	720p	255,7	174,3			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Cities: Skylines II	720p	45,1	44,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Cities: Skylines II	720p	45,1	46,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Cities: Skylines II	720p	45,1	45,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Cities: Skylines II	720p	45,1	43,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Cities: Skylines II	720p	45,1	49,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Cities: Skylines II	720p	45,1	44,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Cities: Skylines II	720p	45,1	38,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Cities: Skylines II	720p	45,1	43,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Cities: Skylines II	720p	45,1	45,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Cities: Skylines II	720p	45,1	43,5			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Cities: Skylines II	720p	45,1	36,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Cities: Skylines II	720p	45,1	36			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Cyberpunk 2077	720p	194	180,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Cyberpunk 2077	720p	194	146,6			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Cyberpunk 2077	720p	194	149			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Cyberpunk 2077	720p	194	145,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Cyberpunk 2077	720p	194	136,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Cyberpunk 2077	720p	194	135			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Cyberpunk 2077	720p	194	128,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Cyberpunk 2077	720p	194	147,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Cyberpunk 2077	720p	194	143,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Cyberpunk 2077	720p	194	144,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Cyberpunk 2077	720p	194	144,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Cyberpunk 2077	720p	194	136,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Dragon's Dogma 2	720p	116,2	96,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Dragon's Dogma 2	720p	116,2	91,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Dragon's Dogma 2	720p	116,2	92,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Dragon's Dogma 2	720p	116,2	82			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Dragon's Dogma 2	720p	116,2	88,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Dragon's Dogma 2	720p	116,2	85,5			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Dragon's Dogma 2	720p	116,2	79,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Dragon's Dogma 2	720p	116,2	78,5			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Dragon's Dogma 2	720p	116,2	75,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Dragon's Dogma 2	720p	116,2	79,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Dragon's Dogma 2	720p	116,2	76			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Dragon's Dogma 2	720p	116,2	73,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	F1 24	720p	271	245,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	F1 24	720p	271	207			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	F1 24	720p	271	200,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	F1 24	720p	271	183,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	F1 24	720p	271	175,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	F1 24	720p	271	179,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	F1 24	720p	271	168,3			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	F1 24	720p	271	201,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	F1 24	720p	271	190,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	F1 24	720p	271	197			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	F1 24	720p	271	190			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	F1 24	720p	271	191,3			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Frostpunk 2	720p	77,3	65,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Frostpunk 2	720p	77,3	62,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Frostpunk 2	720p	77,3	63,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Frostpunk 2	720p	77,3	58,5			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Frostpunk 2	720p	77,3	55,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Frostpunk 2	720p	77,3	54,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Frostpunk 2	720p	77,3	54,5			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Frostpunk 2	720p	77,3	56,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Frostpunk 2	720p	77,3	55,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Frostpunk 2	720p	77,3	57,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Frostpunk 2	720p	77,3	56			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Frostpunk 2	720p	77,3	51,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Ghost of Tsushima	720p	199,2	191,3			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Ghost of Tsushima	720p	199,2	174,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Ghost of Tsushima	720p	199,2	174			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Ghost of Tsushima	720p	199,2	158,3			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Ghost of Tsushima	720p	199,2	153,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Ghost of Tsushima	720p	199,2	148,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Ghost of Tsushima	720p	199,2	143,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Ghost of Tsushima	720p	199,2	162,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Ghost of Tsushima	720p	199,2	168,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Ghost of Tsushima	720p	199,2	172,6			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Ghost of Tsushima	720p	199,2	167,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Ghost of Tsushima	720p	199,2	153,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Homeworld 3	720p	122	101,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Homeworld 3	720p	122	82,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Homeworld 3	720p	122	83,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Homeworld 3	720p	122	75,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Homeworld 3	720p	122	72,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Homeworld 3	720p	122	75,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Homeworld 3	720p	122	73,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Homeworld 3	720p	122	86,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Homeworld 3	720p	122	84,3			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Homeworld 3	720p	122	85,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Homeworld 3	720p	122	83,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Homeworld 3	720p	122	82,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 7 9800X3D	Ryzen 7 7800X3D	процессоры	Horizon Forbidden West	720p	240,7	221,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5200
+Ryzen 7 9800X3D	Core i9-14900K	процессоры	Horizon Forbidden West	720p	240,7	189,6			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core i7-14700KF	процессоры	Horizon Forbidden West	720p	240,7	190,8			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 7 9800X3D	Core i5-14600KF	процессоры	Horizon Forbidden West	720p	240,7	180,4			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 7 9800X3D	Core Ultra 9 285K	процессоры	Horizon Forbidden West	720p	240,7	208,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 7 265K	процессоры	Horizon Forbidden West	720p	240,7	198			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Core Ultra 5 245K	процессоры	Horizon Forbidden West	720p	240,7	196,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9950X	процессоры	Horizon Forbidden West	720p	240,7	168,5			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 9 9900X	процессоры	Horizon Forbidden West	720p	240,7	186,1			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 9700X	процессоры	Horizon Forbidden West	720p	240,7	181,9			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 5 9600X	процессоры	Horizon Forbidden West	720p	240,7	174,7			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR5-5600
+Ryzen 7 9800X3D	Ryzen 7 5800X3D	процессоры	Horizon Forbidden West	720p	240,7	178,2			W3	в калибровку	CPU-Limit, CB 2024, сток; A: DDR5-5600; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	Baldur's Gate 3	720p	122,6	124,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Baldur's Gate 3	720p	122,6	130,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	Baldur's Gate 3	720p	122,6	184,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	Baldur's Gate 3	720p	122,6	135,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Baldur's Gate 3	720p	122,6	133			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Baldur's Gate 3	720p	122,6	196,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	Baldur's Gate 3	720p	122,6	142,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	Baldur's Gate 3	720p	122,6	146,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	Baldur's Gate 3	720p	122,6	197,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	Baldur's Gate 3	720p	122,6	144,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	Baldur's Gate 3	720p	122,6	145,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	Baldur's Gate 3	720p	122,6	162,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	Baldur's Gate 3	720p	122,6	162,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	Baldur's Gate 3	720p	122,6	108,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Baldur's Gate 3	720p	122,6	159,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	Baldur's Gate 3	720p	122,6	123,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	Baldur's Gate 3	720p	122,6	129,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Baldur's Gate 3	720p	122,6	149,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	Baldur's Gate 3	720p	122,6	158,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Baldur's Gate 3	720p	122,6	166,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	Cyberpunk 2077	720p	115,7	114,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Cyberpunk 2077	720p	115,7	120,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	Cyberpunk 2077	720p	115,7	141,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	Cyberpunk 2077	720p	115,7	125,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Cyberpunk 2077	720p	115,7	130			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Cyberpunk 2077	720p	115,7	152,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	Cyberpunk 2077	720p	115,7	120			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	Cyberpunk 2077	720p	115,7	129,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	Cyberpunk 2077	720p	115,7	152			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	Cyberpunk 2077	720p	115,7	132,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	Cyberpunk 2077	720p	115,7	141,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	Cyberpunk 2077	720p	115,7	126,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	Cyberpunk 2077	720p	115,7	128,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	Cyberpunk 2077	720p	115,7	98,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Cyberpunk 2077	720p	115,7	112,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	Cyberpunk 2077	720p	115,7	112,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	Cyberpunk 2077	720p	115,7	115,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Cyberpunk 2077	720p	115,7	139,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	Cyberpunk 2077	720p	115,7	144,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Cyberpunk 2077	720p	115,7	142,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	Dragon's Dogma 2	720p	66,5	67,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Dragon's Dogma 2	720p	66,5	65,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	Dragon's Dogma 2	720p	66,5	84,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	Dragon's Dogma 2	720p	66,5	69,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Dragon's Dogma 2	720p	66,5	70,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Dragon's Dogma 2	720p	66,5	87,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	Dragon's Dogma 2	720p	66,5	72,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	Dragon's Dogma 2	720p	66,5	77,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	Dragon's Dogma 2	720p	66,5	88,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	Dragon's Dogma 2	720p	66,5	72,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	Dragon's Dogma 2	720p	66,5	76			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	Dragon's Dogma 2	720p	66,5	79,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	Dragon's Dogma 2	720p	66,5	80,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	Dragon's Dogma 2	720p	66,5	58,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Dragon's Dogma 2	720p	66,5	71,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	Dragon's Dogma 2	720p	66,5	61,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	Dragon's Dogma 2	720p	66,5	73			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Dragon's Dogma 2	720p	66,5	88,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	Dragon's Dogma 2	720p	66,5	93,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Dragon's Dogma 2	720p	66,5	93,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	F1 24	720p	158,3	158,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	F1 24	720p	158,3	169,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	F1 24	720p	158,3	217,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	F1 24	720p	158,3	174,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	F1 24	720p	158,3	183,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	F1 24	720p	158,3	238,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	F1 24	720p	158,3	173,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	F1 24	720p	158,3	177,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	F1 24	720p	158,3	245,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	F1 24	720p	158,3	186,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	F1 24	720p	158,3	199,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	F1 24	720p	158,3	181,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	F1 24	720p	158,3	189,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	F1 24	720p	158,3	138,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	F1 24	720p	158,3	187,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	F1 24	720p	158,3	141,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	F1 24	720p	158,3	164,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	F1 24	720p	158,3	194,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	F1 24	720p	158,3	211,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	F1 24	720p	158,3	218,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	Ghost of Tsushima	720p	134,5	138,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Ghost of Tsushima	720p	134,5	142,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	Ghost of Tsushima	720p	134,5	174,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	Ghost of Tsushima	720p	134,5	137,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Ghost of Tsushima	720p	134,5	146,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Ghost of Tsushima	720p	134,5	183			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	Ghost of Tsushima	720p	134,5	152,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	Ghost of Tsushima	720p	134,5	159,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	Ghost of Tsushima	720p	134,5	184,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	Ghost of Tsushima	720p	134,5	167,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	Ghost of Tsushima	720p	134,5	168,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	Ghost of Tsushima	720p	134,5	168,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	Ghost of Tsushima	720p	134,5	165,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	Ghost of Tsushima	720p	134,5	116,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Ghost of Tsushima	720p	134,5	143,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	Ghost of Tsushima	720p	134,5	125,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	Ghost of Tsushima	720p	134,5	133			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Ghost of Tsushima	720p	134,5	163,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	Ghost of Tsushima	720p	134,5	175			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Ghost of Tsushima	720p	134,5	180,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	Horizon Forbidden West	720p	165,7	165			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Horizon Forbidden West	720p	165,7	173,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	Horizon Forbidden West	720p	165,7	202			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	Horizon Forbidden West	720p	165,7	164,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Horizon Forbidden West	720p	165,7	187,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Horizon Forbidden West	720p	165,7	210,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	Horizon Forbidden West	720p	165,7	160,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	Horizon Forbidden West	720p	165,7	171,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	Horizon Forbidden West	720p	165,7	211,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	Horizon Forbidden West	720p	165,7	186,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	Horizon Forbidden West	720p	165,7	195,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	Horizon Forbidden West	720p	165,7	170,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	Horizon Forbidden West	720p	165,7	166,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	Horizon Forbidden West	720p	165,7	140,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Horizon Forbidden West	720p	165,7	162,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	Horizon Forbidden West	720p	165,7	143,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	Horizon Forbidden West	720p	165,7	152,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Horizon Forbidden West	720p	165,7	183,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	Horizon Forbidden West	720p	165,7	186,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Horizon Forbidden West	720p	165,7	177,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	Outcast: A New Beginning	720p	71,8	75,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Outcast: A New Beginning	720p	71,8	74,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	Outcast: A New Beginning	720p	71,8	117,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	Outcast: A New Beginning	720p	71,8	78,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Outcast: A New Beginning	720p	71,8	78,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Outcast: A New Beginning	720p	71,8	125,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	Outcast: A New Beginning	720p	71,8	78,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	Outcast: A New Beginning	720p	71,8	80,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	Outcast: A New Beginning	720p	71,8	127,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	Outcast: A New Beginning	720p	71,8	91,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	Outcast: A New Beginning	720p	71,8	92,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	Outcast: A New Beginning	720p	71,8	101,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	Outcast: A New Beginning	720p	71,8	102,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	Outcast: A New Beginning	720p	71,8	67,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Outcast: A New Beginning	720p	71,8	108,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	Outcast: A New Beginning	720p	71,8	70,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	Outcast: A New Beginning	720p	71,8	83,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Outcast: A New Beginning	720p	71,8	98,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	Outcast: A New Beginning	720p	71,8	105,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Outcast: A New Beginning	720p	71,8	107			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	Senua's Saga: Hellblade II	720p	123,9	122,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Senua's Saga: Hellblade II	720p	123,9	127,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	Senua's Saga: Hellblade II	720p	123,9	149,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	Senua's Saga: Hellblade II	720p	123,9	133,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Senua's Saga: Hellblade II	720p	123,9	137,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Senua's Saga: Hellblade II	720p	123,9	160			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	Senua's Saga: Hellblade II	720p	123,9	128,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	Senua's Saga: Hellblade II	720p	123,9	135,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	Senua's Saga: Hellblade II	720p	123,9	161			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	Senua's Saga: Hellblade II	720p	123,9	144,1			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	Senua's Saga: Hellblade II	720p	123,9	143,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	Senua's Saga: Hellblade II	720p	123,9	142,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	Senua's Saga: Hellblade II	720p	123,9	152,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	Senua's Saga: Hellblade II	720p	123,9	99,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Senua's Saga: Hellblade II	720p	123,9	123,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	Senua's Saga: Hellblade II	720p	123,9	109,4			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	Senua's Saga: Hellblade II	720p	123,9	125			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Senua's Saga: Hellblade II	720p	123,9	143,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	Senua's Saga: Hellblade II	720p	123,9	151,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Senua's Saga: Hellblade II	720p	123,9	149,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600	процессоры	Starfield	720p	71,1	71,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Starfield	720p	71,1	73,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 7600X3D	процессоры	Starfield	720p	71,1	85,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700	процессоры	Starfield	720p	71,1	83,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Starfield	720p	71,1	86,7			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Starfield	720p	71,1	103			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7900	процессоры	Starfield	720p	71,1	73,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X	процессоры	Starfield	720p	71,1	85,2			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 9 7950X3D	процессоры	Starfield	720p	71,1	99			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 5 9600X	процессоры	Starfield	720p	71,1	74,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 7 9700X	процессоры	Starfield	720p	71,1	86,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9900X	процессоры	Starfield	720p	71,1	73,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 9 9950X	процессоры	Starfield	720p	71,1	86,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 5600X	процессоры	Starfield	720p	71,1	59,5			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Starfield	720p	71,1	82,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 9 5950X	процессоры	Starfield	720p	71,1	70,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-14500	процессоры	Starfield	720p	71,1	81,9			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Starfield	720p	71,1	95,6			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i7-14700KF	процессоры	Starfield	720p	71,1	105,8			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600; в обзоре Core i7-14700K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Starfield	720p	71,1	106,3			W4	в калибровку	CPU-Limit, CB 2024; A: DDR5-5200; B: DDR5-5600
+Core i5-14400F	Core i5-12400F	процессоры	Ghost of Tsushima	1080p	142	136		RTX 4090, DDR5	W5	в калибровку	ролик YouTube, 1080p; A: DDR5; B: DDR5; вторичный источник (пересказ)
+Core i5-14400F	Core i5-12400F	процессоры	Hogwarts Legacy	1080p	60	57		RTX 4090, DDR5	W5	в калибровку	ролик YouTube, 1080p; A: DDR5; B: DDR5; вторичный источник (пересказ)
+Core i5-14400F	Core i5-12400F	процессоры	Cyberpunk 2077	1080p	90	77		RTX 4090, DDR5	W5	в калибровку	ролик YouTube, 1080p; A: DDR5; B: DDR5; вторичный источник (пересказ)
+Core i5-14400F	Core i5-12400F	процессоры	Starfield	1080p	102	91		RTX 4090, DDR5	W5	в калибровку	ролик YouTube, 1080p; A: DDR5; B: DDR5; вторичный источник (пересказ)
+Core i5-14400F	Core i5-12400F	процессоры	Forza Horizon 5	1080p	210	204		RTX 4090, DDR5	W5	в калибровку	ролик YouTube, 1080p; A: DDR5; B: DDR5; вторичный источник (пересказ)
+Core i5-14400F	Core i5-12400F	процессоры	Red Dead Redemption 2	1080p	137	131		RTX 4090, DDR5	W5	в калибровку	ролик YouTube, 1080p; A: DDR5; B: DDR5; вторичный источник (пересказ)
+Core i5-14400F	Core i5-12400F	процессоры	Horizon Forbidden West	1080p	150	130		RTX 4090, DDR5	W5	в калибровку	ролик YouTube, 1080p; A: DDR5; B: DDR5; вторичный источник (пересказ)
+Core i5-14400F	Core i5-12400F	процессоры	The Witcher 3: Wild Hunt	1080p	90	87		RTX 4090, DDR5	W5	в калибровку	ролик YouTube, 1080p; A: DDR5; B: DDR5; вторичный источник (пересказ)
