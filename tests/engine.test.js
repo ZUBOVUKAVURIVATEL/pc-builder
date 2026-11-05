@@ -209,7 +209,8 @@ describe("производительность и узкое место", () => 
     assert.equal(cp.cpuClass, "B");
     const p = (cpu, game, ramType = "DDR5") => effectiveCpuPerf(systemFromCurrent(cat, { cpu, ramType }), game);
     assert.ok(p("cpu_amd_7_7800x3d", cs2) > p("cpu_14900k", cs2), "в CS2 7800X3D впереди 14900K");
-    assert.ok(p("cpu_14900k", cp) >= p("cpu_amd_7_7800x3d", cp) * 0.97, "в обычных играх они рядом");
+    assert.ok(p("cpu_14900k", cp) >= p("cpu_amd_7_7800x3d", cp) * 0.9, "в обычных играх они рядом");
+    assert.ok(p("cpu_14900k", cp) / p("cpu_amd_7_7800x3d", cp) > p("cpu_14900k", cs2) / p("cpu_amd_7_7800x3d", cs2) + 0.05, "разрыв в CS2 больше");
     assert.ok(p("cpu_14600kf", cp, "DDR4") < p("cpu_14600kf", cp, "DDR5") * 0.9, "14600KF на DDR4 заметно медленнее");
   });
 

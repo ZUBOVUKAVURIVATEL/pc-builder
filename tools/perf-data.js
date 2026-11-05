@@ -81,8 +81,10 @@ L.push(`## Игровой индекс процессоров по класса�
 L.push(`Класс A — игры с упором в процессор на старом движке (CS2 и подобные), класс B — обычные; класс берётся с листа «Типы игр». Средние кадры в режиме упора в процессор (у автора 1080p, у ComputerBase 720p), эмуляторы не учитываются. W-источники — из интернета, файлы docs/sources/perf-data-web*.tsv. Intel 12–14 поколения на DDR4 — отдельной строкой «(DDR4)».`);
 L.push(`Графиков: ${cpuIdx.charts}. Ошибка подгонки: класс A ${pct(cpuIdx.A.error)}, класс B ${pct(cpuIdx.B.error)}.`);
 for (const [s, why] of CPU_EXCLUDED) L.push(`Не учитывается ${s}: ${why}.`);
-const unl = [...new Set([...(cpuIdx.A.unlinked || []), ...(cpuIdx.B.unlinked || [])])];
-if (unl.length) L.push(`Не связаны с 7500F (нужен график, где они рядом с 7500F или с процессором, который с ним связан): ${unl.join(", ")}.`);
+for (const cls of ["A", "B"]) {
+  const unl = cpuIdx[cls].unlinked || [];
+  if (unl.length) L.push(`Класс ${cls}: не связаны с 7500F (нужен график, где они рядом с 7500F или с процессором, который с ним связан): ${unl.join(", ")}.`);
+}
 L.push("", `| Процессор | Класс B | Замеров B | Класс A | Замеров A | A / B | Сейчас в модели |`, `|---|---|---|---|---|---|---|`);
 const cpuNames = [...new Set([...cpuIdx.B.index.keys(), ...cpuIdx.A.index.keys()])]
   .sort((a, b) => (cpuIdx.B.index.get(b)?.value ?? cpuIdx.A.index.get(b)?.value ?? 0) - (cpuIdx.B.index.get(a)?.value ?? cpuIdx.A.index.get(a)?.value ?? 0));
@@ -162,12 +164,15 @@ if (wantMigration) {
   for (const c of cat.cpuAll) {
     if (!c.gameIndexSt || c.name === "Ryzen 5 7500F") continue;
     const fam = cpuFamily(c.name);
-    const b = !measuredB.has(c.name) && shifts.get(fam);
+    // 16 МБ L3 у Zen 3 (5500, 5600G, 5700G) автор мерил против 5600 (тест 4) — якорь только он, не медиана семейства.
+    const anchor = c.cacheClass === "small16" && measuredB.has("Ryzen 5 5600") && stIdx.get("Ryzen 5 5600")
+      ? { shift: measuredB.get("Ryzen 5 5600") / stIdx.get("Ryzen 5 5600") } : null;
+    const b = !measuredB.has(c.name) && (anchor || shifts.get(fam));
     const a = !measuredA.has(c.name) && shiftsA.get(fam);
     const set = [];
     if (b) set.push(`game_b_family = ${Math.round(c.gameIndexSt * b.shift * 10) / 10}`);
     if (a) set.push(`game_a_family = ${Math.round(c.gameIndexSt * a.shift * 10) / 10}`);
-    if (set.length) familyRows.push({ id: c.id, name: c.name, set: set.join(", "), fam });
+    if (set.length) familyRows.push({ id: c.id, name: c.name, set: set.join(", "), fam: anchor ? `${fam}, 16 МБ L3 — якорь Ryzen 5 5600 (тест 4)` : fam });
   }
   const cpuRows = [...byCpu].sort((a, b) => (b[1].game_b ?? b[1].game_a ?? 0) - (a[1].game_b ?? a[1].game_a ?? 0));
   const cpuAllHold = cpuHold.flatMap((h) => Array(h.pairs).fill(h.error));
