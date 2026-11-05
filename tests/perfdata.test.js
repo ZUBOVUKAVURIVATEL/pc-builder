@@ -79,7 +79,8 @@ describe("данные модели кадров", () => {
         P("Core i5-11400F", "Ryzen 5 5600X", "Игра Б", 90, 95, "S2", "График 1; A: DDR4-3200; B: DDR4-3200"),
       ]),
     };
-    const r = cpuIndices(cpuBook);
+    const r = cpuIndices(cpuBook, { exclude: new Map() });
+    assert.equal(cpuIndices(cpuBook, { exclude: new Map([["S1", "тест"]]) }).B.index.size, 0);
     assert.equal(Math.round(r.A.index.get("Ryzen 7 9800X3D").value), 175);
     assert.equal(Math.round(r.B.index.get("Ryzen 7 9800X3D").value), 150);
     assert.equal(Math.round(r.B.index.get("Core i5-14600KF (DDR4)").value), 106);

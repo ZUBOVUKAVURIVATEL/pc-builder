@@ -211,14 +211,22 @@ export function gameClasses(book) {
 }
 
 /**
+ * Обзоры процессоров, которые не идут в индекс, и почему. Решение автора данных, а не подгонки:
+ * выбросы по самим цифрам здесь не убираем.
+ */
+export const CPU_EXCLUDED = new Map([
+  ["S16", "ранний тест 7800X3D: у AM5 ещё не было нормального BIOS, AMD в нём занижены (автор, 05.11.2026)"],
+]);
+
+/**
  * Графики процессоров из пар. Ключ графика — источник, игра, разрешение и начало заметки
  * («График 3. Low, …»). Эмуляторы (RPCS3) не берём: там свой, ни на что не похожий упор.
  */
-export function cpuCharts(book) {
+export function cpuCharts(book, { exclude = CPU_EXCLUDED } = {}) {
   const cls = gameClasses(book);
   const charts = new Map();
   for (const r of rowsOf(book["Пары"])) {
-    if (r["Что сравниваем"] !== "процессоры") continue;
+    if (r["Что сравниваем"] !== "процессоры" || exclude.has(r["Источник"])) continue;
     const game = r["Игра или «среднее»"];
     if (/rpcs3|эмулятор/i.test(game)) continue;
     const preset = presetOf(r["Заметка"]);
@@ -243,7 +251,7 @@ export function withMemory(name, ddr) {
 
 /** Игровой индекс процессора по классам игр, Ryzen 5 7500F = 100. */
 export function cpuIndices(book, opts = {}) {
-  const charts = cpuCharts(book);
+  const charts = cpuCharts(book, opts);
   const o = { ref: "Ryzen 5 7500F", minCharts: 1, ...opts };
   return { A: fitIndex(charts.filter((c) => c.cls === "A"), o), B: fitIndex(charts.filter((c) => c.cls === "B"), o), charts: charts.length };
 }
@@ -251,7 +259,7 @@ export function cpuIndices(book, opts = {}) {
 /** Честная проверка для процессоров: обзор откладывается целиком, как у видеокарт. */
 export function cpuHoldout(book, holdout, opts = {}) {
   const hold = new Set(holdout);
-  const charts = cpuCharts(book);
+  const charts = cpuCharts(book, opts);
   const o = { ref: "Ryzen 5 7500F", minCharts: 1, ...opts };
   const errs = [];
   for (const cls of ["A", "B"]) {
