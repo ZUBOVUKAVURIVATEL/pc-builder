@@ -105,12 +105,31 @@ export function fitIndex(charts, { ref = "GeForce RTX 4060", minCharts = 2, iter
   // Карты, которые встречаются хотя бы на minCharts графиках, — остальные не связать со шкалой.
   const count = new Map();
   for (const c of charts) for (const m of c.fps.keys()) count.set(m, (count.get(m) || 0) + 1);
-  const pts = [];
+  let pts = [];
   for (const c of charts) {
     for (const [m, f] of c.fps) if (count.get(m) >= minCharts) pts.push({ m, c: c.key, game: c.game, y: Math.log(f) });
   }
+  // Шкала держится на общих деталях: считаем только графики, связанные с опорой цепочкой общих деталей.
+  // Остальные (например, обзор старых процессоров без 7500F и без моста) отдаём в unlinked — их не к чему привязать.
+  const linked = new Set([ref]);
+  const chartCards = new Map();
+  for (const p of pts) {
+    if (!chartCards.has(p.c)) chartCards.set(p.c, new Set());
+    chartCards.get(p.c).add(p.m);
+  }
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const set of chartCards.values()) {
+      if ([...set].some((m) => linked.has(m)) && [...set].some((m) => !linked.has(m))) {
+        for (const m of set) linked.add(m);
+        grew = true;
+      }
+    }
+  }
+  const unlinked = [...new Set(pts.map((p) => p.m))].filter((m) => !linked.has(m));
+  pts = pts.filter((p) => linked.has(p.m));
   const cards = [...new Set(pts.map((p) => p.m))];
-  if (!cards.includes(ref)) return { index: new Map(), error: null, missingRef: true };
+  if (!cards.includes(ref)) return { index: new Map(), error: null, missingRef: true, unlinked };
   const a = new Map(cards.map((m) => [m, 0]));
   const b = new Map();
   const byCard = new Map(cards.map((m) => [m, []]));
@@ -134,7 +153,7 @@ export function fitIndex(charts, { ref = "GeForce RTX 4060", minCharts = 2, iter
     index.set(m, { value: Math.exp(a.get(m)), n: list.length, games: new Set(list.map((p) => p.game)).size, spread: res.length > 1 ? Math.exp(sd) - 1 : null });
     for (const r of res) errSum += Math.abs(Math.exp(r) - 1);
   }
-  return { index, error: pts.length ? errSum / pts.length : null };
+  return { index, error: pts.length ? errSum / pts.length : null, unlinked };
 }
 
 /** Индексы по разрешениям для растра и общий для трассировки лучей. */
@@ -179,4 +198,73 @@ export function holdoutCheck(book, holdout, opts = {}) {
     within15: errs.length ? errs.filter((e) => e.err <= 0.15).length / errs.length : null,
     worst: errs.sort((a, b) => b.err - a.err).slice(0, 10),
   };
+}
+
+
+// ---------------------------------------------------------------- процессоры
+
+/** Класс игры с листа «Типы игр»: A — упор в процессор (старый движок, сотни кадров), B — обычная. */
+export function gameClasses(book) {
+  const out = new Map();
+  for (const r of rowsOf(book["Типы игр"])) if (r["Игра"]) out.set(r["Игра"], /^\s*A\b/.test(r["Класс"] || "") ? "A" : "B");
+  return out;
+}
+
+/**
+ * Графики процессоров из пар. Ключ графика — источник, игра, разрешение и начало заметки
+ * («График 3. Low, …»). Эмуляторы (RPCS3) не берём: там свой, ни на что не похожий упор.
+ */
+export function cpuCharts(book) {
+  const cls = gameClasses(book);
+  const charts = new Map();
+  for (const r of rowsOf(book["Пары"])) {
+    if (r["Что сравниваем"] !== "процессоры") continue;
+    const game = r["Игра или «среднее»"];
+    if (/rpcs3|эмулятор/i.test(game)) continue;
+    const preset = presetOf(r["Заметка"]);
+    const key = [r["Источник"], game, r["Разрешение"], preset].join("|");
+    if (!charts.has(key)) charts.set(key, { key, source: r["Источник"], game, res: r["Разрешение"], preset, cls: cls.get(game) || "B", fps: new Map() });
+    const c = charts.get(key);
+    const note = r["Заметка"] || "";
+    for (const [side, m, f] of [["A", r["Деталь A"], num(r["Кадры A"])], ["B", r["Деталь B"], num(r["Кадры B"])]]) {
+      if (m && f > 0) c.fps.set(withMemory(m, new RegExp(`\\b${side}: (DDR\\d)`).exec(note)?.[1]), f);
+    }
+  }
+  return [...charts.values()].filter((c) => c.fps.size >= 2);
+}
+
+/**
+ * Intel 12–14 поколения ставят и с DDR4, и с DDR5, а в играх разница заметная (14600KF: ~106 против ~127).
+ * Такой процессор на DDR4 считаем отдельной позицией «… (DDR4)», чтобы не смешивать две разные сборки.
+ */
+export function withMemory(name, ddr) {
+  return ddr === "DDR4" && /^Core i[3579]-1[234]\d{3}/.test(name) ? `${name} (DDR4)` : name;
+}
+
+/** Игровой индекс процессора по классам игр, Ryzen 5 7500F = 100. */
+export function cpuIndices(book, opts = {}) {
+  const charts = cpuCharts(book);
+  const o = { ref: "Ryzen 5 7500F", minCharts: 1, ...opts };
+  return { A: fitIndex(charts.filter((c) => c.cls === "A"), o), B: fitIndex(charts.filter((c) => c.cls === "B"), o), charts: charts.length };
+}
+
+/** Честная проверка для процессоров: обзор откладывается целиком, как у видеокарт. */
+export function cpuHoldout(book, holdout, opts = {}) {
+  const hold = new Set(holdout);
+  const charts = cpuCharts(book);
+  const o = { ref: "Ryzen 5 7500F", minCharts: 1, ...opts };
+  const errs = [];
+  for (const cls of ["A", "B"]) {
+    const { index } = fitIndex(charts.filter((c) => c.cls === cls && !hold.has(c.source)), o);
+    for (const c of charts.filter((c) => c.cls === cls && hold.has(c.source))) {
+      const cards = [...c.fps.keys()].filter((m) => index.has(m));
+      for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+        const pred = index.get(cards[i]).value / index.get(cards[j]).value;
+        const real = c.fps.get(cards[i]) / c.fps.get(cards[j]);
+        errs.push(Math.abs(pred / real - 1));
+      }
+    }
+  }
+  errs.sort((a, b) => a - b);
+  return { pairs: errs.length, error: errs.length ? errs.reduce((s, e) => s + e, 0) / errs.length : null, median: errs.length ? errs[Math.floor(errs.length / 2)] : null };
 }

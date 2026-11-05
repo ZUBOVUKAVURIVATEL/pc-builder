@@ -10,7 +10,7 @@ import path from "node:path";
 import { PROJECT_ROOT } from "../server/lib/sqlite.js";
 import { loadCatalog } from "../server/lib/catalog.js";
 import { readXlsxSheets } from "../public/js/engine/xlsx.js";
-import { checkBook, gpuIndices, holdoutCheck, rowsOf } from "./perfdata/fit.js";
+import { checkBook, gpuIndices, holdoutCheck, rowsOf, cpuIndices, cpuHoldout } from "./perfdata/fit.js";
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--")) || path.join(PROJECT_ROOT, "docs/sources/perf-data.xlsx");
@@ -67,6 +67,27 @@ for (const h of hold) L.push(`| ${h.s} — ${h.name} | ${h.pairs} | ${pct(h.erro
 const all = hold.flatMap((h) => Array(h.pairs).fill(h.error));
 if (all.length) L.push("", `Среднее по всем отложенным играм: **${pct(all.reduce((s, e) => s + e, 0) / all.length)}**. Это ошибка только индекса видеокарт; процессор и калибровка сцен добавят свою.`);
 L.push("");
+// ---------------------------------------------------------------- процессоры
+const cpuIdx = cpuIndices(book);
+const curCpu = new Map([...cat.cpuAll].map((c) => [c.name, c.gameIndex]));
+const cpuSources = [...new Set(rowsOf(book["Пары"]).filter((r) => r["Что сравниваем"] === "процессоры").map((r) => r["Источник"]))];
+const cpuHold = cpuSources.map((s) => ({ s, ...cpuHoldout(book, [s]) })).filter((h) => h.pairs);
+L.push(`## Игровой индекс процессоров по классам игр (Ryzen 5 7500F = 100)`, "");
+L.push(`Класс A — игры с упором в процессор на старом движке (CS2 и подобные), класс B — обычные; класс берётся с листа «Типы игр». 1080p, средние кадры, эмуляторы не учитываются. Intel 12–14 поколения на DDR4 — отдельной строкой «(DDR4)».`);
+L.push(`Графиков: ${cpuIdx.charts}. Ошибка подгонки: класс A ${pct(cpuIdx.A.error)}, класс B ${pct(cpuIdx.B.error)}.`);
+const unl = [...new Set([...(cpuIdx.A.unlinked || []), ...(cpuIdx.B.unlinked || [])])];
+if (unl.length) L.push(`Не связаны с 7500F (нужен график, где они рядом с 7500F или с процессором, который с ним связан): ${unl.join(", ")}.`);
+L.push("", `| Процессор | Класс B | Замеров B | Класс A | Замеров A | A / B | Сейчас в модели |`, `|---|---|---|---|---|---|---|`);
+const cpuNames = [...new Set([...cpuIdx.B.index.keys(), ...cpuIdx.A.index.keys()])]
+  .sort((a, b) => (cpuIdx.B.index.get(b)?.value ?? cpuIdx.A.index.get(b)?.value ?? 0) - (cpuIdx.B.index.get(a)?.value ?? cpuIdx.A.index.get(a)?.value ?? 0));
+for (const n of cpuNames) {
+  const a = cpuIdx.A.index.get(n);
+  const b = cpuIdx.B.index.get(n);
+  const cur = curCpu.get(n);
+  L.push(`| ${n} | ${b ? Math.round(b.value) : "—"} | ${b?.n ?? "—"} | ${a ? Math.round(a.value) : "—"} | ${a?.n ?? "—"} | ${a && b ? (a.value / b.value).toFixed(2).replace(".", ",") : "—"} | ${cur != null ? Math.round(cur) : "нет в справочнике"} |`);
+}
+L.push("", `Честная проверка (обзор убран из подгонки целиком): ${cpuHold.map((h) => `${h.s} ${pct(h.error)} (${h.pairs} пар)`).join(", ")}.`, "");
+
 fs.writeFileSync(out, L.join("\n"));
 
 if (wantMigration) {

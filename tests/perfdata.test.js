@@ -1,7 +1,7 @@
 // Данные модели кадров: разбор таблицы автора, подгонка индексов, честная проверка на отложенной игре.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { presetOf, renderKind, gpuCharts, fitIndex, gpuIndices, holdoutCheck, checkBook } from "../tools/perfdata/fit.js";
+import { presetOf, renderKind, gpuCharts, fitIndex, gpuIndices, holdoutCheck, checkBook, cpuIndices, withMemory } from "../tools/perfdata/fit.js";
 
 const HEAD = ["Деталь A", "Деталь B", "Что сравниваем", "Игра или «среднее»", "Разрешение", "Кадры A", "Кадры B", "B быстрее A", "Стенд", "Источник", "Статус", "Заметка"];
 const sheet = (head, rows) => [{ line: 1, cells: head }, ...rows.map((cells, i) => ({ line: i + 2, cells: cells.map(String) }))];
@@ -62,5 +62,27 @@ describe("данные модели кадров", () => {
     assert.deepEqual(r.unknownModels, [["Radeon RX 9050 8GB", 1]]);
     assert.match(r.errors[0].text, /S9/);
     assert.equal(fitIndex([], {}).missingRef, true);
+  });
+
+  test("процессоры: классы игр, Intel на DDR4 отдельно, несвязанные с опорой — в unlinked", () => {
+    assert.equal(withMemory("Core i5-14600KF", "DDR4"), "Core i5-14600KF (DDR4)");
+    assert.equal(withMemory("Core i5-14600KF", "DDR5"), "Core i5-14600KF");
+    assert.equal(withMemory("Ryzen 7 5800X3D", "DDR4"), "Ryzen 7 5800X3D");
+    const P = (a, b, game, fa, fb, src, note) => [a, b, "процессоры", game, "1080p", fa, fb, "", "", src, "", note];
+    const cpuBook = {
+      Источники: sheet(["Код"], [["S1"], ["S2"]]),
+      "Типы игр": sheet(["Игра", "Класс"], [["CS2", "A — старый движок"], ["Игра Б", "B — обычная игра"]]),
+      Пары: sheet(HEAD, [
+        P("Ryzen 5 7500F", "Ryzen 7 9800X3D", "CS2", 400, 700, "S1", "График 1; A: DDR5-6000; B: DDR5-6000"),
+        P("Ryzen 5 7500F", "Ryzen 7 9800X3D", "Игра Б", 100, 150, "S1", "График 2; A: DDR5-6000; B: DDR5-6000"),
+        P("Ryzen 5 7500F", "Core i5-14600KF", "Игра Б", 100, 106, "S1", "График 2; A: DDR5-6000; B: DDR4-3600"),
+        P("Core i5-11400F", "Ryzen 5 5600X", "Игра Б", 90, 95, "S2", "График 1; A: DDR4-3200; B: DDR4-3200"),
+      ]),
+    };
+    const r = cpuIndices(cpuBook);
+    assert.equal(Math.round(r.A.index.get("Ryzen 7 9800X3D").value), 175);
+    assert.equal(Math.round(r.B.index.get("Ryzen 7 9800X3D").value), 150);
+    assert.equal(Math.round(r.B.index.get("Core i5-14600KF (DDR4)").value), 106);
+    assert.deepEqual(r.B.unlinked.sort(), ["Core i5-11400F", "Ryzen 5 5600X"]);
   });
 });
