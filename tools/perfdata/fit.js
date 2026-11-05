@@ -298,3 +298,43 @@ export function cpuHoldout(book, holdout, opts = {}) {
   errs.sort((a, b) => a - b);
   return { pairs: errs.length, error: errs.length ? errs.reduce((s, e) => s + e, 0) / errs.length : null, median: errs.length ? errs[Math.floor(errs.length / 2)] : null };
 }
+
+/**
+ * Семейство процессора для сдвига шкалы: у процессора без замеров индекс по однопотоку умножается
+ * на медиану «замер / однопоток» у измеренных процессоров того же семейства (одна архитектура и класс).
+ * null — семейства нет или оно своё (Core Ultra, Ryzen 8000, старые Ryzen): индекс не трогаем.
+ */
+export function cpuFamily(name) {
+  const n = String(name);
+  if (/^Ryzen \d 9\d{3}X3D/.test(n)) return "Zen 5 X3D";
+  if (/^Ryzen \d 7\d{3}X3D/.test(n)) return "Zen 4 X3D";
+  if (/^Ryzen \d 5\d{3}X3D/.test(n)) return "Zen 3 X3D";
+  if (/^Ryzen \d 9\d{3}/.test(n)) return "Zen 5";
+  if (/^Ryzen \d 7\d{3}/.test(n)) return "Zen 4";
+  if (/^Ryzen \d 5\d{3}/.test(n)) return "Zen 3";
+  if (/^Ryzen \d 3\d{3}X?$/.test(n)) return "Zen 2";
+  // Полный кристалл Raptor Lake — i7, i9 и i5 K; младшие i5 и i3 13–14 поколения — на меньшем кристалле.
+  if (/^Core i[79]-1[34]\d{3}/.test(n) || /^Core i5-1[34]\d{3}KF?$/.test(n)) return "Raptor Lake";
+  if (/^Core i[35]-1[34]\d{3}/.test(n)) return "Raptor Lake i3/i5";
+  if (/^Core i\d-12\d{3}/.test(n)) return "Alder Lake";
+  return null;
+}
+
+/** Медиана «замер / однопоток» по семействам. measured: Map(имя → замер), st: Map(имя → индекс по однопотоку). */
+export function familyShift(measured, st) {
+  const by = new Map();
+  for (const [name, v] of measured) {
+    const f = cpuFamily(name);
+    const base = st.get(name);
+    if (!f || !base) continue;
+    if (!by.has(f)) by.set(f, []);
+    by.get(f).push(v / base);
+  }
+  const out = new Map();
+  for (const [f, list] of by) {
+    list.sort((a, b) => a - b);
+    const m = list.length % 2 ? list[(list.length - 1) / 2] : (list[list.length / 2 - 1] + list[list.length / 2]) / 2;
+    out.set(f, { shift: m, n: list.length });
+  }
+  return out;
+}

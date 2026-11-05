@@ -10,12 +10,15 @@ import path from "node:path";
 import { PROJECT_ROOT } from "../server/lib/sqlite.js";
 import { loadCatalog } from "../server/lib/catalog.js";
 import { readXlsxSheets } from "../public/js/engine/xlsx.js";
-import { checkBook, gpuIndices, holdoutCheck, rowsOf, cpuIndices, cpuHoldout, CPU_EXCLUDED, withExtraRows } from "./perfdata/fit.js";
+import { checkBook, gpuIndices, holdoutCheck, rowsOf, cpuIndices, cpuHoldout, CPU_EXCLUDED, withExtraRows, cpuFamily, familyShift } from "./perfdata/fit.js";
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--")) || path.join(PROJECT_ROOT, "docs/sources/perf-data.xlsx");
 const wantMigration = args.includes("--migration");
 const MIGRATION = path.join(PROJECT_ROOT, "db/migrations/014_gpu_perf_by_resolution.sql");
+const CPU_MIGRATION = path.join(PROJECT_ROOT, "db/migrations/015_cpu_game_by_class.sql");
+// Процессор получает измеренный индекс класса игр, если на него не меньше трёх замеров (решение автора 05.11.2026).
+const MIN_CPU_N = 3;
 // В справочник идут только индексы с опорой на несколько замеров и игр; остальные карты остаются на старом индексе.
 const MIN_N = 4;
 const MIN_GAMES = 2;
@@ -133,6 +136,80 @@ if (wantMigration) {
   ].join("\n");
   fs.writeFileSync(MIGRATION, sql);
   console.log(`Миграция: ${path.relative(PROJECT_ROOT, MIGRATION)} — ${rows.length} карт. Применить: npm run db:migrate`);
+
+  // ---- процессоры: индекс по классам игр
+  const cpuNamesInCat = new Set([...cat.cpuAll].map((c) => c.name));
+  const byCpu = new Map();
+  for (const cls of ["A", "B"]) {
+    for (const [name, v] of cpuIdx[cls].index) {
+      if (v.n < MIN_CPU_N) continue;
+      const ddr4 = name.endsWith(" (DDR4)");
+      const base = ddr4 ? name.slice(0, -7) : name;
+      if (!cpuNamesInCat.has(base) || base === "Ryzen 5 7500F") continue;
+      if (!byCpu.has(base)) byCpu.set(base, {});
+      byCpu.get(base)[`game_${cls.toLowerCase()}${ddr4 ? "_ddr4" : ""}`] = Math.round(v.value * 10) / 10;
+    }
+  }
+  // Сдвиг семейства: процессоры без замера в обычных играх получают однопоток × медиану «замер / однопоток» братьев.
+  const stIdx = new Map([...cat.cpuAll].map((c) => [c.name, c.gameIndexSt]));
+  const measuredB = new Map([...byCpu].filter(([, v]) => v.game_b != null).map(([n, v]) => [n, v.game_b]));
+  measuredB.set("Ryzen 5 7500F", 100);
+  const measuredA = new Map([...byCpu].filter(([, v]) => v.game_a != null).map(([n, v]) => [n, v.game_a]));
+  measuredA.set("Ryzen 5 7500F", 100);
+  const shifts = familyShift(measuredB, stIdx);
+  const shiftsA = familyShift(measuredA, stIdx);
+  const familyRows = [];
+  for (const c of cat.cpuAll) {
+    if (!c.gameIndexSt || c.name === "Ryzen 5 7500F") continue;
+    const fam = cpuFamily(c.name);
+    const b = !measuredB.has(c.name) && shifts.get(fam);
+    const a = !measuredA.has(c.name) && shiftsA.get(fam);
+    const set = [];
+    if (b) set.push(`game_b_family = ${Math.round(c.gameIndexSt * b.shift * 10) / 10}`);
+    if (a) set.push(`game_a_family = ${Math.round(c.gameIndexSt * a.shift * 10) / 10}`);
+    if (set.length) familyRows.push({ id: c.id, name: c.name, set: set.join(", "), fam });
+  }
+  const cpuRows = [...byCpu].sort((a, b) => (b[1].game_b ?? b[1].game_a ?? 0) - (a[1].game_b ?? a[1].game_a ?? 0));
+  const cpuAllHold = cpuHold.flatMap((h) => Array(h.pairs).fill(h.error));
+  const cpuMean = cpuAllHold.length ? cpuAllHold.reduce((s, e) => s + e, 0) / cpuAllHold.length : null;
+  const cpuSrc = sources.filter((s) => cpuSources.includes(s["Код"])).map((s) => `--   ${s["Код"]} ${s["Название обзора"]}${s["Ссылка"] ? ` — ${s["Ссылка"]}` : ""}`);
+  const cpuSql = [
+    "-- 015_cpu_game_by_class.sql",
+    "-- Игровой индекс процессора из обзоров, отдельно для двух классов игр (Ryzen 5 7500F = 100).",
+    "-- Сгенерировано командой: node tools/perf-data.js --migration — из docs/sources/perf-data.xlsx и docs/sources/perf-data-web*.tsv.",
+    "-- Класс A — старый движок с упором в процессор (CS2): X3D здесь сильнее, гибридные Intel слабее.",
+    "-- Класс B — обычные игры (Cyberpunk, S.T.A.L.K.E.R. 2, Forza). Класс игры — game.cpu_class.",
+    "-- Метод тот же, что у видеокарт: log(кадры) = сила процессора + масштаб графика, только графики с упором в процессор.",
+    `-- В справочник идут индексы, у которых не меньше ${MIN_CPU_N} замеров; у остальных процессоров остаётся индекс по однопотоку PassMark.`,
+    "-- Intel 12–14 поколения на DDR4 — отдельные колонки *_ddr4 (14600KF: 106 на DDR4 против 127 на DDR5).",
+    ...[...CPU_EXCLUDED].map(([s, why]) => `-- Не учитывается ${s}: ${why}.`),
+    `-- Проверка (обзор убран из подгонки целиком): средняя ошибка ${cpuMean == null ? "—" : (cpuMean * 100).toFixed(1).replace(".", ",")} %.`,
+    "-- Источники:",
+    ...cpuSrc,
+    "",
+    "ALTER TABLE cpu ADD COLUMN game_a REAL;",
+    "ALTER TABLE cpu ADD COLUMN game_b REAL;",
+    "ALTER TABLE cpu ADD COLUMN game_a_ddr4 REAL;",
+    "ALTER TABLE cpu ADD COLUMN game_b_ddr4 REAL;",
+    "ALTER TABLE cpu ADD COLUMN game_a_family REAL; -- без своих замеров: однопоток × сдвиг семейства по замерам",
+    "ALTER TABLE cpu ADD COLUMN game_b_family REAL;",
+    "ALTER TABLE game ADD COLUMN cpu_class TEXT; -- 'A' — упор в процессор на старом движке, 'B' — обычная игра",
+    "",
+    "UPDATE game SET cpu_class = CASE WHEN id LIKE 'cs2@%' THEN 'A' ELSE 'B' END;",
+    "",
+    ...cpuRows.map(([name, v]) => `UPDATE cpu SET ${["game_a", "game_b", "game_a_ddr4", "game_b_ddr4"].filter((k) => v[k] != null).map((k) => `${k} = ${v[k]}`).join(", ")} WHERE name = '${name}';`),
+    "",
+    "-- Сдвиг семейства (медиана «обзоры / однопоток» у измеренных; 7500F = 100 входит в Zen 4):",
+    ...[...shifts].map(([f, v]) => `--   ${f}: обычные игры × ${v.shift.toFixed(3).replace(".", ",")} (${v.n} изм.)${shiftsA.get(f) ? `, CS2 × ${shiftsA.get(f).shift.toFixed(3).replace(".", ",")} (${shiftsA.get(f).n} изм.)` : ""}`),
+    ...familyRows.map((r) => `UPDATE cpu SET ${r.set} WHERE id = '${r.id}'; -- ${r.name}, ${r.fam}`),
+    "",
+    `INSERT OR REPLACE INTO meta (key, value) VALUES ('cpu_perf_source', 'Обзоры процессоров в играх (${cpuSources.length} источников), Ryzen 5 7500F = 100, классы игр A и B');`,
+    "INSERT OR REPLACE INTO meta (key, value) VALUES ('cpu_perf_as_of', '" + new Date().toISOString().slice(0, 10) + "');",
+    cpuMean == null ? "" : `INSERT OR REPLACE INTO meta (key, value) VALUES ('cpu_perf_holdout_error', '${cpuMean.toFixed(3)}');`,
+    "",
+  ].join("\n");
+  fs.writeFileSync(CPU_MIGRATION, cpuSql);
+  console.log(`Миграция: ${path.relative(PROJECT_ROOT, CPU_MIGRATION)} — ${cpuRows.length} процессоров.`);
 }
 
 console.log(`Отчёт: ${path.relative(PROJECT_ROOT, out)}`);

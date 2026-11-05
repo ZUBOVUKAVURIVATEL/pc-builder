@@ -3,7 +3,8 @@
 // Идея из обсуждения с автором проекта: для каждой игры нужны два среза.
 //  • потолок видеокарты — кадры при индексе 100 (RTX 4060) без упора в процессор;
 //  • потолок процессора — кадры при индексе 100 (Ryzen 5 7500F) с топовой картой.
-//    Индекс процессора — однопоток PassMark с поправками, см. cpuGameIndex в catalog.js.
+//    Индекс процессора — из обзоров по классам игр (A — CS2 и старые движки, B — обычные, миграция 015);
+//    без замеров — однопоток PassMark × сдвиг семейства, см. cpuGameIndex в catalog.js и effectiveCpuPerf.
 // Итог — «мягкий минимум» двух потолков: в реальности они слегка душат друг друга.
 // Калибровка лежит в таблице game и помечена как черновая.
 import { getGoal } from "./goals.js";
@@ -72,9 +73,23 @@ function cacheAdj(cpu, game) {
   return game.smallCacheAdj / SMALL_CACHE_AVG;
 }
 
+/**
+ * Сила процессора для сцены. Есть измеренный индекс класса игры (обзоры, миграция 015) — берём его,
+ * для Intel 12–14 на DDR4 — замер на DDR4, если он есть. Нет замеров — однопоток × сдвиг семейства
+ * для этого класса (или общий индекс), с поправкой за малый кеш.
+ */
+export function effectiveCpuPerf(system, game) {
+  const cpu = system.cpu;
+  if (!cpu) return 50;
+  const cls = game?.cpuClass || "B";
+  const measured = (system.ramType === "DDR4" && cpu.gameByClassDdr4?.[cls]) || cpu.gameByClass?.[cls];
+  if (measured) return measured;
+  return (cpu.gameByClassFamily?.[cls] ?? cpu.gameIndex ?? 50) * cacheAdj(cpu, game);
+}
+
 function gameFps(system, game, link) {
   const G = effectiveGpuPerf(system, game.resolution);
-  const C = (system.cpu?.gameIndex ?? 50) * cacheAdj(system.cpu, game);
+  const C = effectiveCpuPerf(system, game);
   const gpuFps = (game.gpuRef * G) / 100;
   const cpuFps = (game.cpuRef * C) / 100;
   const raw = smoothMin(gpuFps, cpuFps);

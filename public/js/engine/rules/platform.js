@@ -52,7 +52,7 @@ export function arcRebar({ sel, add }) {
   if (!cpu.rebar) {
     add("warn", "ARC_NO_REBAR", ["gpu", "cpu"], "Intel Arc без Resizable BAR",
       `${cpu.name} не поддерживает Resizable BAR, а без него Arc теряет до трети кадров.`, "gpu");
-  } else if (/arc b/i.test(gpu.modelName || gpu.name) && (cpu.gameIndex ?? 100) < 84) { // слабее Ryzen 5 5600
+  } else if (/arc b/i.test(gpu.modelName || gpu.name) && (cpu.gameIndex ?? 100) < 80) { // слабее Ryzen 5 5600 (80,7 по обзорам)
     add("tip", "ARC_CPU_OVERHEAD", ["gpu", "cpu"], "Arc чувствителен к слабому процессору",
       "С бюджетным процессором прирост от B570/B580 будет меньше, чем в обзорах на топовых системах.", "gpu");
   }

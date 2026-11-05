@@ -98,6 +98,14 @@ function base(type, r) {
 export const CPU_GAME_REF_ST = 3820;
 
 function cpuGameIndex(r) {
+  // Обычные игры по обзорам (миграция 015); без замеров — однопоток со сдвигом семейства по замерам братьев.
+  const measured = toNum(r.game_b) ?? toNum(r.game_b_family);
+  if (measured) return measured;
+  return cpuGameIndexSt(r);
+}
+
+/** Индекс только по однопотоку PassMark с поправками автора — до замеров из обзоров. */
+function cpuGameIndexSt(r) {
   const st = toNum(r.pm_single);
   if (!st) return toNum(r.game_index);
   return Math.round((st / CPU_GAME_REF_ST) * 1000 * (toNum(r.game_adj) ?? 1)) / 10;
@@ -123,6 +131,13 @@ function normCpu(r) {
     igpu: toBool(r.igpu),
     igpuName: toStr(r.igpuName),
     gameIndex: cpuGameIndex(r),
+    gameIndexSt: cpuGameIndexSt(r),
+    gameIndexFrom: toNum(r.game_b) ? "обзоры" : toNum(r.game_b_family) ? "однопоток × сдвиг семейства по обзорам" : "однопоток",
+    // Индекс по классам игр из обзоров (миграция 015): A — CS2 и старые движки, B — обычные игры.
+    // Пусто — нет трёх замеров, модель берёт gameIndex. ddr4 — Intel 12–14 с памятью DDR4.
+    gameByClass: { A: toNum(r.game_a), B: toNum(r.game_b) },
+    gameByClassDdr4: { A: toNum(r.game_a_ddr4), B: toNum(r.game_b_ddr4) },
+    gameByClassFamily: { A: toNum(r.game_a_family), B: toNum(r.game_b_family) }, // однопоток × сдвиг семейства
     mt: toNum(r.pm_multi), // PassMark CPU Mark: многопоток (монтаж, 3D, нейросети)
     st: toNum(r.pm_single), // PassMark Single Thread Rating: игры и отзывчивость системы
     gpuLanes: toNum(r.gpu_lanes) ?? 16,
@@ -343,6 +358,7 @@ function normGame(r) {
     sort: toNum(r.sort) ?? 0,
     verify: toBool(r.verify),
     smallCacheAdj: toNum(r.small_cache_adj), // штраф 16 МБ L3 в этой игре (миграция 010)
+    cpuClass: toStr(r.cpu_class) || "B", // класс игры для процессора (миграция 015)
   };
 }
 
@@ -400,6 +416,7 @@ export function buildCatalog(tables) {
       storeName: meta.store_name || null,
       pricesSource: meta.prices_source || null,
       gpuHoldoutError: toNum(meta.gpu_perf_holdout_error),
+      cpuHoldoutError: toNum(meta.cpu_perf_holdout_error),
     },
     /** Деталь магазина по категории и id. */
     get(type, id) {

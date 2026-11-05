@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { loadCatalog, readCatalogTables } from "../server/lib/catalog.js";
 import { buildCatalog } from "../public/js/engine/catalog.js";
 import { validateBuild, rateCandidate, blockersOf } from "../public/js/engine/validate.js";
-import { estimate, systemFromCurrent } from "../public/js/engine/perf.js";
+import { estimate, systemFromCurrent, effectiveCpuPerf } from "../public/js/engine/perf.js";
 import { adviseUpgrade, budgetLadder, bestBoardFor } from "../public/js/engine/upgrade.js";
 import { autoBuild, budgetFloor, caseAndCooler } from "../public/js/engine/autobuild.js";
 import { parseHardware } from "../public/js/engine/parse.js";
@@ -184,23 +184,33 @@ describe("производительность и узкое место", () => 
     assert.doesNotMatch(est.bottleneck.text, /жёстком/);
   });
 
-  test("игровой индекс: однопоток, 7500F = 100, бонус X3D — по тестам", () => {
-    const g = (id) => cat.cpuAll.find((c) => c.id === id).gameIndex;
-    const ratio = (a, b) => g(a) / g(b);
+  test("игровой индекс: обзоры, без замеров — однопоток со сдвигом семейства, 7500F = 100", () => {
+    const c = (id) => cat.cpuAll.find((x) => x.id === id);
+    const g = (id) => c(id).gameIndex;
     assert.equal(g("cpu_amd_5_7500f"), 100);
-    // Тест 1: 9800X3D / 9700X = 119 / 88, 7800X3D / 9700X = 100 / 88, 14900KF / 7800X3D ≈ 0,93.
-    assert.ok(Math.abs(ratio("cpu_amd_7_9800x3d", "cpu_r7_9700x") - 119 / 88) < 0.01);
-    assert.ok(Math.abs(ratio("cpu_amd_7_7800x3d", "cpu_r7_9700x") - 100 / 88) < 0.01);
-    assert.ok(Math.abs(ratio("cpu_14900k", "cpu_amd_7_7800x3d") - 0.93) < 0.03);
-    // Тест 2: 5800X3D / 5800X ≈ 1,25.
-    assert.ok(Math.abs(ratio("cpu_r7_5800x3d", "cpu_r7_5800x") - 1.25) < 0.02);
-    assert.equal(g("cpu_amd_9_9950x3d"), g("cpu_amd_7_9800x3d"), "двухкристальный X3D в играх = 9800X3D");
-    assert.ok(g("cpu_intel_ultra_9_285k") < g("cpu_14900k"), "Core Ultra 200S с поправкой");
+    // Измеренный в обычных играх процессор берёт индекс из обзоров.
+    for (const id of ["cpu_amd_7_9800x3d", "cpu_14900k", "cpu_5600"]) assert.equal(c(id).gameIndexFrom, "обзоры", id);
+    // Без замеров — однопоток × сдвиг семейства: правила автора между братьями сохраняются.
+    assert.equal(c("cpu_amd_9_9950x3d").gameIndexFrom, "однопоток × сдвиг семейства по обзорам");
+    assert.ok(Math.abs(g("cpu_amd_9_9950x3d") / g("cpu_amd_7_9800x3d") - 1) < 0.005, "двухкристальный X3D в играх = 9800X3D");
+    assert.ok(Math.abs(g("cpu_amd_9_9900x3d") / g("cpu_amd_9_9950x3d") - 0.97) < 0.01, "9900X3D = 9800X3D × 0,97");
+    const st = (id) => c(id).gameIndexSt;
+    assert.ok(Math.abs(g("cpu_5500") / g("cpu_5600") - st("cpu_5500") / st("cpu_5600")) < 0.005, "5500 к 5600 — как по однопотоку");
+    // Raptor Lake в обзорах сильнее, чем по однопотоку: 13900K без замеров не может оказаться ниже измеренного 13600K.
+    assert.ok(g("cpu_13900k") > g("cpu_13600k") * 1.05);
+    assert.ok(g("cpu_intel_ultra_9_285k") < g("cpu_14900k"), "Core Ultra 200S слабее 14900K");
     assert.ok(g("cpu_amd_7_8700f") < g("cpu_amd_7_7700"), "кеш 16 МБ с поправкой");
-    // Тест 3 (лимиты сняты), 7700X = 100 %: 9600X 102, 9700X 109, 7800X3D 124.
-    assert.ok(Math.abs(ratio("cpu_r5_9600x", "cpu_amd_7_7700x") - 1.02) < 0.01);
-    assert.ok(Math.abs(ratio("cpu_r7_9700x", "cpu_amd_7_7700x") - 1.09) < 0.01);
-    assert.ok(Math.abs(ratio("cpu_amd_7_7800x3d", "cpu_amd_7_7700x") - 1.24) < 0.01);
+  });
+
+  test("CS2 — класс A: X3D сильнее, гибридный Intel слабее, чем в обычных играх", () => {
+    const cs2 = cat.games.find((x) => x.id === "cs2@1080");
+    const cp = cat.games.find((x) => x.id === "cyberpunk@1080");
+    assert.equal(cs2.cpuClass, "A");
+    assert.equal(cp.cpuClass, "B");
+    const p = (cpu, game, ramType = "DDR5") => effectiveCpuPerf(systemFromCurrent(cat, { cpu, ramType }), game);
+    assert.ok(p("cpu_amd_7_7800x3d", cs2) > p("cpu_14900k", cs2), "в CS2 7800X3D впереди 14900K");
+    assert.ok(p("cpu_14900k", cp) >= p("cpu_amd_7_7800x3d", cp) * 0.97, "в обычных играх они рядом");
+    assert.ok(p("cpu_14600kf", cp, "DDR4") < p("cpu_14600kf", cp, "DDR5") * 0.9, "14600KF на DDR4 заметно медленнее");
   });
 
   test("дисбаланс: слабый процессор с мощной картой — предупреждение и меньше ватт в играх", () => {
@@ -223,8 +233,8 @@ describe("производительность и узкое место", () => 
     assert.ok(Math.abs(ratio("aaa1080", aaa.indexOf("cyberpunk@1080")) - 1.18) < 0.02, "Cyberpunk");
     assert.ok(Math.abs(ratio("aaa1080", aaa.indexOf("forza5@1080")) - 1.25) < 0.02, "Forza");
     // Серия 8000 (Zen 4, 16 МБ) — без теста не трогаем: в CS2 и Cyberpunk у неё одинаковая поправка.
-    const z4 = (goal, i = 0) => cpuFps("cpu_amd_7_8700f", goal, i) / cpuFps("cpu_amd_7_7700", goal, i);
-    assert.ok(Math.abs(z4("esports") - z4("aaa1080", aaa.indexOf("cyberpunk@1080"))) < 0.001);
+    const z4 = (id) => effectiveCpuPerf(systemFromCurrent(cat, { cpu: "cpu_amd_7_8700f" }), cat.games.find((x) => x.id === id));
+    assert.equal(z4("cs2@1080"), z4("cyberpunk@1080"));
   });
 
   test("CS2 в 2K и 4K — справочно: ниже 1080p и не влияет на вердикт", () => {
