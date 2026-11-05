@@ -1,0 +1,88 @@
+Деталь A	Деталь B	Что сравниваем	Игра или «среднее»	Разрешение	Кадры A	Кадры B	B быстрее A	Стенд	Источник	Статус	Заметка
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Anno 1800	720p	52	55		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Anno 1800	720p	52	57,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Anno 1800	720p	52	86,3		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Anno 1800	720p	52	68,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 5600	процессоры	Anno 1800	720p	52	39,9		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 3600	процессоры	Anno 1800	720p	52	34,7		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-12600K	процессоры	Anno 1800	720p	52	59,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-13600K	процессоры	Anno 1800	720p	52	75		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Core i3-13100F	процессоры	Anno 1800	720p	52	49,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Anno 1800	720p	52	75,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Anno 1800	720p	52	82,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Baldur's Gate 3	720p	96,2	102,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Baldur's Gate 3	720p	96,2	108,1		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Baldur's Gate 3	720p	96,2	151		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Baldur's Gate 3	720p	96,2	134		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 5600	процессоры	Baldur's Gate 3	720p	96,2	81,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 3600	процессоры	Baldur's Gate 3	720p	96,2	69,3		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-12600K	процессоры	Baldur's Gate 3	720p	96,2	98		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-13600K	процессоры	Baldur's Gate 3	720p	96,2	120,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Core i3-13100F	процессоры	Baldur's Gate 3	720p	96,2	81,1		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Baldur's Gate 3	720p	96,2	122,7		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Baldur's Gate 3	720p	96,2	132,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Counter-Strike 2	720p	734,4	864,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Counter-Strike 2	720p	734,4	940,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Counter-Strike 2	720p	734,4	941,1		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Counter-Strike 2	720p	734,4	788,8		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 5600	процессоры	Counter-Strike 2	720p	734,4	655,3		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 3600	процессоры	Counter-Strike 2	720p	734,4	397,8		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-12600K	процессоры	Counter-Strike 2	720p	734,4	512,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-13600K	процессоры	Counter-Strike 2	720p	734,4	670,9		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Core i3-13100F	процессоры	Counter-Strike 2	720p	734,4	403,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Counter-Strike 2	720p	734,4	710,9		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Counter-Strike 2	720p	734,4	823,8		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Cyberpunk 2077	720p	106,5	123,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Cyberpunk 2077	720p	106,5	138,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Cyberpunk 2077	720p	106,5	164,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Cyberpunk 2077	720p	106,5	128,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 5600	процессоры	Cyberpunk 2077	720p	106,5	88,1		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 3600	процессоры	Cyberpunk 2077	720p	106,5	76,3		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-12600K	процессоры	Cyberpunk 2077	720p	106,5	111,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-13600K	процессоры	Cyberpunk 2077	720p	106,5	139,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Core i3-13100F	процессоры	Cyberpunk 2077	720p	106,5	87		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Cyberpunk 2077	720p	106,5	141,8		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Cyberpunk 2077	720p	106,5	151,9		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, Phantom Liberty, RT; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	221,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	239,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	241,1		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	237,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 5600	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	169,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 3600	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	147,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-12600K	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	201,9		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-13600K	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	236,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Core i3-13100F	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	175		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	236		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Ratchet & Clank: Rift Apart	720p	215,1	240,3		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Resident Evil 4	720p	141,1	149,8		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Resident Evil 4	720p	141,1	154,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Resident Evil 4	720p	141,1	217,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Resident Evil 4	720p	141,1	186,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 5600	процессоры	Resident Evil 4	720p	141,1	122,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 3600	процессоры	Resident Evil 4	720p	141,1	106,7		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-12600K	процессоры	Resident Evil 4	720p	141,1	144,8		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-13600K	процессоры	Resident Evil 4	720p	141,1	179		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Core i3-13100F	процессоры	Resident Evil 4	720p	141,1	129,7		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Resident Evil 4	720p	141,1	184,8		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Resident Evil 4	720p	141,1	202,7		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	109,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	112,1		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	131,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	105,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 5600	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	84,6		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 3600	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	75,1		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-12600K	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	100,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-13600K	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	122,7		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Core i3-13100F	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	91,7		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	123,1		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Marvel's Spider-Man: Miles Morales	720p	104,5	141,2		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, RT; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Ryzen 5 7600X	процессоры	Starfield	1080p	69,1	73,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7700X	процессоры	Starfield	1080p	69,1	81		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 7800X3D	процессоры	Starfield	1080p	69,1	87,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5200
+Ryzen 5 7500F	Ryzen 7 5800X3D	процессоры	Starfield	1080p	69,1	69,9		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Ryzen 5 5600	процессоры	Starfield	1080p	69,1	54,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR4-3200
+Ryzen 5 7500F	Core i5-12600K	процессоры	Starfield	1080p	69,1	70,9		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-13600K	процессоры	Starfield	1080p	69,1	88,3		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600
+Ryzen 5 7500F	Core i3-13100F	процессоры	Starfield	1080p	69,1	55,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-4800
+Ryzen 5 7500F	Core i5-14600KF	процессоры	Starfield	1080p	69,1	90,5		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600; в обзоре Core i5-14600K
+Ryzen 5 7500F	Core i9-14900K	процессоры	Starfield	1080p	69,1	103,4		RTX 4090 FE, память по спецификации	W1	в калибровку	CPU-Limit, пресет CB; A: DDR5-5200; B: DDR5-5600

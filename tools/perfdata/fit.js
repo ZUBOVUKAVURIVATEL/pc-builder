@@ -18,6 +18,28 @@ export function rowsOf(sheet) {
   });
 }
 
+/**
+ * Добавляет к книге автора строки из TSV-файлов с теми же колонками (пары и источники из интернета,
+ * docs/sources/perf-data-web*.tsv). Книгу автора не меняем: внешние данные лежат отдельно и видны как W-источники.
+ */
+export function withExtraRows(book, extra) {
+  const out = { ...book };
+  for (const [name, text] of Object.entries(extra)) {
+    if (!text) continue;
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    const [head, ...rows] = lines.map((l) => l.split("\t"));
+    const base = out[name] ?? [{ line: 1, cells: head }];
+    const idx = head.map((h) => base[0].cells.indexOf(h));
+    if (idx.includes(-1)) throw new Error(`лист «${name}»: в TSV колонка «${head[idx.indexOf(-1)]}», которой нет в книге`);
+    out[name] = [...base, ...rows.map((cells, i) => {
+      const c = Array(base[0].cells.length).fill("");
+      cells.forEach((v, j) => (c[idx[j]] = v));
+      return { line: `web ${i + 2}`, cells: c };
+    })];
+  }
+  return out;
+}
+
 const num = (v) => {
   const n = Number(String(v ?? "").replace(",", ".").replace(/\s/g, ""));
   return Number.isFinite(n) ? n : null;

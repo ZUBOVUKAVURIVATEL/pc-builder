@@ -10,7 +10,7 @@ import path from "node:path";
 import { PROJECT_ROOT } from "../server/lib/sqlite.js";
 import { loadCatalog } from "../server/lib/catalog.js";
 import { readXlsxSheets } from "../public/js/engine/xlsx.js";
-import { checkBook, gpuIndices, holdoutCheck, rowsOf, cpuIndices, cpuHoldout, CPU_EXCLUDED } from "./perfdata/fit.js";
+import { checkBook, gpuIndices, holdoutCheck, rowsOf, cpuIndices, cpuHoldout, CPU_EXCLUDED, withExtraRows } from "./perfdata/fit.js";
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--")) || path.join(PROJECT_ROOT, "docs/sources/perf-data.xlsx");
@@ -23,7 +23,9 @@ const out = path.join(PROJECT_ROOT, "docs/sources/perf-data-report.md");
 const pct = (x, d = 1) => (x == null ? "—" : `${(x * 100).toFixed(d).replace(".", ",")} %`);
 const signed = (x) => (x == null ? "—" : `${x > 0 ? "+" : ""}${Math.round(x * 100)} %`);
 
-const book = await readXlsxSheets(fs.readFileSync(file));
+// Пары из интернета (W-источники) лежат рядом отдельными TSV и добавляются к книге автора.
+const web = (f) => (fs.existsSync(path.join(PROJECT_ROOT, "docs/sources", f)) ? fs.readFileSync(path.join(PROJECT_ROOT, "docs/sources", f), "utf8") : null);
+const book = withExtraRows(await readXlsxSheets(fs.readFileSync(file)), { Источники: web("perf-data-web-sources.tsv"), Пары: web("perf-data-web.tsv") });
 const cat = await loadCatalog(path.join(PROJECT_ROOT, "public/data/pcparts.db"));
 const known = { gpu: new Set(cat.gpuModelList.map((m) => m.name)), cpu: new Set([...cat.cpuAll].map((c) => c.name)) };
 const current = new Map(cat.gpuModelList.map((m) => [m.name, m.perf]));
@@ -73,7 +75,7 @@ const curCpu = new Map([...cat.cpuAll].map((c) => [c.name, c.gameIndex]));
 const cpuSources = [...new Set(rowsOf(book["Пары"]).filter((r) => r["Что сравниваем"] === "процессоры" && !CPU_EXCLUDED.has(r["Источник"])).map((r) => r["Источник"]))];
 const cpuHold = cpuSources.map((s) => ({ s, ...cpuHoldout(book, [s]) })).filter((h) => h.pairs);
 L.push(`## Игровой индекс процессоров по классам игр (Ryzen 5 7500F = 100)`, "");
-L.push(`Класс A — игры с упором в процессор на старом движке (CS2 и подобные), класс B — обычные; класс берётся с листа «Типы игр». 1080p, средние кадры, эмуляторы не учитываются. Intel 12–14 поколения на DDR4 — отдельной строкой «(DDR4)».`);
+L.push(`Класс A — игры с упором в процессор на старом движке (CS2 и подобные), класс B — обычные; класс берётся с листа «Типы игр». Средние кадры в режиме упора в процессор (у автора 1080p, у ComputerBase 720p), эмуляторы не учитываются. W-источники — из интернета, файлы docs/sources/perf-data-web*.tsv. Intel 12–14 поколения на DDR4 — отдельной строкой «(DDR4)».`);
 L.push(`Графиков: ${cpuIdx.charts}. Ошибка подгонки: класс A ${pct(cpuIdx.A.error)}, класс B ${pct(cpuIdx.B.error)}.`);
 for (const [s, why] of CPU_EXCLUDED) L.push(`Не учитывается ${s}: ${why}.`);
 const unl = [...new Set([...(cpuIdx.A.unlinked || []), ...(cpuIdx.B.unlinked || [])])];

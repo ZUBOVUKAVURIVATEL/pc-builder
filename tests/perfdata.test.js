@@ -1,7 +1,7 @@
 // Данные модели кадров: разбор таблицы автора, подгонка индексов, честная проверка на отложенной игре.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { presetOf, renderKind, gpuCharts, fitIndex, gpuIndices, holdoutCheck, checkBook, cpuIndices, withMemory } from "../tools/perfdata/fit.js";
+import { withExtraRows, presetOf, renderKind, gpuCharts, fitIndex, gpuIndices, holdoutCheck, checkBook, cpuIndices, withMemory } from "../tools/perfdata/fit.js";
 
 const HEAD = ["Деталь A", "Деталь B", "Что сравниваем", "Игра или «среднее»", "Разрешение", "Кадры A", "Кадры B", "B быстрее A", "Стенд", "Источник", "Статус", "Заметка"];
 const sheet = (head, rows) => [{ line: 1, cells: head }, ...rows.map((cells, i) => ({ line: i + 2, cells: cells.map(String) }))];
@@ -85,5 +85,15 @@ describe("данные модели кадров", () => {
     assert.equal(Math.round(r.B.index.get("Ryzen 7 9800X3D").value), 150);
     assert.equal(Math.round(r.B.index.get("Core i5-14600KF (DDR4)").value), 106);
     assert.deepEqual(r.B.unlinked.sort(), ["Core i5-11400F", "Ryzen 5 5600X"]);
+  });
+
+  test("пары из интернета добавляются к книге по именам колонок", () => {
+    const extra = withExtraRows(book, {
+      Источники: "Код\tНазвание обзора\nW1\tобзор",
+      Пары: "Источник\tДеталь A\tДеталь B\tЧто сравниваем\tИгра или «среднее»\tРазрешение\tКадры A\tКадры B\nW1\tGeForce RTX 4060\tGeForce RTX 5060\tвидеокарты\tИгра 4\t1080p\t100\t130",
+    });
+    assert.equal(extra.Пары.length, book.Пары.length + 1);
+    assert.equal(checkBook(extra, { gpu: new Set(Object.keys(TRUE)), cpu: new Set() }).errors.length, 0);
+    assert.throws(() => withExtraRows(book, { Пары: "Нет такой\nx" }), /Нет такой/);
   });
 });
