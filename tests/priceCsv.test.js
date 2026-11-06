@@ -39,6 +39,24 @@ describe("прайс: выгрузка", () => {
     const r = parsePriceCsv(csv, tricky);
     assert.deepEqual(r.changes.map((c) => [c.id, c.old, c.price]), [["case_x", 4990, 5490]]);
   });
+
+  test("название, похожее на формулу, Excel не посчитает: в начале апостроф, обратно загружается без изменений", () => {
+    const formula = [
+      { type: "case", id: "case_f", name: '=HYPERLINK("http://x";"y")', price: 1000 },
+      { type: "case", id: "case_m", name: "-20% скидка", price: 1500 },
+      { type: "case", id: "case_p", name: "+1 вентилятор", price: 2500 },
+      { type: "case", id: "case_a", name: "@home", price: 2000 },
+      { type: "case", id: "case_ok", name: "Корпус 4000D", price: 3000 },
+    ];
+    const lines = priceCsv(formula).trim().split("\r\n").slice(1);
+    assert.ok(lines.includes(`Корпус;case_f;"'=HYPERLINK(""http://x"";""y"")";1000`), "формула — текстом, кавычки удвоены");
+    assert.ok(lines.includes("Корпус;case_m;'-20% скидка;1500"));
+    assert.ok(lines.includes("Корпус;case_p;'+1 вентилятор;2500"));
+    assert.ok(lines.includes("Корпус;case_a;'@home;2000"));
+    assert.ok(lines.includes("Корпус;case_ok;Корпус 4000D;3000"), "обычное название — без апострофа");
+    const r = parsePriceCsv(priceCsv(formula), formula);
+    assert.deepEqual([r.changes.length, r.errors.length, r.unchanged], [0, 0, formula.length]);
+  });
 });
 
 describe("прайс: разбор", () => {
@@ -106,6 +124,8 @@ describe("прайс: разбор", () => {
     const r = parsePriceCsv(decodeText(fs.readFileSync(path.join(ROOT, "docs/demo-prices.csv"))), items);
     assert.deepEqual(r.errors, [], "все детали из файла продаются");
     assert.equal(r.changes.length + r.unchanged, 3);
+    // Сценарий показа, шаг 5: «проверьте» подсвечена только у диска — он подешевел почти в 40 раз.
+    assert.deepEqual(r.changes.filter((c) => c.suspicious).map((c) => c.type), ["storage"]);
   });
 
   test("слишком длинный файл не разбираем", () => {
