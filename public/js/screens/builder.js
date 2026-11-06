@@ -467,8 +467,11 @@ export function renderBuilder() {
     const targetBudget = currentBudget > 0 ? currentBudget : floor;
     const res = autoBuild(cat, { goal, budget: targetBudget, platform: "any" });
     if (res.pick) {
-      store.set({ pick: res.pick, budget: targetBudget });
-      toast(`Собрал конфигурацию под задачу «${getGoal(goal).title}» на ${rub(res.total)}`);
+      // Как «Взять эту сборку» в «Собрать за меня»: собранное руками не пропадает молча — его возвращает «Вернуть мою».
+      const before = store.get("pick");
+      store.set({ pick: { ...emptyPick(), ...res.pick }, budget: targetBudget, allowNoGpu: !res.pick.gpu });
+      toast(`Собрал конфигурацию под задачу «${getGoal(goal).title}» на ${rub(res.total)}`,
+        hasParts(before) ? { action: { label: "Вернуть мою", onClick: () => store.set({ pick: before }) } } : {});
     } else {
       openAutoBuild();
     }

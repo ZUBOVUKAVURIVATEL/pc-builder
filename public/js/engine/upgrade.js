@@ -5,6 +5,7 @@ import { estimatePower, gpuConnectors } from "./power.js";
 import { gpuLink, platformCeiling, vramSince, SOCKET_NOTES } from "./platform.js";
 import { psuAllowed, bestPsu } from "./psuTier.js";
 import { autoBuild, budgetFloor } from "./autobuild.js";
+import { fps } from "./format.js";
 
 // Самая дешёвая новая сборка, которая тянет задачу: { price, score }. Апгрейд дороже неё и не быстрее неё
 // не бывает «лучшим за деньги». Считается перебором, поэтому запоминаем на каталог и задачу.
@@ -383,9 +384,11 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
   add(frontier[frontier.length - 1], "Максимум в бюджет", "самый сильный апгрейд, который влезает в сумму");
   add(frontier.find((o) => o.gain >= 0.1), "Если хочется подешевле", "самый недорогой заметный апгрейд");
 
-  // Если в бюджет ничего не влезло — что ближайшее и сколько добавить
+  // Если в бюджет ничего не влезло — что ближайшее и сколько добавить. Когда ПК и так тянет задачу с запасом,
+  // не предлагаем: иначе «тратиться не нужно» и тут же «чуть дороже бюджета — RTX 5090 за 906 589 ₽»
+  // (9800X3D + 5070 Ti в 2K с бюджетом 52 000, прогон сценария показа 06.11).
   let nearest = null;
-  if (!frontier.length && Number.isFinite(limit)) {
+  if (!frontier.length && Number.isFinite(limit) && !enough) {
     nearest = options.filter((o) => o.gain >= 0.15).sort((a, b) => a.price - b.price)[0] || null;
   }
 
@@ -399,7 +402,7 @@ export function adviseUpgrade(cat, current, { goal: goalId = "aaa1080", budget =
   }
   for (const o of frontier) {
     if (pricier(o) && !o.notes.some((n) => n.code === "NEW_BUILD")) {
-      o.notes.unshift({ level: "warn", code: "NEW_BUILD", text: `Это дороже новой сборки под «${goal.title}» (от ${newBuild.toLocaleString("ru-RU")} ₽), ${o.est.games.length ? `а кадров она даёт почти столько же — ≈${Math.round(fresh.score)}` : "а справляется она не хуже"}. Выгоднее собрать новый ПК, а старый продать.` });
+      o.notes.unshift({ level: "warn", code: "NEW_BUILD", text: `Это дороже новой сборки под «${goal.title}» (от ${newBuild.toLocaleString("ru-RU")} ₽), ${o.est.games.length ? `а кадров она даёт почти столько же — ${fps(fresh.score)}` : "а справляется она не хуже"}. Выгоднее собрать новый ПК, а старый продать.` });
     }
   }
   return {
@@ -437,7 +440,11 @@ export function budgetLadder(cat, current, { goal = "aaa1080", count = 5 } = {})
       if (o.gain < 0.05) continue;
       // Следующая ступенька — только если она даёт хотя бы step больше предыдущей.
       if (out.length && 1 + o.gain < (1 + out[out.length - 1].gain) * step) continue;
-      out.push({ budget: Math.ceil(o.price / 1000) * 1000, gain: o.gain, kind: o.kind, fps: o.est.score });
+      const s = { budget: Math.ceil(o.price / 1000) * 1000, gain: o.gain, kind: o.kind, fps: o.est.score };
+      // Две ступеньки на одну круглую сумму — одна кнопка, сильнейшая: за эти деньги «Максимум в бюджет» — она.
+      // У FX-8350 в киберспорте было «36 000 ₽ → ≈45» и «36 000 ₽ → ≈120» (платформа за 35 747 и карта за 35 999).
+      if (out.length && out[out.length - 1].budget === s.budget) out[out.length - 1] = s;
+      else out.push(s);
     }
     return out;
   };

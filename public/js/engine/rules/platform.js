@@ -33,9 +33,12 @@ export function chipsetPower({ sel, add }) {
   }
 }
 
-export function pcieLink({ sel, add, link }) {
+export function pcieLink({ sel, add, link, goal }) {
   const { cpu, gpu } = sel;
   if (!cpu || !gpu || !link) return;
+  // Оба предупреждения — про просадки в играх. В «Учёба и офис» видеопамять не кончается, а своя же автосборка
+  // получала «Есть риск» и 4 звезды за шину (прогон сценария показа 06.11).
+  if (goal?.kind === "office") return;
   if (link.veryNarrow) {
     add("warn", "PCIE_VERY_NARROW", ["gpu", "cpu"], "Видеокарте достанется очень узкая шина",
       `Карта будет работать по ${link.label}. ${cpu.gpuLanes <= 4 ? `${cpu.name} даёт видеокарте только ${cpu.gpuLanes} линии. ` : ""}В тяжёлых играх это заметные просадки.`, "gpu");

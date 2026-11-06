@@ -737,7 +737,8 @@ export function renderUpgradeResult() {
     const n = r.nearest;
     const need = Math.ceil(n.price / 1000) * 1000;
     extras.push(h("section", { class: "panel extra extra--nearest" },
-      h("p", { class: "extra__kicker" }, "Чуть дороже бюджета"),
+      // «Чуть» — пока ближайший вариант не дороже бюджета в полтора раза; дальше это уже не чуть.
+      h("p", { class: "extra__kicker" }, n.price <= r.budget * 1.5 ? "Чуть дороже бюджета" : "Дороже бюджета"),
       h("h3", null, r.framesMode ? `${n.title}: ${gainLine(r.goal, r.now, n.est)}` : `${n.title}: +${Math.round(n.gain * 100)}%`),
       h("p", { class: "extra__text" }, `${gainLine(r.goal, r.now, n.est)} за ${rub(n.price)}. Это на ${rub(n.price - r.budget)} больше, чем ты указал.`),
       itemsList(n.items),

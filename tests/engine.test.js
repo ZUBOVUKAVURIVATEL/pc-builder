@@ -104,6 +104,12 @@ describe("совместимость: случаи, которые старый 
     assert.ok(codes(res).includes("PCIE_NARROW_8GB"));
   });
 
+  test("узкая шина — предупреждение про игры: в «Учёба и офис» его нет (прогон сценария 06.11)", () => {
+    const pick = { ...GOOD, motherboard: "mb_b650_atx_1", cpu: "cpu_amd_5_8500g", gpu: "gpu_palit_rtx5060_8_dual", cooler: "cooler_deepcool_ak400_155" };
+    assert.ok(codes(validateBuild(cat, pick, { goal: "esports" })).includes("PCIE_NARROW_8GB"));
+    assert.ok(!codes(validateBuild(cat, pick, { goal: "office" })).some((c) => c.startsWith("PCIE_")));
+  });
+
   test("прожорливый Intel на H-чипсете — слабое питание платы", () => {
     const res = validateBuild(cat, { ...GOOD, motherboard: "mb_gigabyte_h810m_gaming_wifi6_matx", cpu: "cpu_intel_ultra_9_285k", cooler: "aio_arctic_lf2_280" });
     assert.ok(codes(res).includes("VRM_WEAK_INTEL"));
@@ -459,6 +465,18 @@ describe("бюджет апгрейда", () => {
       assert.ok(Math.abs(top.option.gain - s.gain) < 0.03, `${s.budget}: ${top.option.gain} vs ${s.gain}`);
     }
     assert.ok(max >= 150000 && max % 10000 === 0);
+  });
+
+  test("на одну круглую сумму — одна кнопка, сильнейшая (FX-8350 в киберспорте: платформа за 35 747 и карта за 35 999)", () => {
+    const fx = { cpu: "cpu_fx_8350", gpu: "gtx750ti", ramGb: 8, ramType: "DDR3", storage: "hdd", psuW: 500 };
+    const { steps } = budgetLadder(cat, fx, { goal: "esports" });
+    assert.ok(steps.length >= 2, JSON.stringify(steps));
+    for (let i = 1; i < steps.length; i++) assert.ok(steps[i].budget > steps[i - 1].budget, JSON.stringify(steps.map((s) => s.budget)));
+    for (const s of steps) {
+      const r = adviseUpgrade(cat, fx, { goal: "esports", budget: s.budget });
+      const top = r.picks.find((p) => p.label === "Максимум в бюджет") || r.picks[0];
+      assert.ok(Math.abs(top.option.gain - s.gain) < 0.03, `${s.budget}: ${top.option.gain} vs ${s.gain}`);
+    }
   });
 
   test("переезд на экономную плату — только если с нормальной не влезает", () => {

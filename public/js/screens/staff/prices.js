@@ -151,7 +151,7 @@ export function renderPrices({ container, user }) {
     const head = h("h2", { class: "price-import__title", tabindex: "-1" }, `Прайс «${fileName}»`);
     const err = h("p", { class: "form-error", role: "alert" });
     const parts = [];
-    if (n) parts.push(`Изменится ${n} ${plural(n, PRICES)}`);
+    if (n) parts.push(`${n % 10 === 1 && n % 100 !== 11 ? "Изменится" : "Изменятся"} ${n} ${plural(n, PRICES)}`);
     if (result.unchanged) parts.push(`${n ? "без изменений" : "Без изменений"} ${result.unchanged}`);
     const bad = result.errors.length;
     const summary = result.fatal

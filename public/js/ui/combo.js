@@ -5,6 +5,36 @@ import { normalizeText } from "../engine/parse.js";
 
 let seq = 0;
 const norm = (s) => String(s || "").toLowerCase().replace(/ё/g, "е").replace(/[-‐–]/g, " ");
+const haystack = (items) => new Map(items.map((it) => [it.id, norm(`${it.label} ${it.hint || ""}`)]));
+
+/** Слово запроса стоит в начале слова варианта: «3600» в «ryzen 5 3600», но не в «core i5 13600k». */
+function atWordStart(s, t) {
+  for (let i = s.indexOf(t); i !== -1; i = s.indexOf(t, i + 1)) {
+    if (i === 0 || !/[a-zа-я0-9]/.test(s[i - 1])) return true;
+  }
+  return false;
+}
+
+/**
+ * Варианты, в которых есть все слова запроса (как написано или после разбора сленга).
+ * Сначала те, где слова совпали с началом слова: список идёт по алфавиту, и без этого на «3600»
+ * первым вставал Core i5-13600K, а Enter выбирал его вместо Ryzen 5 3600 (прогон сценария показа 06.11).
+ */
+export function matchItems(items, q, hay = haystack(items)) {
+  const tokens = norm(q).split(/\s+/).filter(Boolean);
+  const tokens2 = norm(normalizeText(q)).split(/\s+/).filter(Boolean);
+  const has = (s, ts) => ts.length > 0 && ts.every((t) => s.includes(t));
+  const whole = (s, ts) => ts.length > 0 && ts.every((t) => atWordStart(s, t));
+  const shown = items.filter((it) => {
+    const s = hay.get(it.id);
+    return tokens.length === 0 || has(s, tokens) || has(s, tokens2);
+  });
+  const rank = (it) => {
+    const s = hay.get(it.id);
+    return whole(s, tokens) || whole(s, tokens2) ? 0 : 1;
+  };
+  return shown.map((it, i) => [rank(it), i, it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+}
 
 /**
  * items: [{ id, label, hint? }]
@@ -15,7 +45,7 @@ const norm = (s) => String(s || "").toLowerCase().replace(/ё/g, "е").replace(/
 export function combo({ items, value = null, placeholder = "", label, onChange, id = null, limit = Infinity, emptyText = null, clearable = false }) {
   const uid = id || `combo-${++seq}`;
   const listId = `${uid}-list`;
-  let hay = new Map(items.map((it) => [it.id, norm(`${it.label} ${it.hint || ""}`)]));
+  let hay = haystack(items);
   let current = value;
   let shown = [];
   let active = -1;
@@ -40,14 +70,7 @@ export function combo({ items, value = null, placeholder = "", label, onChange, 
   const labelOf = (key) => items.find((it) => it.id === key)?.label || "";
 
   function filter(q) {
-    const raw = norm(q);
-    const slang = norm(normalizeText(q));
-    const tokens = raw.split(/\s+/).filter(Boolean);
-    const tokens2 = slang.split(/\s+/).filter(Boolean);
-    shown = items.filter((it) => {
-      const s = hay.get(it.id);
-      return tokens.every((t) => s.includes(t)) || (tokens2.length && tokens2.every((t) => s.includes(t)));
-    });
+    shown = matchItems(items, q, hay);
     active = shown.length ? 0 : -1;
   }
 
@@ -153,7 +176,7 @@ export function combo({ items, value = null, placeholder = "", label, onChange, 
     /** Новый список вариантов (например, платы только под сокет выбранного процессора). */
     setItems(next) {
       items = next;
-      hay = new Map(items.map((it) => [it.id, norm(`${it.label} ${it.hint || ""}`)]));
+      hay = haystack(items);
       if (current && !items.some((it) => it.id === current)) current = null;
       if (document.activeElement !== input) input.value = labelOf(current);
     },

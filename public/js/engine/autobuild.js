@@ -8,6 +8,7 @@ import { estimatePower, gpuConnectors, epsCheck } from "./power.js";
 import { validateBuild } from "./validate.js";
 import { bestBoardFor, cheapestRam } from "./upgrade.js";
 import { psuAllowed, bestPsu } from "./psuTier.js";
+import { fps } from "./format.js";
 
 const byPrice = (a, b) => a.price - b.price;
 const rubText = (x) => `${Math.round(x).toLocaleString("ru-RU")} ₽`;
@@ -250,7 +251,14 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
   reasons.push(sel.gpu
     ? `Видеокарта ${sel.gpu.modelName}: самая сильная, что помещается в бюджет вместе с остальным.`
     : `Без видеокарты: для этой задачи хватает встроенной графики ${sel.cpu.igpuName || ""}.`.trim());
-  reasons.push(`Процессор ${sel.cpu.name}: ${best.est.bottleneck?.key === "cpu" ? "самый быстрый из подходящих по цене" : "не тормозит видеокарту в этих задачах"}.`);
+  // С Arc B и бюджетным процессором «не тормозит» спорило бы с советом ARC_CPU_OVERHEAD в «Что проверить»:
+  // модель этого не учитывает, поэтому так и говорим (прогон сценария показа 06.11, сборка за 135 000).
+  const arcCaveat = check.issues.some((i) => i.code === "ARC_CPU_OVERHEAD");
+  reasons.push(`Процессор ${sel.cpu.name}: ${best.est.bottleneck?.key === "cpu"
+    ? "самый быстрый из подходящих по цене"
+    : arcCaveat
+      ? "по прогнозу не тормозит видеокарту, но Arc с бюджетным процессором раскрывается не полностью"
+      : "не тормозит видеокарту в этих задачах"}.`);
   reasons.push(boardReason(sel.motherboard, sel.cpu));
   const sizeText = (gb) => (gb >= 1000 ? `${Math.round(gb / 1000)} ТБ` : `${gb} ГБ`);
   const diskText = sizeText(sel.storage.sizeGb);
@@ -288,7 +296,8 @@ export function autoBuild(cat, { goal: goalId = "aaa1080", budget = 0, platform 
         const onlyThis = otherDdr && cpu.memTypes.includes(otherDdr) && !P.motherboard.some((b) => b.socket === cpu.socket && b.ddr === otherDdr);
         why = `${onlyThis ? `: под ${name[platform]} в каталоге сейчас только платы ${ddr}, а` : ":"} память ${ddr} дороже на ${rubText(sel.ram.price - oRam.price)}`;
       }
-      reasons.push(`С ${name[otherId]} за те же деньги — ≈${Math.round(other.estimate.score)} к/с вместо ≈${Math.round(best.est.score)}${why}.`);
+      // Кадры — тем же округлением, что на экране («≈70 кадров в среднем» рядом), иначе рядом стояли бы ≈70 и ≈72.
+      reasons.push(`С ${name[otherId]} за те же деньги — ${fps(other.estimate.score)} к/с вместо ${fps(best.est.score)}${why}.`);
     }
   }
 
