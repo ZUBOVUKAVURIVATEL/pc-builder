@@ -27,7 +27,8 @@ for (const file of files) {
   try {
     db.exec("BEGIN");
     db.exec(sql);
-    db.exec(`INSERT INTO schema_migrations (version, applied_at) VALUES ('${version}', datetime('now'))`);
+    // Имя файла — через параметр, а не вставкой в текст запроса: кавычка в имени не сломает SQL.
+    db.run("INSERT INTO schema_migrations (version, applied_at) VALUES (?, datetime('now'))", [version]);
     db.exec("COMMIT");
   } catch (err) {
     db.exec("ROLLBACK");

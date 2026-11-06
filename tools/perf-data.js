@@ -174,6 +174,7 @@ if (wantMigration) {
     if (a) set.push(`game_a_family = ${Math.round(c.gameIndexSt * a.shift * 10) / 10}`);
     if (set.length) familyRows.push({ id: c.id, name: c.name, set: set.join(", "), fam: anchor ? `${fam}, 16 МБ L3 — якорь Ryzen 5 5600 (тест 4)` : fam });
   }
+  const ex14600 = byCpu.get("Core i5-14600KF");
   const cpuRows = [...byCpu].sort((a, b) => (b[1].game_b ?? b[1].game_a ?? 0) - (a[1].game_b ?? a[1].game_a ?? 0));
   const cpuAllHold = cpuHold.flatMap((h) => Array(h.pairs).fill(h.error));
   const cpuMean = cpuAllHold.length ? cpuAllHold.reduce((s, e) => s + e, 0) / cpuAllHold.length : null;
@@ -186,7 +187,8 @@ if (wantMigration) {
     "-- Класс B — обычные игры (Cyberpunk, S.T.A.L.K.E.R. 2, Forza). Класс игры — game.cpu_class.",
     "-- Метод тот же, что у видеокарт: log(кадры) = сила процессора + масштаб графика, только графики с упором в процессор.",
     `-- В справочник идут индексы, у которых не меньше ${MIN_CPU_N} замеров; у остальных процессоров остаётся индекс по однопотоку PassMark.`,
-    "-- Intel 12–14 поколения на DDR4 — отдельные колонки *_ddr4 (14600KF: 106 на DDR4 против 127 на DDR5).",
+    // Пример в шапке — из тех же данных, а не числом в тексте: прежние «106 против 127» устарели после W2–W5.
+    `-- Intel 12–14 поколения на DDR4 — отдельные колонки *_ddr4${ex14600?.game_b && ex14600?.game_b_ddr4 ? ` (14600KF в обычных играх: ${String(ex14600.game_b_ddr4).replace(".", ",")} на DDR4 против ${String(ex14600.game_b).replace(".", ",")} на DDR5)` : ""}.`,
     ...[...CPU_EXCLUDED].map(([s, why]) => `-- Не учитывается ${s}: ${why}.`),
     `-- Проверка (обзор убран из подгонки целиком): средняя ошибка ${cpuMean == null ? "—" : (cpuMean * 100).toFixed(1).replace(".", ",")} %.`,
     "-- Источники:",

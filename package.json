@@ -1,6 +1,6 @@
 {
   "name": "pc-builder",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "PC Builder: личная страничка сборщика ПК — апгрейд-советник и конструктор",
   "type": "module",
